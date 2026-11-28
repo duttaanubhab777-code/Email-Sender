@@ -1,0 +1,16 @@
+{
+  "name": "email-sender-vercel-receiver",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "^2.0.0",
+    "bcrypt": "^6.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.10.3",
+    "mongoose-aggregate-paginate-v2": "^1.1.5",
+    "nodemailer": "^10.0.13",
+    "web-push": "^3.6.7"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,21 +1,18 @@
 // Vercel serverless function — শুধু "ফর্ম থেকে মেসেজ গ্রহণ" (POST /api/v1/mail/send)
-// Render এর backend/src/controllers/submission.controller.js + apiKey.middleware.js এর হুবহু লজিক,
-// কিন্তু serverless এর জন্য: কোনো in-memory state নেই, ঘুমায় না।
-//
-// ধারা: API key যাচাই → MongoDB তে "pending" সেভ → সাথে সাথে সাড়া (202)
-//       → response এর পরে waitUntil() এ relay (PythonAnywhere) কে call করে পাঠানো।
-// পাঠাতে ব্যর্থ হলে মেসেজ "pending" থেকে যায়; Render জাগলে/cron এ আপনা-আপনি আবার যায়।
+// Render এর backend/src/controllers/submission.controller.js + apiKey.middleware.js এর লজিক, serverless এর জন্য।
+// ধারা: API key যাচাই → MongoDB তে "pending" সেভ → সাথে সাথে 202 → response এর পরে waitUntil() এ
+//       PythonAnywhere relay কে call। ব্যর্থ হলে "pending" থেকে যায়, Render জাগলে/cron এ আবার যায়।
 import mongoose from "mongoose";
 import { waitUntil } from "@vercel/functions";
-import { buildMongoUri } from "../../../backend/src/db/index.js";
-import { ApiKey } from "../../../backend/src/models/ApiKey.model.js";
-import { Submission } from "../../../backend/src/models/submission.model.js";
-import { SystemState } from "../../../backend/src/models/systemState.model.js";
-import "../../../backend/src/models/user.model.js"; // populate("user") এর জন্য model register
-import { deliver } from "../../../backend/src/services/mailQueue.service.js";
-import { notifyUser, notifyAdmins } from "../../../backend/src/services/notification.service.js";
-import { pickSourceUrl } from "../../../backend/src/utils/sourceUrl.js";
-import { getClientIp } from "../../../backend/src/utils/clientIp.js";
+import { buildMongoUri } from "../../../src/db/index.js";
+import { ApiKey } from "../../../src/models/ApiKey.model.js";
+import { Submission } from "../../../src/models/submission.model.js";
+import { SystemState } from "../../../src/models/systemState.model.js";
+import "../../../src/models/user.model.js"; // populate("user") এর জন্য model register
+import { deliver } from "../../../src/services/mailQueue.service.js";
+import { notifyUser, notifyAdmins } from "../../../src/services/notification.service.js";
+import { pickSourceUrl } from "../../../src/utils/sourceUrl.js";
+import { getClientIp } from "../../../src/utils/clientIp.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const str = v => (typeof v === "string" ? v.trim() : "");
