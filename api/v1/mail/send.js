@@ -1,0 +1,232 @@
+// Vercel serverless function — শুধু "ফর্ম থেকে মেসেজ গ্রহণ" (POST /api/v1/mail/send)
+// Render এর backend/src/controllers/submission.controller.js + apiKey.middleware.js এর হুবহু লজিক,
+// কিন্তু serverless এর জন্য: কোনো in-memory state নেই, ঘুমায় না।
+//
+// ধারা: API key যাচাই → MongoDB তে "pending" সেভ → সাথে সাথে সাড়া (202)
+//       → response এর পরে waitUntil() এ relay (PythonAnywhere) কে call করে পাঠানো।
+// পাঠাতে ব্যর্থ হলে মেসেজ "pending" থেকে যায়; Render জাগলে/cron এ আপনা-আপনি আবার যায়।
+import mongoose from "mongoose";
+import { waitUntil } from "@vercel/functions";
+import { buildMongoUri } from "../../../backend/src/db/index.js";
+import { ApiKey } from "../../../backend/src/models/ApiKey.model.js";
+import { Submission } from "../../../backend/src/models/submission.model.js";
+import { SystemState } from "../../../backend/src/models/systemState.model.js";
+import "../../../backend/src/models/user.model.js"; // populate("user") এর জন্য model register
+import { deliver } from "../../../backend/src/services/mailQueue.service.js";
+import { notifyUser, notifyAdmins } from "../../../backend/src/services/notification.service.js";
+import { pickSourceUrl } from "../../../backend/src/utils/sourceUrl.js";
+import { getClientIp } from "../../../backend/src/utils/clientIp.js";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const str = v => (typeof v === "string" ? v.trim() : "");
+
+// ---- MongoDB connection: warm instance এ আবার ব্যবহার হয় ----
+let connecting;
+const connect = () => {
+    if (mongoose.connection.readyState === 1) return Promise.resolve();
+    connecting ??= mongoose
+        .connect(buildMongoUri(process.env.MONGODB_URI), {
+            serverSelectionTimeoutMS: 10_000,
+            maxPoolSize: 5
+        })
+        .catch(e => {
+            connecting = undefined;
+            throw e;
+        });
+    return connecting;
+};
+
+const fail = (res, code, message, extra = {}) =>
+    res.status(code).json({ statusCode: code, success: false, message, data: null, ...extra });
+
+export default async function handler(req, res) {
+    // ---- CORS (Render এর mailCors এর মতো: সব origin) ----
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader(
+        "Access-Control-Allow-Headers",
+        req.headers["access-control-request-headers"] || "content-type, x-api-key"
+    );
+    res.setHeader("Access-Control-Max-Age", "86400");
+    if (req.method === "OPTIONS") return res.status(204).end();
+    if (req.method !== "POST") return fail(res, 405, "Method not allowed");
+
+    // Vercel এ ভিজিটরের আসল IP আসে x-real-ip তে (Vercel নিজে বসায়, জাল করা যায় না)
+    process.env.CLIENT_IP_HEADER ||= "x-real-ip";
+
+    try {
+        let body = req.body;
+        if (typeof body === "string") {
+            try {
+                body = JSON.parse(body);
+            } catch {
+                body = {};
+            }
+        }
+        body = body && typeof body === "object" ? body : {};
+
+        await connect();
+
+        // ---- Kill switch চালু থাকলে সব বন্ধ (Render এ যেমন killGate করে) ----
+        if (await SystemState.exists({ key: "kill" })) {
+            return fail(res, 503, "System is shutting down. All services are stopped.");
+        }
+
+        // bot ধরার hidden field — চুপচাপ OK
+        if (body.botcheck) {
+            return res.status(200).json({ statusCode: 200, data: {}, message: "OK", success: true });
+        }
+
+        // ---- API key যাচাই ----
+        const providedKey = req.headers["x-api-key"] || body.access_key || req.query?.apiKey;
+        if (!providedKey) return fail(res, 401, "API Key is missing in the request header");
+        if (typeof providedKey !== "string") return fail(res, 401, "Invalid API Key");
+
+        const apiKeyDoc = await ApiKey.findOne({ key: providedKey }).populate(
+            "user",
+            "fullName email monthlyEmailLimit isBlocked"
+        );
+        if (!apiKeyDoc) return fail(res, 401, "Invalid API Key");
+        if (!apiKeyDoc.isActive) {
+            return fail(res, 403, "This API Key is disabled. Please enable it from your dashboard.");
+        }
+        const ownerUser = apiKeyDoc.user;
+        if (!ownerUser || ownerUser.isBlocked) {
+            return fail(res, 403, "This API Key owner is not allowed to send emails");
+        }
+        if (!ownerUser.email) return fail(res, 404, "API Key owner not found");
+
+        // ---- ফর্মের তথ্য যাচাই ----
+        const senderName = str(body.senderName || body.name);
+        const senderEmail = str(body.senderEmail || body.email);
+        const subject = str(body.subject);
+        const message = str(body.message);
+
+        if (!senderName || !senderEmail || !subject || !message) {
+            return fail(res, 400, "senderName, senderEmail, subject, and message are required fields");
+        }
+        if (
+            senderName.length > 100 ||
+            subject.length > 200 ||
+            message.length > 5000 ||
+            senderEmail.length > 254 ||
+            !EMAIL_RE.test(senderEmail)
+        ) {
+            return fail(res, 400, "Invalid name, email, subject or message");
+        }
+
+        const rawRef = body.submissionId;
+        const clientRef = typeof rawRef === "string" && /^[\w-]{8,64}$/.test(rawRef) ? rawRef : undefined;
+
+        // shim: Express এর req.get / req.ip এর বদলি (পুরনো helper গুলো যেন হুবহু চলে)
+        const shim = {
+            body,
+            headers: req.headers,
+            socket: req.socket,
+            get: name => req.headers[String(name).toLowerCase()]
+        };
+        const clientIp = getClientIp(shim);
+        const sourceUrl = pickSourceUrl(shim);
+
+        // ---- rate limit (serverless এ memory চলে না, তাই DB থেকে): প্রতি IP+key প্রতি মিনিটে ২০ ----
+        const recent = await Submission.countDocuments({
+            apiKey: apiKeyDoc._id,
+            ipAddress: clientIp,
+            createdAt: { $gte: new Date(Date.now() - 60_000) }
+        });
+        if (recent >= 20) {
+            res.setHeader("Retry-After", "60");
+            return fail(res, 429, "Too many requests. Try again in 60s", { errors: [{ retryAfter: 60 }] });
+        }
+
+        // ---- মাসিক limit ----
+        const monthStart = new Date();
+        monthStart.setUTCDate(1);
+        monthStart.setUTCHours(0, 0, 0, 0);
+        const used = await Submission.countDocuments({
+            user: ownerUser._id,
+            createdAt: { $gte: monthStart }
+        });
+        if (used >= ownerUser.monthlyEmailLimit) {
+            return fail(res, 429, "Monthly email limit exceeded. Please upgrade your plan.");
+        }
+
+        const respond = (log, code) => {
+            const target = (() => {
+                try {
+                    const t = new URL(body.redirect);
+                    const from = new URL(req.headers.origin || req.headers.referer);
+                    return t.origin === from.origin ? t.href : null;
+                } catch {
+                    return null;
+                }
+            })();
+            if (target) return res.redirect(303, target);
+            return res.status(code).json({
+                statusCode: code,
+                success: true,
+                data: { id: log._id, status: log.status, createdAt: log.createdAt },
+                message:
+                    log.status === "sent"
+                        ? "Email processed and logged successfully"
+                        : "Message received. Delivery is in progress."
+            });
+        };
+
+        // ১. আগে DB তে সেভ — এরপর যা-ই হোক মেসেজ হারাবে না
+        let log;
+        try {
+            log = await Submission.create({
+                user: ownerUser._id,
+                apiKey: apiKeyDoc._id,
+                senderName,
+                senderEmail,
+                receiverEmail: ownerUser.email,
+                subject,
+                message,
+                ipAddress: clientIp,
+                sourceUrl,
+                status: "pending",
+                clientRef
+            });
+        } catch (error) {
+            if (error?.code === 11000 && clientRef) {
+                const dup = await Submission.findOne({ apiKey: apiKeyDoc._id, clientRef }).lean();
+                if (dup) return respond(dup, dup.status === "sent" ? 200 : 202);
+            }
+            throw error;
+        }
+
+        // ২. response এর পরেও Vercel function চালু রাখে (waitUntil): ইমেইল পাঠানো, গোনা, notification
+        waitUntil(
+            Promise.allSettled([
+                deliver(log._id), // claim → relay এ পাঠানো → sent/pending আপডেট (Render এর কোডই)
+                ApiKey.updateOne({ _id: apiKeyDoc._id }, { $inc: { usageCount: 1 } }),
+                (async () => {
+                    const a = await notifyUser(ownerUser._id, {
+                        type: "email_received",
+                        title: `New email from ${senderName}`,
+                        body: subject,
+                        link: "/users/dashboard"
+                    });
+                    const b = await notifyAdmins(
+                        {
+                            type: "email_activity",
+                            title: `${ownerUser.fullName} received a new email`,
+                            body: `${senderName}: ${subject}`,
+                            link: "/admin/directory?tab=emails"
+                        },
+                        { exclude: [ownerUser._id] }
+                    );
+                    await Promise.allSettled([a.push, b.push]);
+                })()
+            ])
+        );
+
+        // ৩. সাথে সাথে সাড়া
+        return respond(log, 202);
+    } catch (error) {
+        console.error("[vercel/mail/send] error:", error?.message || error);
+        return fail(res, 500, "Something went wrong. Please try again.");
+    }
+}

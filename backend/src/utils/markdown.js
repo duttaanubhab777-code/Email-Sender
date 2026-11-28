@@ -8,7 +8,10 @@
 // renderMarkdown(src, { repo, highlight }) -> { blocks, headings }
 
 const esc = s =>
-    String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
 const escAttr = s => esc(s).replace(/"/g, "&quot;");
 
 /* ---------- headings: GitHub-style ids so the README's own #anchors keep working ---------- */
@@ -19,10 +22,13 @@ export const slugify = text =>
         .replace(/[^\p{L}\p{N}\p{M}\s\-_]/gu, "")
         .replace(/\s/g, "-");
 
-const EMOJI_LEAD = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\uFE0F)*)\s*/u;
+const EMOJI_LEAD =
+    /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\uFE0F)*)\s*/u;
 export const splitEmoji = text => {
     const m = String(text).match(EMOJI_LEAD);
-    return m ? { emoji: m[1], title: text.slice(m[0].length) } : { emoji: "", title: text };
+    return m
+        ? { emoji: m[1], title: text.slice(m[0].length) }
+        : { emoji: "", title: text };
 };
 
 /* ---------- url helpers ---------- */
@@ -40,7 +46,9 @@ const makeUrlFixer = repo => ({
         if (isAbs(url) || url.startsWith("/")) return url;
         if (!repo) return url;
         // "../../issues" (a GitHub-relative link) -> https://github.com/<repo>/issues
-        const m = url.match(/^(?:\.\.\/)+(issues|pulls|actions|wiki|discussions)(\/.*)?$/);
+        const m = url.match(
+            /^(?:\.\.\/)+(issues|pulls|actions|wiki|discussions)(\/.*)?$/
+        );
         if (m) return `https://github.com/${repo}/${m[1]}${m[2] || ""}`;
         const clean = url.replace(/^(?:\.\/)+/, "").replace(/^(?:\.\.\/)+/, "");
         return `https://github.com/${repo}/blob/main/${clean}`;
@@ -58,16 +66,35 @@ const DECORATIVE = /capsule-render\.vercel\.app|readme-typing-svg/i;
 
 /* ---------- inline ---------- */
 const SAFE_INLINE_TAGS = new Set([
-    "img", "br", "b", "strong", "i", "em", "a", "kbd", "code", "sub", "sup", "span", "small", "mark", "u", "s", "del"
+    "img",
+    "br",
+    "b",
+    "strong",
+    "i",
+    "em",
+    "a",
+    "kbd",
+    "code",
+    "sub",
+    "sup",
+    "span",
+    "small",
+    "mark",
+    "u",
+    "s",
+    "del"
 ]);
 
 function makeInline(fix) {
     const attrsOf = str => {
         const out = {};
-        str.replace(/([a-zA-Z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g, (_, k, a, b) => {
-            out[k.toLowerCase()] = a ?? b ?? "";
-            return "";
-        });
+        str.replace(
+            /([a-zA-Z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
+            (_, k, a, b) => {
+                out[k.toLowerCase()] = a ?? b ?? "";
+                return "";
+            }
+        );
         return out;
     };
 
@@ -92,44 +119,66 @@ function makeInline(fix) {
         text = text.replace(/<(https?:\/\/[^\s>]+)>/g, (_, u) =>
             keep(`<a href="${escAttr(u)}">${esc(u)}</a>`)
         );
-        text = text.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^<>]*?)?)\s*(\/?)>/g, (all, close, name, attrs) => {
-            const tag = name.toLowerCase();
-            if (!SAFE_INLINE_TAGS.has(tag)) return all; // stays as text and gets escaped below
-            if (close) return keep(`</${tag}>`);
-            if (tag === "br") return keep("<br>");
-            const a = attrsOf(attrs);
-            if (tag === "img") return keep(imgTag(a.src || "", a.alt || "", a));
-            if (tag === "a") {
-                const href = a.href ? fix.link(a.href) : "#";
-                const ext = isAbs(href) ? ' target="_blank" rel="noopener"' : "";
-                return keep(`<a href="${escAttr(href)}"${ext}>`);
+        text = text.replace(
+            /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^<>]*?)?)\s*(\/?)>/g,
+            (all, close, name, attrs) => {
+                const tag = name.toLowerCase();
+                if (!SAFE_INLINE_TAGS.has(tag)) return all; // stays as text and gets escaped below
+                if (close) return keep(`</${tag}>`);
+                if (tag === "br") return keep("<br>");
+                const a = attrsOf(attrs);
+                if (tag === "img")
+                    return keep(imgTag(a.src || "", a.alt || "", a));
+                if (tag === "a") {
+                    const href = a.href ? fix.link(a.href) : "#";
+                    const ext = isAbs(href)
+                        ? ' target="_blank" rel="noopener"'
+                        : "";
+                    return keep(`<a href="${escAttr(href)}"${ext}>`);
+                }
+                return keep(`<${tag}>`);
             }
-            return keep(`<${tag}>`);
-        });
+        );
 
         // 3) escape what is left (keep existing entities such as &nbsp;)
-        text = text.replace(/&(?!#?\w+;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        text = text
+            .replace(/&(?!#?\w+;)/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
 
         // 4) images, then links (so [![img](src)](href) works)
-        text = text.replace(/!\[([^\]]*)\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, alt, src) =>
-            keep(imgTag(src.replace(/&amp;/g, "&"), alt))
+        text = text.replace(
+            /!\[([^\]]*)\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"]*")?\s*\)/g,
+            (_, alt, src) => keep(imgTag(src.replace(/&amp;/g, "&"), alt))
         );
-        text = text.replace(/\[([^\]]*)\]\(\s*<?([^\s)>]+)>?(?:\s+"([^"]*)")?\s*\)/g, (_, label, href, title) => {
-            const url = fix.link(href.replace(/&amp;/g, "&"));
-            // a link that only wrapped a dropped image has an empty stash entry -> drop it
-            const inner = label.replace(/\u0000(\d+)\u0000/g, (m, i) => stash[i]);
-            if (!inner.trim()) return "";
-            const ext = isAbs(url) ? ' target="_blank" rel="noopener"' : "";
-            const t = title ? ` title="${escAttr(title)}"` : "";
-            return keep(`<a href="${escAttr(url)}"${t}${ext}>${label}</a>`);
-        });
+        text = text.replace(
+            /\[([^\]]*)\]\(\s*<?([^\s)>]+)>?(?:\s+"([^"]*)")?\s*\)/g,
+            (_, label, href, title) => {
+                const url = fix.link(href.replace(/&amp;/g, "&"));
+                // a link that only wrapped a dropped image has an empty stash entry -> drop it
+                const inner = label.replace(
+                    /\u0000(\d+)\u0000/g,
+                    (m, i) => stash[i]
+                );
+                if (!inner.trim()) return "";
+                const ext = isAbs(url) ? ' target="_blank" rel="noopener"' : "";
+                const t = title ? ` title="${escAttr(title)}"` : "";
+                return keep(`<a href="${escAttr(url)}"${t}${ext}>${label}</a>`);
+            }
+        );
 
         // 5) emphasis
         text = text
             .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, "<strong>$1</strong>")
-            .replace(/(^|[^\w])__(?=\S)([\s\S]*?\S)__(?!\w)/g, "$1<strong>$2</strong>")
+            .replace(
+                /(^|[^\w])__(?=\S)([\s\S]*?\S)__(?!\w)/g,
+                "$1<strong>$2</strong>"
+            )
             .replace(/\*(?=[^\s*])([\s\S]*?[^\s*])\*/g, "<em>$1</em>")
-            .replace(/(^|[^\w])_(?=[^\s_])([\s\S]*?[^\s_])_(?!\w)/g, "$1<em>$2</em>")
+            .replace(
+                /(^|[^\w])_(?=[^\s_])([\s\S]*?[^\s_])_(?!\w)/g,
+                "$1<em>$2</em>"
+            )
             .replace(/~~(?=\S)([\s\S]*?\S)~~/g, "<del>$1</del>");
 
         // 6) hard line breaks ("  \n" or "\\\n")
@@ -152,7 +201,8 @@ const RE = {
     hr: /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/,
     quote: /^\s{0,3}>\s?/,
     list: /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/,
-    htmlBlock: /^\s{0,3}(?:<!--|<\/?(?:div|p|details|summary|table|thead|tbody|tr|td|th|center|section|figure|picture|form|ul|ol|li|h[1-6]|br|hr|pre|blockquote)(?:\s|>|\/|$))/i,
+    htmlBlock:
+        /^\s{0,3}(?:<!--|<\/?(?:div|p|details|summary|table|thead|tbody|tr|td|th|center|section|figure|picture|form|ul|ol|li|h[1-6]|br|hr|pre|blockquote)(?:\s|>|\/|$))/i,
     tableSep: /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)*\|?\s*$/
 };
 
@@ -197,7 +247,10 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
         const language = (lang || "text").toLowerCase();
         let body;
         try {
-            body = highlight && language !== "text" ? highlight(code, language) : esc(code);
+            body =
+                highlight && language !== "text"
+                    ? highlight(code, language)
+                    : esc(code);
         } catch {
             body = esc(code);
         }
@@ -221,7 +274,10 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
             RE.quote.test(line) ||
             RE.htmlBlock.test(line) ||
             (RE.list.test(line) && /^\s{0,3}(?:[-*+]|1[.)])\s/.test(line)) ||
-            (line.includes("|") && next !== undefined && RE.tableSep.test(next) && next.includes("-"));
+            (line.includes("|") &&
+                next !== undefined &&
+                RE.tableSep.test(next) &&
+                next.includes("-"));
 
         while (i < lines.length) {
             const line = lines[i];
@@ -239,12 +295,24 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
                 const indent = line.match(/^\s*/)[0].length;
                 const buf = [];
                 i++;
-                while (i < lines.length && !new RegExp(`^\\s{0,3}${fence[0]}{${fence.length},}\\s*$`).test(lines[i])) {
-                    buf.push(lines[i].slice(Math.min(indent, lines[i].match(/^\s*/)[0].length)));
+                while (
+                    i < lines.length &&
+                    !new RegExp(
+                        `^\\s{0,3}${fence[0]}{${fence.length},}\\s*$`
+                    ).test(lines[i])
+                ) {
+                    buf.push(
+                        lines[i].slice(
+                            Math.min(indent, lines[i].match(/^\s*/)[0].length)
+                        )
+                    );
                     i++;
                 }
                 i++; // closing fence
-                out.push({ kind: "code", html: codeBlock(lang, buf.join("\n")) });
+                out.push({
+                    kind: "code",
+                    html: codeBlock(lang, buf.join("\n"))
+                });
                 continue;
             }
 
@@ -253,7 +321,10 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
             if (m) {
                 const level = m[1].length;
                 const raw = m[2].trim();
-                const plain = raw.replace(/`/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_~]/g, "");
+                const plain = raw
+                    .replace(/`/g, "")
+                    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+                    .replace(/[*_~]/g, "");
                 const id = top ? uniqueId(plain) : slugify(plain);
                 const { emoji, title } = splitEmoji(plain);
                 const block = {
@@ -265,7 +336,8 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
                     id,
                     inner: inline(emoji ? raw.replace(EMOJI_LEAD, "") : raw)
                 };
-                if (top) headings.push({ level, text: plain, title, emoji, id });
+                if (top)
+                    headings.push({ level, text: plain, title, emoji, id });
                 out.push(block);
                 i++;
                 continue;
@@ -281,25 +353,42 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
             // raw HTML block: runs until a blank line (CommonMark rule)
             if (RE.htmlBlock.test(line)) {
                 const buf = [];
-                while (i < lines.length && !RE.blank.test(lines[i])) buf.push(lines[i++]);
+                while (i < lines.length && !RE.blank.test(lines[i]))
+                    buf.push(lines[i++]);
                 const html = buf.join("\n");
-                out.push({ kind: "html", html: rawHtmlBlock(html, inline, fix) });
+                out.push({
+                    kind: "html",
+                    html: rawHtmlBlock(html, inline, fix)
+                });
                 continue;
             }
 
             // blockquote
             if (RE.quote.test(line)) {
                 const buf = [];
-                while (i < lines.length && !RE.blank.test(lines[i]) && (RE.quote.test(lines[i]) || !startsBlock(lines[i], lines[i + 1]))) {
+                while (
+                    i < lines.length &&
+                    !RE.blank.test(lines[i]) &&
+                    (RE.quote.test(lines[i]) ||
+                        !startsBlock(lines[i], lines[i + 1]))
+                ) {
                     buf.push(lines[i].replace(RE.quote, ""));
                     i++;
                 }
-                out.push({ kind: "quote", html: `<blockquote>${join(parseBlocks(buf))}</blockquote>` });
+                out.push({
+                    kind: "quote",
+                    html: `<blockquote>${join(parseBlocks(buf))}</blockquote>`
+                });
                 continue;
             }
 
             // table
-            if (line.includes("|") && i + 1 < lines.length && RE.tableSep.test(lines[i + 1]) && lines[i + 1].includes("-")) {
+            if (
+                line.includes("|") &&
+                i + 1 < lines.length &&
+                RE.tableSep.test(lines[i + 1]) &&
+                lines[i + 1].includes("-")
+            ) {
                 const head = splitRow(line);
                 const aligns = splitRow(lines[i + 1]).map(c => {
                     const l = c.startsWith(":");
@@ -308,7 +397,12 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
                 });
                 i += 2;
                 const rows = [];
-                while (i < lines.length && !RE.blank.test(lines[i]) && lines[i].includes("|")) rows.push(splitRow(lines[i++]));
+                while (
+                    i < lines.length &&
+                    !RE.blank.test(lines[i]) &&
+                    lines[i].includes("|")
+                )
+                    rows.push(splitRow(lines[i++]));
                 const cell = (tag, txt, k) =>
                     `<${tag}${aligns[k] ? ` style="text-align:${aligns[k]}"` : ""}>${inline(txt)}</${tag}>`;
                 const emptyHead = head.every(h => !h);
@@ -316,7 +410,9 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
                     kind: "table",
                     html:
                         `<div class="table-wrap"><table>` +
-                        (emptyHead ? "" : `<thead><tr>${head.map((h, k) => cell("th", h, k)).join("")}</tr></thead>`) +
+                        (emptyHead
+                            ? ""
+                            : `<thead><tr>${head.map((h, k) => cell("th", h, k)).join("")}</tr></thead>`) +
                         `<tbody>${rows.map(r => `<tr>${head.map((_, k) => cell("td", r[k] ?? "", k)).join("")}</tr>`).join("")}</tbody>` +
                         `</table></div>`
                 });
@@ -359,7 +455,11 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
             const mm = lines[i].match(RE.list);
             if (!mm) break;
             const indent = mm[1].replace(/\t/g, "    ").length;
-            if (indent < baseIndent || indent >= baseIndent + 2 + (items.length ? 0 : 0) + 4) break;
+            if (
+                indent < baseIndent ||
+                indent >= baseIndent + 2 + (items.length ? 0 : 0) + 4
+            )
+                break;
             if (indent > baseIndent + 3) break;
             if (/\d/.test(mm[2]) !== ordered && indent === baseIndent) break;
 
@@ -378,9 +478,14 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
                         break;
                     }
                     const nx = lines[j];
-                    const nIndent = nx.match(/^\s*/)[0].replace(/\t/g, "    ").length;
+                    const nIndent = nx
+                        .match(/^\s*/)[0]
+                        .replace(/\t/g, "    ").length;
                     const isItem = RE.list.test(nx);
-                    if (nIndent > baseIndent || (isItem && nIndent === baseIndent)) {
+                    if (
+                        nIndent > baseIndent ||
+                        (isItem && nIndent === baseIndent)
+                    ) {
                         body.push("");
                         if (isItem && nIndent === baseIndent) loose = true;
                         i = j;
@@ -389,10 +494,16 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
                     }
                     break;
                 }
-                const lIndent = l.match(/^\s*/)[0].replace(/\t/g, "    ").length;
+                const lIndent = l
+                    .match(/^\s*/)[0]
+                    .replace(/\t/g, "    ").length;
                 if (RE.list.test(l) && lIndent <= baseIndent + 1) break; // next sibling
                 if (lIndent > baseIndent) {
-                    body.push(l.replace(/\t/g, "    ").slice(Math.min(contentOffset, lIndent)));
+                    body.push(
+                        l
+                            .replace(/\t/g, "    ")
+                            .slice(Math.min(contentOffset, lIndent))
+                    );
                     i++;
                 } else if (!startsBlock(l, lines[i + 1])) {
                     body.push(l.trim()); // lazy continuation
@@ -413,15 +524,26 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
             const blocks = parseBlocks(body);
             const hasBlank = body.some(b => RE.blank.test(b));
             let html;
-            if (!loose && !hasBlank && blocks.length && blocks[0].kind === "p") {
+            if (
+                !loose &&
+                !hasBlank &&
+                blocks.length &&
+                blocks[0].kind === "p"
+            ) {
                 // tight item: no <p> wrapper around the first paragraph
                 const [firstP, ...rest] = blocks;
-                html = firstP.html.replace(/^<p>|<\/p>$/g, "") + (rest.length ? "\n" + join(rest) : "");
+                html =
+                    firstP.html.replace(/^<p>|<\/p>$/g, "") +
+                    (rest.length ? "\n" + join(rest) : "");
             } else html = join(blocks);
             return `<li${task ? ' class="task"' : ""}>${task}${html}</li>`;
         };
-        const startAttr = ordered && startNum !== 1 ? ` start="${startNum}"` : "";
-        return { html: `<${tag}${startAttr}>${items.map(li).join("")}</${tag}>`, next: i };
+        const startAttr =
+            ordered && startNum !== 1 ? ` start="${startNum}"` : "";
+        return {
+            html: `<${tag}${startAttr}>${items.map(li).join("")}</${tag}>`,
+            next: i
+        };
     }
 
     const blockHtml = b =>
@@ -429,7 +551,10 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
             ? `<h${b.level} id="${escAttr(b.id)}">${b.inner}</h${b.level}>`
             : b.html;
 
-    const lines = String(src).replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n");
+    const lines = String(src)
+        .replace(/\r\n?/g, "\n")
+        .replace(/\t/g, "    ")
+        .split("\n");
     const blocks = parseBlocks(lines, true);
     return { blocks, headings, blockHtml, join };
 }
@@ -437,7 +562,8 @@ export function renderMarkdown(src, { repo = "", highlight = null } = {}) {
 /* raw HTML block: keep the structure, but run the text through the same safety rules as inline HTML */
 function rawHtmlBlock(html, inline, fix) {
     // Only run the inline renderer on tags we recognise; structural tags (div, p, details, summary) pass through.
-    const STRUCT = /<\/?(?:div|p|details|summary|table|thead|tbody|tr|td|th|center|section|figure|picture|ul|ol|li|h[1-6]|hr|pre|blockquote)\b[^>]*>/gi;
+    const STRUCT =
+        /<\/?(?:div|p|details|summary|table|thead|tbody|tr|td|th|center|section|figure|picture|ul|ol|li|h[1-6]|hr|pre|blockquote)\b[^>]*>/gi;
     let out = "";
     let last = 0;
     let m;
@@ -457,7 +583,8 @@ function cleanStructTag(tag) {
     const keep = [];
     tag.replace(/([a-zA-Z-]+)\s*=\s*"([^"]*)"/g, (_, k, v) => {
         k = k.toLowerCase();
-        if (["align", "width", "colspan", "rowspan", "valign"].includes(k)) keep.push(`${k}="${escAttr(v)}"`);
+        if (["align", "width", "colspan", "rowspan", "valign"].includes(k))
+            keep.push(`${k}="${escAttr(v)}"`);
         return "";
     });
     if (/^<details[^>]*\bopen\b/i.test(tag)) keep.push("open");

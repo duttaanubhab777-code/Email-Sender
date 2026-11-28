@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "echo skip",
+  "functions": {
+    "api/**/*.js": { "maxDuration": 60 }
+  }
+}

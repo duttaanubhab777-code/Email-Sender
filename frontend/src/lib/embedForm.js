@@ -522,8 +522,12 @@ ${logoImg("    ", logo, { before: [], after: [`alt=""`] })}
 </form>`;
 
 // Always a full (absolute) URL, because the form is pasted on other sites
+// VITE_MAIL_URL (যেমন https://my-receiver.vercel.app/api/v1) দিলে ফর্মের snippet গুলো Render এর বদলে Vercel এ পাঠাবে
 export const endpoint = () =>
-    new URL(`${BASE_URL}/mail/send`, window.location.origin).href;
+    new URL(
+        `${(import.meta.env.VITE_MAIL_URL || BASE_URL).replace(/\/$/, "")}/mail/send`,
+        window.location.origin
+    ).href;
 
 // Dashboard tabs: the most popular languages / frameworks for building sites
 export const SNIPPET_TABS = [

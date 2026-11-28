@@ -4,7 +4,11 @@
 //  - print / "Download PDF": a clean light version (cover + contents + chapters, every section opened)
 
 const esc = s =>
-    String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 
 /* ------------------------------------------------------------------ */
 /* CSS                                                                 */
@@ -578,7 +582,9 @@ export function buildDocsPage({ meta, frontHtml, chapters, version }) {
 
     const titleWords = esc(meta.title).split(" ");
     const lastWord = titleWords.pop();
-    const titleHtml = titleWords.length ? `${titleWords.join(" ")} <span>${lastWord}</span>` : `<span>${lastWord}</span>`;
+    const titleHtml = titleWords.length
+        ? `${titleWords.join(" ")} <span>${lastWord}</span>`
+        : `<span>${lastWord}</span>`;
 
     return `<!doctype html>
 <html lang="en" data-theme="light">
