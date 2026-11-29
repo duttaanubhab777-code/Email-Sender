@@ -148,3 +148,26 @@
 @media (max-width: 480px) {
     .es-channel-grid { grid-template-columns: 1fr; }
 }
+
+.es-channel-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.es-ch-logo {
+    flex: 0 0 auto;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.es-channel-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.es-channel-opt.is-gmail.is-active {
+    border-color: #ea4335;
+    background: rgba(234, 67, 53, 0.12);
+}

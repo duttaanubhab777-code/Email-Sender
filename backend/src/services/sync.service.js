@@ -110,6 +110,10 @@ export const sendSyncNotification = async ({
             }),
             signal: controller.signal
         });
+        if (!res.ok) {
+            const errTxt = await res.text().catch(() => "");
+            console.error("[Sync DM] HTTP", res.status, errTxt.slice(0, 160));
+        }
         return res.ok;
     } catch (err) {
         console.error("[Sync DM] notification failed:", err?.message || err);

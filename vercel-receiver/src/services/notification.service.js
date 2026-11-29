@@ -41,31 +41,41 @@ export const notify = async (
             docs.push(...made);
         }
 
-        // push ধীর হতে পারে, তাই অপেক্ষা না করে background এ (error ভিতরেই সামলানো)
-        const push = pushNotifications(docs).catch(() => 0);
+        // সব Notification / Alert Sync DM-এও পাঠানো (push-এর সাথে একসাথে await হয় যাতে Vercel waitUntil না কেটে দেয়)
+        const syncDm =
+            isSyncConfigured() && docs.length
+                ? (async () => {
+                      const users = await User.find({ _id: { $in: ids } })
+                          .select("_id email")
+                          .lean();
+                      const emailById = new Map(
+                          users.map(u => [String(u._id), u.email])
+                      );
+                      await Promise.allSettled(
+                          docs.map(doc => {
+                              const email = emailById.get(String(doc.recipient));
+                              if (!email) return null;
+                              return sendSyncNotification({
+                                  email,
+                                  title: doc.title,
+                                  text: doc.body || doc.title,
+                                  tag: doc.alert ? "Alert" : doc.type || "Update",
+                                  idempotencyKey: `es-notif-${doc._id}`
+                              });
+                          })
+                      );
+                  })().catch(err =>
+                      console.error("[notify->Sync]", err?.message || err)
+                  )
+                : Promise.resolve();
 
-        // সব Notification / Alert Sync DM-এও পাঠানো (ব্যাকগ্রাউন্ডে, মূল কাজ না আটকে)
-        if (isSyncConfigured() && docs.length) {
-            (async () => {
-                const users = await User.find({ _id: { $in: ids } })
-                    .select("_id email")
-                    .lean();
-                const emailById = new Map(users.map(u => [String(u._id), u.email]));
-                await Promise.allSettled(
-                    docs.map(doc => {
-                        const email = emailById.get(String(doc.recipient));
-                        if (!email) return null;
-                        return sendSyncNotification({
-                            email,
-                            title: doc.title,
-                            text: doc.body || doc.title,
-                            tag: doc.alert ? "Alert" : doc.type || "Update",
-                            idempotencyKey: `es-notif-${doc._id}`
-                        });
-                    })
-                );
-            })().catch(err => console.error("[notify->Sync]", err?.message || err));
-        }
+        // push ও Sync DM দুটোই একসাথে background-এ চলে; Vercel waitUntil দুটো শেষ হওয়া পর্যন্ত অপেক্ষা করবে
+        const push = Promise.allSettled([
+            pushNotifications(docs).catch(() => 0),
+            syncDm
+        ]).then(([pushRes]) =>
+            pushRes.status === "fulfilled" ? pushRes.value : 0
+        );
 
         return { created: docs.length, push };
     } catch (error) {
