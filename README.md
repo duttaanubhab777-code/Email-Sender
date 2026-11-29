@@ -2,6 +2,8 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B57C4,50:1D8BFF,100:FF7A1A&height=230&section=header&text=Email%20Sender&fontSize=70&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=A%20Contact%20Form%20API%20%E2%80%94%20Messages%20Straight%20to%20Your%20Inbox&descAlignY=58&descSize=20" width="100%" alt="Email Sender banner"/>
 
+<img src="./frontend/src/assets/logo-full.png" width="240" alt="Email Sender full logo"/>
+
 [![Typing SVG](https://readme-typing-svg.demolab.com/?font=Fira+Code&weight=600&size=22&duration=3000&pause=900&color=1D8BFF&center=true&vCenter=true&multiline=true&repeat=true&width=800&height=100&lines=Your+Own+Formspree+%2F+Web3Forms+%E2%80%94+Built+From+Scratch;Save+First%2C+Send+Later+%E2%86%92+A+Message+Is+Never+Lost;OTP+Auth+%C2%B7+Admin+Approvals+%C2%B7+Kill+Switch+%C2%B7+Web+Push;Installable+PWA+%C2%B7+Dark%2FLight+%C2%B7+Mobile-First+UI)](https://git.io/typing-svg)
 
 <p><sub><b>⚡ CORE STACK</b></sub></p>
