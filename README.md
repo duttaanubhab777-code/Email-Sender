@@ -626,6 +626,8 @@ npm run dev
 
 Open **http://localhost:5173**. In development the frontend automatically talks to `http://localhost:3000/api/v1`. In production it uses the same address it was loaded from (`/api/v1`).
 
+For production contact-form snippets, set `VITE_MAIL_URL` in the Render build environment to your Vercel receiver base URL (for example, `https://YOUR-VERCEL-DOMAIN.vercel.app/api/v1`). The dashboard then generates forms that submit to Vercel. If you change this variable later, rebuild the frontend because Vite embeds it during the build.
+
 ### 5 · Create your first account
 
 1. Click **Create account** and register with the **same email** you wrote in `SUPER_ADMIN_EMAIL`.
@@ -687,7 +689,7 @@ console.log(res.status); // 202
 ### From the command line
 
 ```bash
-curl -X POST "https://YOUR-APP.onrender.com/api/v1/mail/send" \
+curl -X POST "https://YOUR-VERCEL-DOMAIN.vercel.app/api/v1/mail/send" \
   -H "Content-Type: application/json" \
   -H "x-api-key: YOUR_API_KEY" \
   -d '{"senderName":"Rahim","senderEmail":"rahim@example.com","subject":"Hello","message":"Testing from cURL"}'
