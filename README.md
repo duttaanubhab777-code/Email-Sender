@@ -565,7 +565,7 @@ Do not expose `CRON_SECRET` in frontend code, public issue reports, screenshots,
 - Keep access-token, refresh-token, OTP, relay, cron, VAPID-private, Cloudinary, and SMTP secrets private.
 - API keys are project credentials. Revoke a key immediately if it is exposed.
 - The receiver validates the key and owner account before accepting a message.
-- Never put a private API key in browser JavaScript that is distributed publicly. The generated contact form is designed to use the public form flow and server-side API-key validation; treat the API key as exposed if you publish it in client-visible markup and rotate it if necessary.
+- An embedded browser form must include its API key in client-visible code so the receiver can authenticate the request. Treat any key placed in a public HTML/JavaScript snippet as exposed: create a dedicated key for that website, monitor its usage and the account quota, and revoke/replace it if it is abused. Never reuse a privileged or otherwise sensitive credential in a public form.
 - The application uses CORS rules that distinguish the public mail endpoint from credentialed application routes.
 - User-provided message content is escaped before being included in HTML email templates.
 - Push delivery is restricted to known browser push-service hosts.
