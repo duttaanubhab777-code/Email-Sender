@@ -320,13 +320,15 @@ const forgotPassword = asyncHandler(async (req, res) => {
     if (!isEmail(email)) throw new ApiError(400, "A valid email is required");
 
     const user = await User.findOne({ email });
+    let usedChannel = req.body.channel === "sync" ? "sync" : "email";
     if (user) {
         try {
-            await createAndSendOtp({
+            const sent = await createAndSendOtp({
                 email,
                 purpose: OTP_PURPOSES.FORGOT_PASSWORD,
-                channel: req.body.channel === "sync" ? "sync" : "email"
+                channel: usedChannel
             });
+            usedChannel = sent?.channel || "email";
         } catch (error) {
             // ৩০ সেকেন্ডের cooldown এর error চেপে যাওয়া হচ্ছে, যাতে email আছে কিনা বোঝা না যায়
             if (error.statusCode !== 429) throw error;
@@ -339,6 +341,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
             200,
             {
                 email,
+                channel: usedChannel,
                 resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS,
                 expiresInMinutes: OTP_EXPIRY_MINUTES
             },

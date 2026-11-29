@@ -329,3 +329,163 @@
         justify-content: center;
     }
 }
+
+
+/* ==========================================================================
+   Sync vs Gmail OTP Delivery Channel Picker (Register & ForgotPassword)
+   ========================================================================== */
+.es-sync-checking {
+    margin-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+.es-sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #00ed64;
+    box-shadow: 0 0 8px rgba(0, 237, 100, 0.7);
+    animation: es-sync-pulse 1.2s ease-in-out infinite;
+}
+@keyframes es-sync-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.es-channel-box {
+    margin-top: 10px;
+    padding: 13px;
+    border-radius: 14px;
+    border: 1px solid rgba(0, 237, 100, 0.32);
+    background: linear-gradient(155deg, rgba(0, 237, 100, 0.08), rgba(29, 139, 255, 0.06));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.es-channel-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.es-channel-badge {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #052e16;
+    background: linear-gradient(135deg, #22c55e, #00ed64);
+}
+.es-channel-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.es-channel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.es-channel-opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line-strong);
+    background: var(--panel-2);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+.es-channel-opt:hover {
+    border-color: var(--muted);
+}
+.es-channel-opt:active {
+    transform: scale(0.98);
+}
+.es-channel-opt.is-sync.is-active {
+    border-color: #00ed64;
+    background: rgba(0, 237, 100, 0.12);
+    box-shadow: 0 0 0 3px rgba(0, 237, 100, 0.16);
+}
+.es-channel-opt.is-gmail.is-active {
+    border-color: #ea4335;
+    background: rgba(234, 67, 53, 0.12);
+    box-shadow: 0 0 0 3px rgba(234, 67, 53, 0.16);
+}
+
+.es-ch-logo {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+.es-channel-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.es-channel-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.es-channel-title strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+}
+.es-ch-pill {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #052e16;
+    background: #00ed64;
+}
+.es-channel-copy small {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.es-ch-radio {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--line-strong);
+    transition: border-color 0.2s, background-color 0.2s;
+}
+.es-channel-opt.is-sync.is-active .es-ch-radio {
+    border-color: #00ed64;
+    background: radial-gradient(circle, #00ed64 42%, transparent 48%);
+}
+.es-channel-opt.is-gmail.is-active .es-ch-radio {
+    border-color: #ea4335;
+    background: radial-gradient(circle, #ea4335 42%, transparent 48%);
+}
+
+@media (max-width: 440px) {
+    .es-channel-grid {
+        grid-template-columns: 1fr;
+    }
+}
