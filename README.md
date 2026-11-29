@@ -1166,7 +1166,7 @@ These are the working habits behind the project. You can reuse every one of them
 
 This project is deployed as **three application services plus shared infrastructure**. Follow the order below: the relay and database must be ready before the two web deployments can send mail.
 
-> 📘 The separate [`DEPLOY.md`](./DEPLOY.md) is the operational deployment reference. This chapter explains the architecture and the purpose of each setup step so a beginner understands not only *what to click*, but *why it is needed*.
+> 📘 This README is the canonical beginner-friendly guide to the current Render + Vercel + PythonAnywhere deployment. The separate [`DEPLOY.md`](./DEPLOY.md) is an additional repository note; if its older instructions differ from this chapter, follow the current architecture and steps documented here.
 
 ### The deployment picture
 
