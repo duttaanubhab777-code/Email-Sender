@@ -6,11 +6,13 @@ import { Callout } from "../../components/ui/Bits";
 import { EMAIL_RE } from "../../lib/format";
 import { maskEmail, savePending } from "../../lib/pending";
 import AuthLayout from "./AuthLayout";
+import DeliveryChannelPicker from "./DeliveryChannelPicker";
 
 export default function ForgotPassword() {
     const toast = useToast();
     const navigate = useNavigate();
     const [email, setEmail] = useState("");
+    const [channel, setChannel] = useState("email");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
 
@@ -20,7 +22,7 @@ export default function ForgotPassword() {
         setBusy(true);
         try {
             const clean = email.trim().toLowerCase();
-            const d = await forgotPassword(clean);
+            const d = await forgotPassword(clean, channel);
             savePending({
                 purpose: "forgot_password",
                 email: clean,
@@ -29,7 +31,7 @@ export default function ForgotPassword() {
                 expiresInMinutes: d?.expiresInMinutes ?? 10
             });
             toast.info(
-                "If this email is registered, a reset code has been sent"
+                channel === "sync" ? "If this email is registered, a reset code has been sent to your Sync DM" : "If this email is registered, a reset code has been sent"
             );
             navigate("/users/forgot-password/reset", { replace: true });
         } catch (err) {
@@ -66,12 +68,17 @@ export default function ForgotPassword() {
                         autoFocus
                         required
                     />
+                    <DeliveryChannelPicker
+                        email={email}
+                        value={channel}
+                        onChange={setChannel}
+                    />
                 </div>
                 <button
                     className="btn btn-primary btn-lg btn-block"
                     disabled={busy || !EMAIL_RE.test(email)}
                 >
-                    {busy ? <span className="spin" /> : "Send reset code"}
+                    {busy ? <span className="spin" /> : channel === "sync" ? "Send reset code via Sync" : "Send reset code"}
                 </button>
             </form>
             <p className="auth-foot">

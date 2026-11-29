@@ -184,8 +184,11 @@ export const registerVerify = (email, otp) =>
 export const loginUser = (identifier, password) =>
     request("/users/login", { method: "POST", body: { identifier, password } });
 export const logoutUser = () => request("/users/logout", { method: "POST" });
-export const forgotPassword = email =>
-    request("/users/forgot-password", { method: "POST", body: { email } });
+export const forgotPassword = (email, channel = "email") =>
+    request("/users/forgot-password", {
+        method: "POST",
+        body: { email, channel }
+    });
 export const resetPassword = ({ email, otp, newPassword }) =>
     request("/users/forgot-password/reset", {
         method: "POST",
@@ -195,6 +198,8 @@ export const resendOtp = (purpose, email) =>
     request("/users/otp/resend", { method: "POST", body: { purpose, email } });
 export const checkUsername = (params, signal) =>
     request(`/users/check-username?${new URLSearchParams(params)}`, { signal });
+export const checkSyncAvailability = (email, signal) =>
+    request("/users/check-sync", { method: "POST", body: { email }, signal });
 
 // ---------- Account ----------
 export const getCurrentUser = () => request("/users/current-user");

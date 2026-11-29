@@ -7,6 +7,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { User } from "../models/user.model.js";
 import { notifyUser, notifyAdmins } from "../services/notification.service.js";
+import { checkSyncRecipient } from "../services/sync.service.js";
 import {
     uploadOnCloudinary,
     deleteFromCloudinary,
@@ -195,9 +196,11 @@ const registerUser = asyncHandler(async (req, res) => {
     const avatar = await uploadOnCloudinary(avatarLocalPath);
     const passwordHash = await bcrypt.hash(String(password), 10);
 
-    await createAndSendOtp({
+    const requestedChannel = req.body.channel === "sync" ? "sync" : "email";
+    const sent = await createAndSendOtp({
         email,
         purpose: OTP_PURPOSES.REGISTER,
+        channel: requestedChannel,
         payload: {
             fullName,
             username,
@@ -205,14 +208,17 @@ const registerUser = asyncHandler(async (req, res) => {
             avatar: avatar?.secure_url || avatar?.url || ""
         }
     });
+    const usedChannel = sent?.channel || "email";
 
     return res
         .status(200)
         .json(
             new ApiResponse(
                 200,
-                { ...otpInfo(email), username },
-                "Verification code sent to your email"
+                { ...otpInfo(email), username, channel: usedChannel },
+                usedChannel === "sync"
+                    ? "Verification code sent to your Sync DM"
+                    : "Verification code sent to your email"
             )
         );
 });
@@ -318,7 +324,8 @@ const forgotPassword = asyncHandler(async (req, res) => {
         try {
             await createAndSendOtp({
                 email,
-                purpose: OTP_PURPOSES.FORGOT_PASSWORD
+                purpose: OTP_PURPOSES.FORGOT_PASSWORD,
+                channel: req.body.channel === "sync" ? "sync" : "email"
             });
         } catch (error) {
             // ৩০ সেকেন্ডের cooldown এর error চেপে যাওয়া হচ্ছে, যাতে email আছে কিনা বোঝা না যায়
@@ -387,7 +394,7 @@ const resendOtpCode = asyncHandler(async (req, res) => {
     const email = normEmail(req.body.email);
     if (!email) throw new ApiError(400, "email is required");
 
-    const sent = await resendOtp({ email, purpose });
+    const sent = await resendOtp({ email, purpose, channel: req.body.channel });
     if (!sent && purpose !== OTP_PURPOSES.FORGOT_PASSWORD) {
         throw new ApiError(
             400,
@@ -404,6 +411,17 @@ const resendOtpCode = asyncHandler(async (req, res) => {
                 "If a request is pending, a new code has been sent"
             )
         );
+});
+
+
+// POST /api/v1/users/check-sync  { email } -> { available: true | false }
+const checkSyncAccount = asyncHandler(async (req, res) => {
+    const email = normEmail(req.body?.email || req.query?.email);
+    if (!isEmail(email)) {
+        return res.status(200).json(new ApiResponse(200, { available: false }));
+    }
+    const available = await checkSyncRecipient(email);
+    return res.status(200).json(new ApiResponse(200, { available }));
 });
 
 // ================= USERNAME =================
@@ -758,6 +776,7 @@ export {
     resetPassword,
     resendOtpCode,
     checkUsername,
+    checkSyncAccount,
     logoutUser,
     refreshAccessToken,
     changeCurrentPassword,

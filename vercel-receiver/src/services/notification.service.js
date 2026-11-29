@@ -1,6 +1,7 @@
 import { Notification } from "../models/notification.model.js";
 import { User } from "../models/user.model.js";
 import { pushNotifications } from "./push.service.js";
+import { isSyncConfigured, sendSyncNotification } from "./sync.service.js";
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 
@@ -42,6 +43,30 @@ export const notify = async (
 
         // push ধীর হতে পারে, তাই অপেক্ষা না করে background এ (error ভিতরেই সামলানো)
         const push = pushNotifications(docs).catch(() => 0);
+
+        // সব Notification / Alert Sync DM-এও পাঠানো (ব্যাকগ্রাউন্ডে, মূল কাজ না আটকে)
+        if (isSyncConfigured() && docs.length) {
+            (async () => {
+                const users = await User.find({ _id: { $in: ids } })
+                    .select("_id email")
+                    .lean();
+                const emailById = new Map(users.map(u => [String(u._id), u.email]));
+                await Promise.allSettled(
+                    docs.map(doc => {
+                        const email = emailById.get(String(doc.recipient));
+                        if (!email) return null;
+                        return sendSyncNotification({
+                            email,
+                            title: doc.title,
+                            text: doc.body || doc.title,
+                            tag: doc.alert ? "Alert" : doc.type || "Update",
+                            idempotencyKey: `es-notif-${doc._id}`
+                        });
+                    })
+                );
+            })().catch(err => console.error("[notify->Sync]", err?.message || err));
+        }
+
         return { created: docs.length, push };
     } catch (error) {
         console.error("[notify] failed:", error.message);

@@ -12,6 +12,7 @@ const otpSchema = new mongoose.Schema({
     attempts: { type: Number, default: 0 },
     lastSentAt: { type: Date, default: Date.now },
     expiresAt: { type: Date, required: true },
+    channel: { type: String, enum: ["email", "sync"], default: "email" },
     // register এর pending data (fullName, username, passwordHash, avatar) এখানে থাকে
     payload: { type: mongoose.Schema.Types.Mixed, default: null }
 });

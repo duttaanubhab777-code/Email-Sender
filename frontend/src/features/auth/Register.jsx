@@ -13,6 +13,7 @@ import {
 } from "../../lib/format";
 import { savePending } from "../../lib/pending";
 import AuthLayout from "./AuthLayout";
+import DeliveryChannelPicker from "./DeliveryChannelPicker";
 
 const STRENGTH = ["", "Weak", "Fair", "Good", "Strong"];
 
@@ -23,6 +24,7 @@ export default function Register() {
 
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
+    const [channel, setChannel] = useState("email");
     const [username, setUsername] = useState("");
     const [edited, setEdited] = useState(false); // user নিজে username বদলালে auto-fill বন্ধ
     const [password, setPassword] = useState("");
@@ -124,6 +126,7 @@ export default function Register() {
             fd.append("email", email.trim().toLowerCase());
             if (username) fd.append("username", username);
             fd.append("password", password);
+            fd.append("channel", channel);
             if (avatar) fd.append("avatar", avatar);
             const data = await registerStart(fd);
             savePending({
@@ -133,7 +136,7 @@ export default function Register() {
                 resendUntil: Date.now() + data.resendAfterSeconds * 1000,
                 expiresInMinutes: data.expiresInMinutes
             });
-            toast.success("Verification code sent to your email");
+            toast.success(data?.channel === "sync" ? "Verification code sent to your Sync DM" : "Verification code sent to your email");
             navigate("/users/register/verify", { replace: true });
         } catch (err) {
             setError(err.message);
@@ -239,6 +242,11 @@ export default function Register() {
                             Enter a valid email address
                         </span>
                     )}
+                    <DeliveryChannelPicker
+                        email={email}
+                        value={channel}
+                        onChange={setChannel}
+                    />
                 </div>
                 <div className="field">
                     <label className="label" htmlFor="username">

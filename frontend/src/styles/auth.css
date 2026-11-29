@@ -50,3 +50,101 @@
   .auth-hero { display: none; }
   .auth-mobile-brand { display: flex; }
 }
+
+
+/* Sync vs Gmail OTP Delivery Channel Picker */
+.es-sync-checking {
+    margin-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78rem;
+    opacity: 0.8;
+}
+.es-sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #00ed64;
+    animation: es-sync-pulse 1.2s ease-in-out infinite;
+}
+@keyframes es-sync-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.es-channel-box {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(0, 237, 100, 0.35);
+    background: linear-gradient(145deg, rgba(0, 237, 100, 0.08), rgba(245, 196, 81, 0.06));
+}
+.es-channel-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 10px;
+}
+.es-channel-head strong {
+    font-size: 0.84rem;
+    color: #00ed64;
+}
+.es-channel-head span {
+    font-size: 0.75rem;
+    opacity: 0.8;
+}
+.es-channel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.es-channel-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(128, 128, 128, 0.28);
+    background: rgba(128, 128, 128, 0.06);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s, transform 0.15s;
+}
+.es-channel-opt:active { transform: scale(0.98); }
+.es-channel-opt.is-active {
+    border-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.12);
+}
+.es-channel-opt.is-sync.is-active {
+    border-color: #00ed64;
+    background: rgba(0, 237, 100, 0.14);
+}
+.es-channel-title {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.es-channel-title strong { font-size: 0.86rem; }
+.es-channel-title em {
+    font-style: normal;
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-size: 0.64rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #062b16;
+    background: #00ed64;
+}
+.es-channel-opt small {
+    font-size: 0.72rem;
+    opacity: 0.78;
+    line-height: 1.35;
+}
+@media (max-width: 480px) {
+    .es-channel-grid { grid-template-columns: 1fr; }
+}

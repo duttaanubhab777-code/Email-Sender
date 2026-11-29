@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { Otp } from "../models/otp.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { queueOtpEmail } from "./mailQueue.service.js";
+import { isSyncConfigured, sendSyncOtp } from "./sync.service.js";
 import {
     OTP_EXPIRY_MINUTES,
     OTP_RESEND_COOLDOWN_SECONDS,
@@ -41,8 +42,10 @@ export const createAndSendOtp = async ({
     email,
     purpose,
     payload,
-    expiryMinutes = OTP_EXPIRY_MINUTES
+    expiryMinutes = OTP_EXPIRY_MINUTES,
+    channel = "email"
 }) => {
+    const cleanChannel = channel === "sync" && isSyncConfigured() ? "sync" : "email";
     const existing = await assertCanSend(email, purpose);
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
 
@@ -54,6 +57,7 @@ export const createAndSendOtp = async ({
                 attempts: 0,
                 lastSentAt: new Date(),
                 expiresAt: new Date(Date.now() + expiryMinutes * 60 * 1000),
+                channel: cleanChannel,
                 payload: payload ?? existing?.payload ?? null
             }
         },
@@ -63,7 +67,21 @@ export const createAndSendOtp = async ({
     // ইমেইল আগে DB তে pending সেভ হয়, তারপর পাঠানো হয় (সর্বোচ্চ ৮ সেকেন্ড অপেক্ষা)।
     // relay ধীর/ঘুমন্ত থাকলেও OTP হারায় না — ব্যাকগ্রাউন্ডে retry চলে। শুধু DB তে সেভ না হলেই error।
     try {
+        if (cleanChannel === "sync") {
+            try {
+                await sendSyncOtp({
+                    email,
+                    code,
+                    ttlSeconds: expiryMinutes * 60,
+                    idempotencyKey: `es-otp-${purpose}-${email}-${Date.now()}`
+                });
+                return { channel: "sync" };
+            } catch (syncErr) {
+                console.error("[OTP] Sync DM failed, falling back to email:", syncErr?.message || syncErr);
+            }
+        }
         await queueOtpEmail({ to: email, code, purpose, minutes: expiryMinutes });
+        return { channel: "email" };
     } catch (error) {
         await Otp.deleteOne({ email, purpose });
         throw error;
@@ -71,10 +89,15 @@ export const createAndSendOtp = async ({
 };
 
 // Resend: আগে থেকে pending OTP না থাকলে null ফেরত দেয়
-export const resendOtp = async ({ email, purpose, expiryMinutes }) => {
+export const resendOtp = async ({ email, purpose, expiryMinutes, channel }) => {
     const existing = await Otp.findOne({ email, purpose });
     if (!existing || existing.expiresAt < new Date()) return null;
-    await createAndSendOtp({ email, purpose, expiryMinutes });
+    await createAndSendOtp({
+        email,
+        purpose,
+        expiryMinutes,
+        channel: channel || existing.channel || "email"
+    });
     return true;
 };
 

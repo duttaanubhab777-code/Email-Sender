@@ -7,6 +7,7 @@ import {
     resetPassword,
     resendOtpCode,
     checkUsername,
+    checkSyncAccount,
     logoutUser,
     refreshAccessToken,
     changeCurrentPassword,
@@ -45,6 +46,7 @@ router.route("/otp/resend").post(otpLimit, resendOtpCode);
 
 // Username check / suggestion
 router.route("/check-username").get(usernameLimit, checkUsername);
+router.route("/check-sync").post(usernameLimit, checkSyncAccount);
 
 //secured routes
 router.route("/logout").post(verifyJWT, logoutUser);
