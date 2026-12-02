@@ -32,6 +32,7 @@ const TABS = [
     { to: "/users/dashboard", label: "Home", icon: "home" },
     { to: "/apiKeys/all", label: "Keys", icon: "key" },
     { to: "/mail/send", label: "Send", icon: "send" },
+    { to: "/otp-studio", label: "OTP", icon: "sparkles" },
     { to: "/notifications", label: "Alerts", icon: "bell", notif: true }
 ];
 const tabIndex = p => {

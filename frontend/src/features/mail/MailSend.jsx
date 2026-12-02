@@ -134,6 +134,15 @@ export default function MailSend() {
                     title="Send & embed"
                     sub="Add a contact form to your website or send a test request."
                 />
+
+            <div className="otp-tabs" style={{ marginBottom: 16 }}>
+                <span className="otp-tab active">
+                    <Icon name="send" size={15} /> Contact Form & Email
+                </span>
+                <Link to="/otp-studio" className="otp-tab" style={{ textDecoration: "none" }}>
+                    <Icon name="sparkles" size={15} /> OTP Studio & Verification API
+                </Link>
+            </div>
                 <div className="card">
                     <Empty
                         icon="key"

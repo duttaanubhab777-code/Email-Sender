@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { createApiKey, deleteApiKey, getApiKeys } from "../../services/api";
+import { createApiKey, deleteApiKey, getApiKeys, getOtpApps } from "../../services/api";
 import useAsync from "../../hooks/useAsync";
 import { useToast } from "../../components/Toast";
 import Icon from "../../components/Icons";
@@ -23,7 +23,10 @@ export default function ApiKeys() {
     );
     const [name, setName] = useState("");
     const [creating, setCreating] = useState(false);
+    const otpAppsReq = useAsync(signal => getOtpApps(signal).catch(() => []), []);
+    const otpApps = Array.isArray(otpAppsReq.data) ? otpAppsReq.data : [];
     const [shown, setShown] = useState({});
+    const [otpShown, setOtpShown] = useState({});
     const [fresh, setFresh] = useState(null);
     const [toDelete, setToDelete] = useState(null);
     const [deleting, setDeleting] = useState(false);
@@ -267,6 +270,135 @@ export default function ApiKeys() {
                                                         size={16}
                                                     />
                                                 </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+
+            <section className="card" style={{ marginTop: 16 }}>
+                <div className="card-head">
+                    <div>
+                        <h2 style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                            <Icon name="sparkles" size={17} /> OTP Studio keys
+                        </h2>
+                        <p>
+                            Co-branded OTP API keys for external apps ({otpApps.length}{" "}
+                            {otpApps.length === 1 ? "app" : "apps"})
+                        </p>
+                    </div>
+                    <div className="row" style={{ gap: 8 }}>
+                        <button
+                            className="btn btn-ghost btn-sm"
+                            onClick={otpAppsReq.reload}
+                            disabled={otpAppsReq.loading}
+                        >
+                            <Icon name="refresh" size={14} /> Refresh
+                        </button>
+                        <Link to="/otp-studio" className="btn btn-primary btn-sm">
+                            <Icon name="plus" size={14} /> OTP Studio
+                        </Link>
+                    </div>
+                </div>
+                {otpAppsReq.loading && !otpAppsReq.data ? (
+                    <div className="card-body col">
+                        <Skeleton h={48} />
+                    </div>
+                ) : otpApps.length === 0 ? (
+                    <Empty
+                        icon="sparkles"
+                        title="No OTP app keys yet"
+                        text="Create a co-branded OTP app in OTP Studio to get a dedicated es_otp_ key."
+                    >
+                        <Link to="/otp-studio" className="btn btn-primary btn-sm">
+                            <Icon name="sparkles" size={15} /> Open OTP Studio
+                        </Link>
+                    </Empty>
+                ) : (
+                    <div className="table-wrap">
+                        <table className="table stack">
+                            <thead>
+                                <tr>
+                                    <th>App / Brand</th>
+                                    <th>OTP API Key</th>
+                                    <th className="num">Sent / Verified</th>
+                                    <th>Status</th>
+                                    <th />
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {otpApps.map(a => (
+                                    <tr key={a._id}>
+                                        <td className="cell-main">
+                                            <div className="cell-user">
+                                                <img
+                                                    src={a.logoUrl}
+                                                    alt=""
+                                                    style={{
+                                                        width: 34,
+                                                        height: 34,
+                                                        borderRadius: 9,
+                                                        objectFit: "cover",
+                                                        background: "#fff",
+                                                        border: "1px solid var(--line)",
+                                                        flex: "none"
+                                                    }}
+                                                />
+                                                <div style={{ minWidth: 0 }}>
+                                                    <b className="truncate">{a.companyName}</b>
+                                                    <small className="truncate">{a.domain}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td data-label="OTP API Key">
+                                            <div className="keybox">
+                                                <span className="mono">
+                                                    {otpShown[a._id] ? a.apiKey : maskKey(a.apiKey)}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    className="btn-icon"
+                                                    style={{ width: 28, height: 28 }}
+                                                    onClick={() =>
+                                                        setOtpShown(s => ({ ...s, [a._id]: !s[a._id] }))
+                                                    }
+                                                    aria-label={otpShown[a._id] ? "Hide key" : "Show key"}
+                                                >
+                                                    <Icon
+                                                        name={otpShown[a._id] ? "eyeOff" : "eye"}
+                                                        size={15}
+                                                    />
+                                                </button>
+                                            </div>
+                                        </td>
+                                        <td data-label="Sent / Verified" className="num nowrap">
+                                            <b>{fmtNum(a.stats?.totalSent || 0)}</b>
+                                            <span className="muted">
+                                                {" "}/ {fmtNum(a.stats?.totalVerified || 0)}
+                                            </span>
+                                        </td>
+                                        <td data-label="Status">
+                                            <Badge tone={a.isActive ? "green" : "amber"} dot>
+                                                {a.isActive ? "Active" : "Paused"}
+                                            </Badge>
+                                        </td>
+                                        <td className="cell-actions">
+                                            <div className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
+                                                <CopyButton
+                                                    text={a.apiKey}
+                                                    label="Copy"
+                                                    successMsg="OTP API key copied"
+                                                />
+                                                <Link
+                                                    to="/otp-studio"
+                                                    className="btn btn-secondary btn-sm"
+                                                >
+                                                    Manage
+                                                </Link>
                                             </div>
                                         </td>
                                     </tr>
