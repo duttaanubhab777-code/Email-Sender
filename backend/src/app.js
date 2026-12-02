@@ -40,7 +40,7 @@ const appCors = cors({ origin: process.env.CORS_ORIGIN, credentials: true });
 const mailCors = cors({ origin: "*" }); // শুধু API key-ওয়ালা mail route
 
 app.use((req, res, next) =>
-    req.path.startsWith("/api/v1/mail")
+    req.path.startsWith("/api/v1/mail") || req.path.startsWith("/api/v1/otp/")
         ? mailCors(req, res, next)
         : appCors(req, res, next)
 );
@@ -65,6 +65,7 @@ import killSwitchRouter from "./routes/killSwitch.routes.js";
 import systemRouter from "./routes/system.routes.js";
 import notificationRouter from "./routes/notification.routes.js";
 import { docsPageRouter, docsApiRouter } from "./routes/docs.routes.js";
+import { otpAppRouter, otpPublicRouter } from "./routes/otpApp.routes.js";
 // routes declaration
 
 app.use("/api/v1/users", userRouter);
@@ -76,6 +77,8 @@ app.use("/api/v1/notifications", notificationRouter);
 app.use("/api/v1/kill-switch", killSwitchRouter);
 app.use("/api/v1/system", systemRouter);
 app.use("/api/v1/docs", docsApiRouter);
+app.use("/api/v1/otp-apps", otpAppRouter);
+app.use("/api/v1/otp", otpPublicRouter);
 
 // README থেকে বানানো বই — React router এর আগে বসাতে হবে, নাহলে catch-all এটাকে খেয়ে ফেলবে
 app.use("/docs", docsPageRouter);

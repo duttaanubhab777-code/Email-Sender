@@ -13,6 +13,7 @@ import Dashboard from "./features/dashboard/Dashboard";
 import UserProfile from "./features/profile/UserProfile";
 import ApiKeys from "./features/apikeys/ApiKeys";
 import MailSend from "./features/mail/MailSend";
+import OtpStudio from "./features/otp/OtpStudio";
 import AdminDashboard from "./features/admin/AdminDashboard";
 import AdminUsers from "./features/admin/AdminUsers";
 import CreateAdmin from "./features/admin/CreateAdmin";
@@ -72,6 +73,7 @@ function App() {
                         />
                         <Route path="/apiKeys/all" element={<ApiKeys />} />
                         <Route path="/mail/send" element={<MailSend />} />
+                        <Route path="/otp-studio" element={<OtpStudio />} />
                         <Route
                             path="/notifications"
                             element={<Notifications />}

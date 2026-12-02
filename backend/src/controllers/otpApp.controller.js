@@ -1,0 +1,745 @@
+import crypto from "crypto";
+import mongoose from "mongoose";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { ApiError } from "../utils/ApiError.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
+import { isEmail, normEmail } from "../utils/validators.js";
+import {
+    uploadOnCloudinary,
+    deleteFromCloudinary,
+    publicIdFromUrl
+} from "../utils/cloudinary.js";
+import { OtpApp } from "../models/otpApp.model.js";
+import { ExternalOtp } from "../models/externalOtp.model.js";
+import { OtpLog } from "../models/otpLog.model.js";
+import { User } from "../models/user.model.js";
+import { sendMail } from "../services/mailer.service.js";
+import {
+    checkSyncRecipient,
+    isSyncConfigured,
+    sendSyncOtp
+} from "../services/sync.service.js";
+import {
+    autoGenerateTemplate,
+    renderCoBrandedOtpEmail
+} from "../services/otpTemplate.service.js";
+
+const DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
+const URL_RE = /^https?:\/\/[^\s/$.?#].[^\s]*$/i;
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+const MAX_APPS_PER_USER = 10;
+const RESEND_COOLDOWN_MS = 30_000;
+
+const generateApiKey = () =>
+    `es_otp_${crypto.randomBytes(24).toString("hex")}`;
+
+const generateNumericOtp = (len = 6) => {
+    const digits = [4, 6, 8].includes(Number(len)) ? Number(len) : 6;
+    const max = 10 ** digits;
+    const min = 10 ** (digits - 1);
+    return String(crypto.randomInt(min, max));
+};
+
+const hashOtp = (appId, email, purpose, code) => {
+    const secret =
+        process.env.OTP_HASH_SECRET ||
+        process.env.ACCESS_TOKEN_SECRET ||
+        "email-sender-otp-secret";
+    return crypto
+        .createHmac("sha256", secret)
+        .update(`${appId}:${email}:${purpose}:${code}`)
+        .digest("hex");
+};
+
+const cleanDomain = v =>
+    String(v || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .replace(/\/.*$/, "")
+        .replace(/^www\./, "");
+
+const validateBrandFields = ({ companyName, description, domain, websiteUrl }) => {
+    const cName = String(companyName || "").trim();
+    const desc = String(description || "").trim();
+    const dom = cleanDomain(domain);
+    const web = String(websiteUrl || "").trim();
+
+    if (!cName || cName.length < 2 || cName.length > 80) {
+        throw new ApiError(400, "Company name is required (2–80 characters)");
+    }
+    if (!desc || desc.length < 10 || desc.length > 300) {
+        throw new ApiError(400, "Company description is required (10–300 characters)");
+    }
+    if (!dom || !DOMAIN_RE.test(dom)) {
+        throw new ApiError(400, "A valid domain is required (e.g. myapp.com)");
+    }
+    if (!web || !URL_RE.test(web) || web.length > 250) {
+        throw new ApiError(400, "A valid website URL is required (starting with https://)");
+    }
+    return { companyName: cName, description: desc, domain: dom, websiteUrl: web };
+};
+
+// =========================================================================
+// Authenticated OTP Studio Management Routes (/api/v1/otp-apps)
+// =========================================================================
+
+// 1. List user's OTP Apps
+const listOtpApps = asyncHandler(async (req, res) => {
+    const apps = await OtpApp.find({ user: req.user._id }).sort({ createdAt: -1 });
+    return res
+        .status(200)
+        .json(new ApiResponse(200, apps, "OTP apps fetched successfully"));
+});
+
+// 2. Create OTP App (Company Name, Description, Domain, Website URL, Logo ALL required)
+const createOtpApp = asyncHandler(async (req, res) => {
+    const existingCount = await OtpApp.countDocuments({ user: req.user._id });
+    if (existingCount >= MAX_APPS_PER_USER) {
+        throw new ApiError(
+            400,
+            `You can create up to ${MAX_APPS_PER_USER} OTP apps per account`
+        );
+    }
+
+    const brand = validateBrandFields(req.body);
+    const localLogo = req.file?.path;
+    if (!localLogo) {
+        throw new ApiError(400, "Company logo image is required");
+    }
+
+    const uploaded = await uploadOnCloudinary(localLogo);
+    if (!uploaded?.secure_url && !uploaded?.url) {
+        throw new ApiError(500, "Failed to upload company logo. Please try again.");
+    }
+
+    const deliveryPolicy =
+        req.body.deliveryPolicy === "email_only" ? "email_only" : "auto";
+    const strictDomain =
+        req.body.strictDomain === true || req.body.strictDomain === "true";
+
+    const autoTpl = autoGenerateTemplate({
+        companyName: brand.companyName,
+        description: brand.description,
+        purpose: "register",
+        theme: "modern"
+    });
+
+    const app = await OtpApp.create({
+        user: req.user._id,
+        ...brand,
+        logoUrl: uploaded.secure_url || uploaded.url,
+        logoPublicId: uploaded.public_id || publicIdFromUrl(uploaded.secure_url || uploaded.url),
+        apiKey: generateApiKey(),
+        deliveryPolicy,
+        strictDomain,
+        template: {
+            ...autoTpl,
+            otpLength: 6,
+            expiryMinutes: 5
+        }
+    });
+
+    return res
+        .status(201)
+        .json(new ApiResponse(201, app, "OTP app created successfully"));
+});
+
+// 3. Update Brand Profile / Policy / Logo
+const updateOtpApp = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    const nextBrand = validateBrandFields({
+        companyName: req.body.companyName ?? app.companyName,
+        description: req.body.description ?? app.description,
+        domain: req.body.domain ?? app.domain,
+        websiteUrl: req.body.websiteUrl ?? app.websiteUrl
+    });
+
+    app.companyName = nextBrand.companyName;
+    app.description = nextBrand.description;
+    app.domain = nextBrand.domain;
+    app.websiteUrl = nextBrand.websiteUrl;
+
+    if (req.body.deliveryPolicy === "auto" || req.body.deliveryPolicy === "email_only") {
+        app.deliveryPolicy = req.body.deliveryPolicy;
+    }
+    if (req.body.strictDomain !== undefined) {
+        app.strictDomain =
+            req.body.strictDomain === true || req.body.strictDomain === "true";
+    }
+    if (req.body.isActive !== undefined) {
+        app.isActive = req.body.isActive === true || req.body.isActive === "true";
+    }
+
+    if (req.file?.path) {
+        const uploaded = await uploadOnCloudinary(req.file.path);
+        if (!uploaded?.secure_url && !uploaded?.url) {
+            throw new ApiError(500, "Failed to upload new company logo");
+        }
+        const oldPubId = app.logoPublicId || publicIdFromUrl(app.logoUrl);
+        app.logoUrl = uploaded.secure_url || uploaded.url;
+        app.logoPublicId = uploaded.public_id || publicIdFromUrl(app.logoUrl);
+        if (oldPubId) deleteFromCloudinary(oldPubId).catch(() => {});
+    }
+
+    await app.save();
+    return res
+        .status(200)
+        .json(new ApiResponse(200, app, "OTP app updated successfully"));
+});
+
+// 4. Update Template Studio Settings
+const updateOtpTemplate = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    const t = req.body || {};
+    const cur = app.template || {};
+
+    app.template = {
+        theme: ["modern", "minimal", "corporate", "dark"].includes(t.theme)
+            ? t.theme
+            : cur.theme || "modern",
+        accentColor: HEX_RE.test(String(t.accentColor || "").trim())
+            ? String(t.accentColor).trim()
+            : cur.accentColor || "#1a6dff",
+        subject:
+            typeof t.subject === "string" && t.subject.trim()
+                ? t.subject.trim().slice(0, 140)
+                : cur.subject,
+        headline:
+            typeof t.headline === "string" && t.headline.trim()
+                ? t.headline.trim().slice(0, 100)
+                : cur.headline,
+        bodyText:
+            typeof t.bodyText === "string" && t.bodyText.trim()
+                ? t.bodyText.trim().slice(0, 500)
+                : cur.bodyText,
+        ctaLabel:
+            typeof t.ctaLabel === "string"
+                ? t.ctaLabel.trim().slice(0, 40)
+                : cur.ctaLabel || "",
+        supportEmail:
+            typeof t.supportEmail === "string"
+                ? t.supportEmail.trim().slice(0, 120)
+                : cur.supportEmail || "",
+        otpLength: [4, 6, 8].includes(Number(t.otpLength))
+            ? Number(t.otpLength)
+            : cur.otpLength || 6,
+        expiryMinutes: Math.min(
+            15,
+            Math.max(2, Number(t.expiryMinutes) || cur.expiryMinutes || 5)
+        )
+    };
+
+    await app.save();
+    return res
+        .status(200)
+        .json(new ApiResponse(200, app, "Template saved successfully"));
+});
+
+// 5. Auto-Generate Template Copy
+const generateOtpTemplate = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    const generated = autoGenerateTemplate({
+        companyName: app.companyName,
+        description: app.description,
+        purpose: req.body?.purpose || "register",
+        theme: req.body?.theme || app.template?.theme || "modern"
+    });
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, generated, "Template auto-generated"));
+});
+
+// 6. Rotate OTP API Key
+const rotateOtpApiKey = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    app.apiKey = generateApiKey();
+    await app.save();
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, app, "API key rotated successfully"));
+});
+
+// 7. Delete OTP App
+const deleteOtpApp = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    const pubId = app.logoPublicId || publicIdFromUrl(app.logoUrl);
+    await Promise.all([
+        ExternalOtp.deleteMany({ otpApp: app._id }),
+        OtpLog.deleteMany({ otpApp: app._id }),
+        app.deleteOne()
+    ]);
+    if (pubId) deleteFromCloudinary(pubId).catch(() => {});
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, { _id: id }, "OTP app deleted successfully"));
+});
+
+// 8. Get OTP App Logs
+const getOtpAppLogs = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id }).lean();
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    const logs = await OtpLog.find({ otpApp: app._id })
+        .sort({ createdAt: -1 })
+        .limit(40)
+        .lean();
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, { stats: app.stats, items: logs }, "OTP logs fetched"));
+});
+
+// =========================================================================
+// Shared Core Delivery & Verification Engine (used by Playground + Public API)
+// =========================================================================
+
+async function dispatchOtpCore({
+    app,
+    owner,
+    email,
+    customOtp,
+    purpose = "verify",
+    requestedChannel = "auto",
+    expiryMinutes,
+    ipAddress
+}) {
+    const cleanEmail = normEmail(email);
+    if (!isEmail(cleanEmail)) {
+        throw new ApiError(400, "A valid recipient email is required");
+    }
+
+    const cleanPurpose =
+        String(purpose || "verify")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9_-]/g, "")
+            .slice(0, 32) || "verify";
+
+    const isSendOnly =
+        customOtp !== undefined &&
+        customOtp !== null &&
+        String(customOtp).trim() !== "";
+
+    let code;
+    if (isSendOnly) {
+        code = String(customOtp).trim();
+        if (!/^[a-zA-Z0-9-]{4,12}$/.test(code)) {
+            throw new ApiError(
+                400,
+                "Custom otp must be 4–12 alphanumeric characters"
+            );
+        }
+    } else {
+        code = generateNumericOtp(app.template?.otpLength || 6);
+    }
+
+    const mins = Math.min(
+        15,
+        Math.max(2, Number(expiryMinutes) || app.template?.expiryMinutes || 5)
+    );
+    const now = new Date();
+
+    // Cooldown check (prevent spam loops for Managed mode)
+    if (!isSendOnly) {
+        const recent = await ExternalOtp.findOne({
+            otpApp: app._id,
+            email: cleanEmail,
+            purpose: cleanPurpose,
+            resendAvailableAt: { $gt: now }
+        }).lean();
+        if (recent) {
+            const waitSec = Math.max(
+                1,
+                Math.ceil((new Date(recent.resendAvailableAt) - now) / 1000)
+            );
+            throw new ApiError(
+                429,
+                `Please wait ${waitSec}s before requesting another code`,
+                [{ retryAfter: waitSec }]
+            );
+        }
+    }
+
+    // Decide channel: Sync vs Email
+    let finalChannel = "email";
+    let fallback = false;
+    const allowSync = app.deliveryPolicy !== "email_only" && isSyncConfigured();
+
+    if (requestedChannel === "sync") {
+        if (!allowSync) {
+            finalChannel = "email";
+            fallback = true;
+        } else {
+            const hasSync = await checkSyncRecipient(cleanEmail);
+            if (hasSync) finalChannel = "sync";
+            else {
+                finalChannel = "email";
+                fallback = true;
+            }
+        }
+    } else if (requestedChannel === "auto" && allowSync) {
+        const hasSync = await checkSyncRecipient(cleanEmail);
+        if (hasSync) finalChannel = "sync";
+    }
+
+    // Deliver
+    try {
+        if (finalChannel === "sync") {
+            await sendSyncOtp({
+                email: cleanEmail,
+                code,
+                ttlSeconds: mins * 60,
+                brand: {
+                    name: app.companyName,
+                    domain: app.domain,
+                    logoUrl: app.logoUrl,
+                    websiteUrl: app.websiteUrl
+                }
+            });
+        } else {
+            const rendered = renderCoBrandedOtpEmail({
+                app,
+                otp: code,
+                email: cleanEmail,
+                expiryMinutes: mins
+            });
+            await sendMail({
+                to: cleanEmail,
+                subject: rendered.subject,
+                html: rendered.html,
+                fromName: `${app.companyName} via Email Sender`,
+                replyTo: app.template?.supportEmail
+                    ? { email: app.template.supportEmail, name: app.companyName }
+                    : undefined
+            });
+        }
+    } catch (err) {
+        await Promise.all([
+            OtpApp.updateOne(
+                { _id: app._id },
+                { $inc: { "stats.totalFailed": 1 }, $set: { "stats.lastUsedAt": now } }
+            ),
+            OtpLog.create({
+                otpApp: app._id,
+                user: owner._id,
+                email: cleanEmail,
+                mode: isSendOnly ? "send_only" : "managed",
+                purpose: cleanPurpose,
+                channel: finalChannel,
+                status: "failed",
+                ipAddress,
+                error: String(err?.message || "Delivery failed").slice(0, 200)
+            })
+        ]);
+        throw err;
+    }
+
+    // Save hashed OTP only for Managed Mode
+    if (!isSendOnly) {
+        await ExternalOtp.deleteMany({
+            otpApp: app._id,
+            email: cleanEmail,
+            purpose: cleanPurpose
+        });
+        await ExternalOtp.create({
+            otpApp: app._id,
+            user: owner._id,
+            email: cleanEmail,
+            purpose: cleanPurpose,
+            codeHash: hashOtp(app._id, cleanEmail, cleanPurpose, code),
+            channel: finalChannel,
+            expiresAt: new Date(now.getTime() + mins * 60 * 1000),
+            resendAvailableAt: new Date(now.getTime() + RESEND_COOLDOWN_MS)
+        });
+    }
+
+    const incField =
+        finalChannel === "sync" ? "stats.syncSent" : "stats.emailSent";
+    await Promise.all([
+        OtpApp.updateOne(
+            { _id: app._id },
+            {
+                $inc: { "stats.totalSent": 1, [incField]: 1 },
+                $set: { "stats.lastUsedAt": now }
+            }
+        ),
+        OtpLog.create({
+            otpApp: app._id,
+            user: owner._id,
+            email: cleanEmail,
+            mode: isSendOnly ? "send_only" : "managed",
+            purpose: cleanPurpose,
+            channel: finalChannel,
+            status: "sent",
+            ipAddress
+        })
+    ]);
+
+    return {
+        sent: true,
+        mode: isSendOnly ? "send_only" : "managed",
+        channel: finalChannel,
+        fallback,
+        deliveredBy: "Email Sender",
+        appName: app.companyName,
+        purpose: cleanPurpose,
+        expiresInMinutes: mins,
+        resendAfterSeconds: Math.round(RESEND_COOLDOWN_MS / 1000)
+    };
+}
+
+async function verifyOtpCore({ app, email, otp, purpose = "verify" }) {
+    const cleanEmail = normEmail(email);
+    const cleanCode = String(otp || "").trim();
+    const cleanPurpose =
+        String(purpose || "verify")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9_-]/g, "")
+            .slice(0, 32) || "verify";
+
+    if (!isEmail(cleanEmail) || !cleanCode) {
+        throw new ApiError(400, "Email and otp are required");
+    }
+
+    const doc = await ExternalOtp.findOne({
+        otpApp: app._id,
+        email: cleanEmail,
+        purpose: cleanPurpose
+    }).sort({ createdAt: -1 });
+
+    if (!doc) {
+        throw new ApiError(400, "No active OTP found or it has expired");
+    }
+    if (doc.expiresAt <= new Date()) {
+        await doc.deleteOne();
+        throw new ApiError(400, "OTP has expired. Please request a new code.");
+    }
+    if (doc.attempts >= doc.maxAttempts) {
+        await doc.deleteOne();
+        throw new ApiError(
+            429,
+            "Too many wrong attempts. Please request a new OTP."
+        );
+    }
+
+    const expected = hashOtp(app._id, cleanEmail, cleanPurpose, cleanCode);
+    const match =
+        expected.length === doc.codeHash.length &&
+        crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(doc.codeHash));
+
+    if (!match) {
+        doc.attempts += 1;
+        const left = Math.max(0, doc.maxAttempts - doc.attempts);
+        if (left === 0) await doc.deleteOne();
+        else await doc.save();
+        throw new ApiError(
+            400,
+            left > 0
+                ? `Invalid OTP. ${left} attempt${left === 1 ? "" : "s"} remaining.`
+                : "Too many wrong attempts. Please request a new OTP."
+        );
+    }
+
+    await Promise.all([
+        doc.deleteOne(),
+        OtpApp.updateOne(
+            { _id: app._id },
+            { $inc: { "stats.totalVerified": 1 } }
+        ),
+        OtpLog.findOneAndUpdate(
+            { otpApp: app._id, email: cleanEmail, purpose: cleanPurpose, status: "sent" },
+            { $set: { status: "verified" } },
+            { sort: { createdAt: -1 } }
+        )
+    ]);
+
+    return {
+        verified: true,
+        email: cleanEmail,
+        purpose: cleanPurpose,
+        appName: app.companyName
+    };
+}
+
+// 9. Playground Test Send (authenticated owner)
+const testSendOtp = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    const result = await dispatchOtpCore({
+        app,
+        owner: req.user,
+        email: req.body?.email || req.user.email,
+        customOtp: req.body?.otp,
+        purpose: req.body?.purpose || "test",
+        requestedChannel: req.body?.channel || "auto",
+        expiryMinutes: req.body?.expiresInMinutes,
+        ipAddress: req.ip
+    });
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, result, "Test OTP dispatched"));
+});
+
+// 10. Playground Test Verify (authenticated owner)
+const testVerifyOtp = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    const result = await verifyOtpCore({
+        app,
+        email: req.body?.email || req.user.email,
+        otp: req.body?.otp,
+        purpose: req.body?.purpose || "test"
+    });
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, result, "Test OTP verified successfully"));
+});
+
+// =========================================================================
+// Public API-Key Endpoints (/api/v1/otp/*) — Mirrors vercel-otp
+// =========================================================================
+
+async function resolveOtpAppFromKey(req) {
+    const key =
+        req.headers["x-api-key"] ||
+        req.body?.access_key ||
+        req.query?.apiKey;
+    if (!key || typeof key !== "string") {
+        throw new ApiError(401, "API Key is missing in x-api-key header");
+    }
+    const app = await OtpApp.findOne({ apiKey: key.trim() });
+    if (!app) throw new ApiError(401, "Invalid OTP API Key");
+    if (!app.isActive) {
+        throw new ApiError(403, "This OTP app is paused. Enable it in OTP Studio.");
+    }
+    const owner = await User.findById(app.user).select("fullName email isBlocked");
+    if (!owner || owner.isBlocked) {
+        throw new ApiError(403, "API key owner is not allowed to send OTPs");
+    }
+
+    if (app.strictDomain) {
+        const origin = String(req.headers.origin || req.headers.referer || "").toLowerCase();
+        if (origin && !origin.includes(app.domain)) {
+            throw new ApiError(403, `Origin not allowed for domain ${app.domain}`);
+        }
+    }
+    return { app, owner };
+}
+
+const externalSendOtp = asyncHandler(async (req, res) => {
+    const { app, owner } = await resolveOtpAppFromKey(req);
+    const result = await dispatchOtpCore({
+        app,
+        owner,
+        email: req.body?.email,
+        customOtp: req.body?.otp,
+        purpose: req.body?.purpose || "verify",
+        requestedChannel: req.body?.channel || "auto",
+        expiryMinutes: req.body?.expiresInMinutes,
+        ipAddress: req.ip
+    });
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                result,
+                result.channel === "sync"
+                    ? "OTP sent via Sync DM"
+                    : "OTP sent via Email"
+            )
+        );
+});
+
+const externalVerifyOtp = asyncHandler(async (req, res) => {
+    const { app } = await resolveOtpAppFromKey(req);
+    const result = await verifyOtpCore({
+        app,
+        email: req.body?.email,
+        otp: req.body?.otp,
+        purpose: req.body?.purpose || "verify"
+    });
+    return res
+        .status(200)
+        .json(new ApiResponse(200, result, "OTP verified successfully"));
+});
+
+const externalCheckChannel = asyncHandler(async (req, res) => {
+    const { app } = await resolveOtpAppFromKey(req);
+    const cleanEmail = normEmail(req.body?.email || req.query?.email);
+    if (!isEmail(cleanEmail)) {
+        throw new ApiError(400, "A valid email is required");
+    }
+    const allowSync = app.deliveryPolicy !== "email_only" && isSyncConfigured();
+    const syncAvailable = allowSync ? await checkSyncRecipient(cleanEmail) : false;
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                email: cleanEmail,
+                syncAvailable,
+                recommendedChannel: syncAvailable ? "sync" : "email",
+                deliveryPolicy: app.deliveryPolicy
+            },
+            "Channel availability checked"
+        )
+    );
+});
+
+export {
+    listOtpApps,
+    createOtpApp,
+    updateOtpApp,
+    updateOtpTemplate,
+    generateOtpTemplate,
+    rotateOtpApiKey,
+    deleteOtpApp,
+    getOtpAppLogs,
+    testSendOtp,
+    testVerifyOtp,
+    externalSendOtp,
+    externalVerifyOtp,
+    externalCheckChannel
+};

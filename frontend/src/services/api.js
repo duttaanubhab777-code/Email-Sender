@@ -395,3 +395,29 @@ export const killExecute = (sessionId, killPassword, answer = "yes") =>
 
 // ---------- System (public) ----------
 export const getSystemStatus = signal => request("/system/status", { signal });
+
+// ---------- OTP Studio (/otp-apps) ----------
+export const OTP_API_BASE = (
+    import.meta.env.VITE_OTP_API_URL ||
+    `${BASE_URL.replace(/\/+$/, "")}/otp`
+).replace(/\/+$/, "");
+
+export const getOtpApps = signal => request("/otp-apps", { signal });
+export const createOtpApp = formData =>
+    request("/otp-apps", { method: "POST", body: formData });
+export const updateOtpApp = (id, body) =>
+    request(`/otp-apps/${id}`, { method: "PATCH", body });
+export const updateOtpTemplate = (id, body) =>
+    request(`/otp-apps/${id}/template`, { method: "PATCH", body });
+export const autoGenerateOtpTemplate = (id, body) =>
+    request(`/otp-apps/${id}/auto-template`, { method: "POST", body });
+export const rotateOtpAppKey = id =>
+    request(`/otp-apps/${id}/rotate-key`, { method: "POST" });
+export const deleteOtpApp = id =>
+    request(`/otp-apps/${id}`, { method: "DELETE" });
+export const getOtpAppLogs = (id, signal) =>
+    request(`/otp-apps/${id}/logs`, { signal });
+export const testSendOtpApp = (id, body) =>
+    request(`/otp-apps/${id}/test-send`, { method: "POST", body });
+export const testVerifyOtpApp = (id, body) =>
+    request(`/otp-apps/${id}/test-verify`, { method: "POST", body });

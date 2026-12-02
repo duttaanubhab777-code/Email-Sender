@@ -1,0 +1,1615 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+    OTP_API_BASE,
+    autoGenerateOtpTemplate,
+    createOtpApp,
+    deleteOtpApp,
+    getOtpAppLogs,
+    getOtpApps,
+    rotateOtpAppKey,
+    testSendOtpApp,
+    testVerifyOtpApp,
+    updateOtpApp,
+    updateOtpTemplate
+} from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
+import useAsync from "../../hooks/useAsync";
+import { useToast } from "../../components/Toast";
+import Icon from "../../components/Icons";
+import CountUp from "../../components/CountUp";
+import ConfirmModal from "../../components/ui/ConfirmModal";
+import {
+    Badge,
+    Callout,
+    CopyButton,
+    Empty,
+    ErrorState,
+    Skeleton
+} from "../../components/ui/Bits";
+import { buildOtpSnippets } from "../../lib/otpSnippets";
+import { fmtNum, maskKey, timeAgo } from "../../lib/format";
+import logoMark from "../../assets/logo-mark.png";
+import "../../styles/OtpStudio.css";
+
+const TABS = [
+    { id: "template", label: "Template Studio", icon: "sparkles" },
+    { id: "code", label: "Code & Playground", icon: "code" },
+    { id: "brand", label: "Brand & API Key", icon: "key" },
+    { id: "logs", label: "Logs & Stats", icon: "barChart" }
+];
+
+const THEMES = [
+    { id: "modern", label: "Modern", desc: "Gradient header" },
+    { id: "minimal", label: "Minimal", desc: "Clean & airy" },
+    { id: "corporate", label: "Corporate", desc: "Executive navy" },
+    { id: "dark", label: "Dark", desc: "High-contrast slate" }
+];
+
+const PURPOSES = [
+    { id: "register", label: "Sign-up" },
+    { id: "login", label: "Login" },
+    { id: "reset", label: "Password reset" },
+    { id: "verify", label: "Security verify" }
+];
+
+const SWATCHES = ["#1a6dff", "#0ea5e9", "#10b981", "#f97316", "#6366f1", "#e11d48"];
+
+const LANGS = [
+    { id: "node", label: "Node.js / Express" },
+    { id: "react", label: "React + Sync Picker" },
+    { id: "python", label: "Python" },
+    { id: "curl", label: "cURL" }
+];
+
+const interp = (str, vars) =>
+    String(str || "").replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) =>
+        k in vars ? String(vars[k]) : ""
+    );
+
+export default function OtpStudio() {
+    const { user } = useAuth();
+    const toast = useToast();
+    const { data, loading, error, reload, setData } = useAsync(
+        signal => getOtpApps(signal),
+        []
+    );
+
+    const apps = useMemo(() => (Array.isArray(data) ? data : []), [data]);
+    const [selectedId, setSelectedId] = useState(null);
+    const [creating, setCreating] = useState(false);
+    const [tab, setTab] = useState("template");
+
+    useEffect(() => {
+        if (!apps.length) {
+            setSelectedId(null);
+            return;
+        }
+        if (!selectedId || !apps.some(a => a._id === selectedId)) {
+            setSelectedId(apps[0]._id);
+        }
+    }, [apps, selectedId]);
+
+    const currentApp = useMemo(
+        () => apps.find(a => a._id === selectedId) || null,
+        [apps, selectedId]
+    );
+
+    const replaceApp = fresh => {
+        setData(prev =>
+            (Array.isArray(prev) ? prev : []).map(a =>
+                a._id === fresh._id ? fresh : a
+            )
+        );
+    };
+
+    if (loading && !data) {
+        return (
+            <div className="otp-page">
+                <Skeleton h={120} />
+                <Skeleton h={340} />
+            </div>
+        );
+    }
+
+    if (error && !data) return <ErrorState message={error} onRetry={reload} />;
+
+    return (
+        <div className="otp-page">
+            {/* Hero Header */}
+            <header className="otp-hero">
+                <div>
+                    <span className="adm-eyebrow">
+                        <Icon name="sparkles" size={13} /> Developer OTP Platform
+                    </span>
+                    <h1>OTP Studio</h1>
+                    <p>
+                        Create co-branded OTP apps with locked Email Sender trust badges,
+                        customizable templates, Sync + Gmail delivery, and dual-mode APIs.
+                    </p>
+                </div>
+                <div className="otp-hero-actions">
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={reload}
+                        disabled={loading}
+                    >
+                        <Icon name="refresh" size={15} /> Refresh
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => setCreating(true)}
+                    >
+                        <Icon name="plus" size={16} /> New OTP App
+                    </button>
+                </div>
+            </header>
+
+            {/* App Switcher Strip */}
+            {apps.length > 0 && !creating && (
+                <section className="otp-app-strip" aria-label="Your OTP apps">
+                    {apps.map(a => (
+                        <button
+                            key={a._id}
+                            type="button"
+                            className={`otp-app-chip ${a._id === selectedId ? "active" : ""}`}
+                            onClick={() => setSelectedId(a._id)}
+                        >
+                            <img src={a.logoUrl} alt="" />
+                            <div className="otp-app-chip-txt">
+                                <b className="truncate">{a.companyName}</b>
+                                <small className="truncate">{a.domain}</small>
+                            </div>
+                            <span className={`otp-dot ${a.isActive ? "on" : "off"}`} />
+                        </button>
+                    ))}
+                </section>
+            )}
+
+            {/* Create Form OR Active App Workspace */}
+            {creating || !currentApp ? (
+                <CreateAppForm
+                    canCancel={apps.length > 0}
+                    onCancel={() => setCreating(false)}
+                    onCreated={newApp => {
+                        setData(prev => [newApp, ...(Array.isArray(prev) ? prev : [])]);
+                        setSelectedId(newApp._id);
+                        setCreating(false);
+                        setTab("template");
+                        toast.success(`${newApp.companyName} OTP App created!`);
+                    }}
+                    toast={toast}
+                />
+            ) : (
+                <>
+                    <nav className="otp-tabs" role="tablist" aria-label="OTP Studio sections">
+                        {TABS.map(t => (
+                            <button
+                                key={t.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={tab === t.id}
+                                className={`otp-tab ${tab === t.id ? "active" : ""}`}
+                                onClick={() => setTab(t.id)}
+                            >
+                                <Icon name={t.icon} size={15} />
+                                <span>{t.label}</span>
+                            </button>
+                        ))}
+                    </nav>
+
+                    {tab === "template" && (
+                        <TemplateStudioTab
+                            key={currentApp._id}
+                            app={currentApp}
+                            onUpdated={replaceApp}
+                            toast={toast}
+                        />
+                    )}
+                    {tab === "code" && (
+                        <CodePlaygroundTab
+                            key={currentApp._id}
+                            app={currentApp}
+                            userEmail={user?.email || ""}
+                            toast={toast}
+                        />
+                    )}
+                    {tab === "brand" && (
+                        <BrandKeyTab
+                            key={currentApp._id}
+                            app={currentApp}
+                            onUpdated={replaceApp}
+                            onDeleted={id => {
+                                setData(prev =>
+                                    (Array.isArray(prev) ? prev : []).filter(x => x._id !== id)
+                                );
+                                toast.success("OTP App deleted");
+                            }}
+                            toast={toast}
+                        />
+                    )}
+                    {tab === "logs" && (
+                        <LogsStatsTab key={currentApp._id} app={currentApp} />
+                    )}
+                </>
+            )}
+        </div>
+    );
+}
+
+// =========================================================================
+// 1. Create New OTP App Form (All Brand Fields + Logo Strictly Required)
+// =========================================================================
+function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
+    const fileRef = useRef(null);
+    const [companyName, setCompanyName] = useState("");
+    const [description, setDescription] = useState("");
+    const [domain, setDomain] = useState("");
+    const [websiteUrl, setWebsiteUrl] = useState("");
+    const [deliveryPolicy, setDeliveryPolicy] = useState("auto");
+    const [strictDomain, setStrictDomain] = useState(false);
+    const [logoFile, setLogoFile] = useState(null);
+    const [logoPreview, setLogoPreview] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState("");
+
+    useEffect(
+        () => () => {
+            if (logoPreview) URL.revokeObjectURL(logoPreview);
+        },
+        [logoPreview]
+    );
+
+    function onPickLogo(e) {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        if (!f.type.startsWith("image/")) {
+            return toast.error("Please select an image file (PNG, JPG, WebP)");
+        }
+        if (f.size > 5 * 1024 * 1024) {
+            return toast.error("Logo image must be 5 MB or smaller");
+        }
+        setLogoFile(f);
+        setLogoPreview(URL.createObjectURL(f));
+    }
+
+    const ready =
+        companyName.trim().length >= 2 &&
+        description.trim().length >= 10 &&
+        domain.trim().includes(".") &&
+        /^https?:\/\//i.test(websiteUrl.trim()) &&
+        Boolean(logoFile);
+
+    async function submit(e) {
+        e.preventDefault();
+        if (!ready) return;
+        setErr("");
+        setBusy(true);
+        try {
+            const fd = new FormData();
+            fd.append("companyName", companyName.trim());
+            fd.append("description", description.trim());
+            fd.append("domain", domain.trim());
+            fd.append("websiteUrl", websiteUrl.trim());
+            fd.append("deliveryPolicy", deliveryPolicy);
+            fd.append("strictDomain", String(strictDomain));
+            fd.append("logo", logoFile);
+            const app = await createOtpApp(fd);
+            onCreated(app);
+        } catch (e2) {
+            setErr(e2.message);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <section className="adm-panel">
+            <header className="adm-panel-head">
+                <div className="adm-panel-title">
+                    <span className="adm-panel-ic blue">
+                        <Icon name="shieldCheck" size={17} />
+                    </span>
+                    <div>
+                        <h2>Set up your App Brand Profile</h2>
+                        <p>
+                            All brand details and your company logo are required so every OTP email
+                            displays a verified collaboration header with Email Sender.
+                        </p>
+                    </div>
+                </div>
+                {canCancel && (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>
+                        Cancel
+                    </button>
+                )}
+            </header>
+
+            <form className="form" onSubmit={submit}>
+                {err && (
+                    <Callout tone="danger" icon="alert">
+                        {err}
+                    </Callout>
+                )}
+
+                {/* Required Logo Picker with Collaboration Preview */}
+                <div className="otp-logo-upload">
+                    <div className="otp-collab-mini">
+                        <div className="otp-logo-slot">
+                            {logoPreview ? (
+                                <img src={logoPreview} alt="Company logo preview" />
+                            ) : (
+                                <Icon name="camera" size={20} />
+                            )}
+                        </div>
+                        <span className="otp-x">×</span>
+                        <div className="otp-logo-slot es">
+                            <img src={logoMark} alt="Email Sender" />
+                        </div>
+                    </div>
+                    <div>
+                        <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => fileRef.current?.click()}
+                        >
+                            <Icon name="camera" size={14} />{" "}
+                            {logoPreview ? "Change company logo" : "Upload company logo *"}
+                        </button>
+                        <div className="help" style={{ marginTop: 4 }}>
+                            Required · Square PNG/JPG/WebP up to 5 MB · Appears beside Email Sender
+                        </div>
+                        <input
+                            ref={fileRef}
+                            type="file"
+                            accept="image/*"
+                            hidden
+                            onChange={onPickLogo}
+                        />
+                    </div>
+                </div>
+
+                <div className="two">
+                    <div className="field">
+                        <label className="label" htmlFor="otp-cname">
+                            Company / App Name *
+                        </label>
+                        <input
+                            id="otp-cname"
+                            className="input"
+                            value={companyName}
+                            onChange={e => setCompanyName(e.target.value)}
+                            placeholder="e.g. AA News"
+                            maxLength={80}
+                            required
+                        />
+                    </div>
+                    <div className="field">
+                        <label className="label" htmlFor="otp-dom">
+                            Domain *
+                        </label>
+                        <input
+                            id="otp-dom"
+                            className="input"
+                            value={domain}
+                            onChange={e => setDomain(e.target.value)}
+                            placeholder="e.g. aanews.in"
+                            maxLength={120}
+                            required
+                        />
+                    </div>
+                </div>
+
+                <div className="field">
+                    <label className="label" htmlFor="otp-web">
+                        Website URL *
+                    </label>
+                    <input
+                        id="otp-web"
+                        type="url"
+                        className="input"
+                        value={websiteUrl}
+                        onChange={e => setWebsiteUrl(e.target.value)}
+                        placeholder="https://aanews.in"
+                        maxLength={250}
+                        required
+                    />
+                </div>
+
+                <div className="field">
+                    <label className="label" htmlFor="otp-desc">
+                        Short Description * <small>(min 10 chars — used for Auto-Generate)</small>
+                    </label>
+                    <textarea
+                        id="otp-desc"
+                        className="textarea"
+                        value={description}
+                        onChange={e => setDescription(e.target.value)}
+                        placeholder="Briefly describe what your app or platform does…"
+                        maxLength={300}
+                        required
+                    />
+                </div>
+
+                <div className="two">
+                    <div className="field">
+                        <label className="label" htmlFor="otp-pol">
+                            Default Delivery Policy
+                        </label>
+                        <select
+                            id="otp-pol"
+                            className="select"
+                            value={deliveryPolicy}
+                            onChange={e => setDeliveryPolicy(e.target.value)}
+                        >
+                            <option value="auto">Auto (Sync DM first → Email fallback)</option>
+                            <option value="email_only">Email only (Disable Sync DM)</option>
+                        </select>
+                    </div>
+                    <div className="field">
+                        <label className="label">Domain Lock (Optional)</label>
+                        <label className="otp-check-row">
+                            <input
+                                type="checkbox"
+                                checked={strictDomain}
+                                onChange={e => setStrictDomain(e.target.checked)}
+                            />
+                            <span>Only allow browser requests from {domain || "your domain"}</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div className="row" style={{ justifyContent: "flex-end" }}>
+                    <button type="submit" className="btn btn-primary" disabled={busy || !ready}>
+                        {busy ? (
+                            <span className="spin" />
+                        ) : (
+                            <>
+                                <Icon name="sparkles" size={16} /> Create OTP App & Generate Key
+                            </>
+                        )}
+                    </button>
+                </div>
+            </form>
+        </section>
+    );
+}
+
+// =========================================================================
+// 2. Template Studio Tab (Auto-Generate + Custom Editor + Locked Live Preview)
+// =========================================================================
+function TemplateStudioTab({ app, onUpdated, toast }) {
+    const t0 = app.template || {};
+    const [theme, setTheme] = useState(t0.theme || "modern");
+    const [accentColor, setAccentColor] = useState(t0.accentColor || "#1a6dff");
+    const [subject, setSubject] = useState(
+        t0.subject || "{{otp}} is your {{companyName}} verification code"
+    );
+    const [headline, setHeadline] = useState(t0.headline || "Verify your identity");
+    const [bodyText, setBodyText] = useState(
+        t0.bodyText || "Enter the verification code below to continue to {{companyName}}."
+    );
+    const [ctaLabel, setCtaLabel] = useState(t0.ctaLabel || "");
+    const [supportEmail, setSupportEmail] = useState(t0.supportEmail || "");
+    const [otpLength, setOtpLength] = useState(t0.otpLength || 6);
+    const [expiryMinutes, setExpiryMinutes] = useState(t0.expiryMinutes || 5);
+    const [purpose, setPurpose] = useState("register");
+    const [previewMode, setPreviewMode] = useState("email"); // email | sync
+    const [saving, setSaving] = useState(false);
+    const [genBusy, setGenBusy] = useState(false);
+
+    const sampleOtp = otpLength === 4 ? "4829" : otpLength === 8 ? "48291053" : "482910";
+    const vars = {
+        otp: sampleOtp,
+        companyName: app.companyName,
+        domain: app.domain,
+        websiteUrl: app.websiteUrl,
+        expiry: `${expiryMinutes} minutes`,
+        email: "user@example.com"
+    };
+
+    async function handleAutoGen() {
+        setGenBusy(true);
+        try {
+            const gen = await autoGenerateOtpTemplate(app._id, { purpose, theme });
+            if (gen.subject) setSubject(gen.subject);
+            if (gen.headline) setHeadline(gen.headline);
+            if (gen.bodyText) setBodyText(gen.bodyText);
+            if (gen.ctaLabel !== undefined) setCtaLabel(gen.ctaLabel);
+            if (gen.accentColor) setAccentColor(gen.accentColor);
+            if (gen.theme) setTheme(gen.theme);
+            toast.success("Template auto-generated! Review & click Save.");
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setGenBusy(false);
+        }
+    }
+
+    async function handleSave(e) {
+        e.preventDefault();
+        setSaving(true);
+        try {
+            const updated = await updateOtpTemplate(app._id, {
+                theme,
+                accentColor,
+                subject,
+                headline,
+                bodyText,
+                ctaLabel,
+                supportEmail,
+                otpLength: Number(otpLength),
+                expiryMinutes: Number(expiryMinutes)
+            });
+            onUpdated(updated);
+            toast.success("OTP template saved!");
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    const isDarkPreview = theme === "dark";
+    const headerStyle =
+        theme === "modern"
+            ? { background: `linear-gradient(135deg, ${accentColor} 0%, #19c3ff 55%, #ff7a1a 100%)`, color: "#fff" }
+            : theme === "corporate"
+              ? { background: `linear-gradient(135deg, #0f172a 0%, ${accentColor} 100%)`, color: "#fff" }
+              : isDarkPreview
+                ? { background: "#091529", color: "#fff" }
+                : { background: "#f5f9ff", color: "#0b1a33" };
+
+    return (
+        <div className="otp-studio-grid">
+            {/* Left: Editor */}
+            <form className="adm-panel form" onSubmit={handleSave}>
+                <div className="otp-autogen-bar">
+                    <div className="otp-autogen-top">
+                        <span className="otp-autogen-lbl">
+                            <Icon name="sparkles" size={15} /> Smart Auto-Generate
+                        </span>
+                        <div className="otp-purpose-pills">
+                            {PURPOSES.map(p => (
+                                <button
+                                    key={p.id}
+                                    type="button"
+                                    className={purpose === p.id ? "active" : ""}
+                                    onClick={() => setPurpose(p.id)}
+                                >
+                                    {p.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={handleAutoGen}
+                        disabled={genBusy}
+                    >
+                        {genBusy ? (
+                            <span className="spin" />
+                        ) : (
+                            <>
+                                <Icon name="sparkles" size={14} /> Auto-Generate Copy
+                            </>
+                        )}
+                    </button>
+                </div>
+
+                <div className="field">
+                    <label className="label">Theme Preset</label>
+                    <div className="otp-theme-grid">
+                        {THEMES.map(th => (
+                            <button
+                                key={th.id}
+                                type="button"
+                                className={`otp-theme-opt ${theme === th.id ? "active" : ""}`}
+                                onClick={() => setTheme(th.id)}
+                            >
+                                <b>{th.label}</b>
+                                <small>{th.desc}</small>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="field">
+                    <label className="label">Brand Accent Color</label>
+                    <div className="otp-swatches">
+                        {SWATCHES.map(c => (
+                            <button
+                                key={c}
+                                type="button"
+                                className={`otp-swatch ${accentColor === c ? "active" : ""}`}
+                                style={{ background: c }}
+                                onClick={() => setAccentColor(c)}
+                                aria-label={`Color ${c}`}
+                            />
+                        ))}
+                        <input
+                            type="color"
+                            value={accentColor}
+                            onChange={e => setAccentColor(e.target.value)}
+                            className="otp-color-input"
+                            aria-label="Custom accent color"
+                        />
+                    </div>
+                </div>
+
+                <div className="field">
+                    <label className="label" htmlFor="tpl-subj">
+                        Email Subject
+                    </label>
+                    <input
+                        id="tpl-subj"
+                        className="input"
+                        value={subject}
+                        onChange={e => setSubject(e.target.value)}
+                        maxLength={140}
+                    />
+                    <div className="otp-var-chips">
+                        {["{{otp}}", "{{companyName}}", "{{expiry}}"].map(v => (
+                            <button
+                                key={v}
+                                type="button"
+                                onClick={() => setSubject(s => `${s} ${v}`.trim())}
+                            >
+                                + {v}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="field">
+                    <label className="label" htmlFor="tpl-head">
+                        Headline
+                    </label>
+                    <input
+                        id="tpl-head"
+                        className="input"
+                        value={headline}
+                        onChange={e => setHeadline(e.target.value)}
+                        maxLength={100}
+                    />
+                </div>
+
+                <div className="field">
+                    <label className="label" htmlFor="tpl-body">
+                        Body Message
+                    </label>
+                    <textarea
+                        id="tpl-body"
+                        className="textarea"
+                        value={bodyText}
+                        onChange={e => setBodyText(e.target.value)}
+                        maxLength={500}
+                    />
+                </div>
+
+                <div className="two">
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-len">
+                            OTP Digits (Managed Mode)
+                        </label>
+                        <select
+                            id="tpl-len"
+                            className="select"
+                            value={otpLength}
+                            onChange={e => setOtpLength(Number(e.target.value))}
+                        >
+                            <option value={4}>4 digits</option>
+                            <option value={6}>6 digits (Recommended)</option>
+                            <option value={8}>8 digits</option>
+                        </select>
+                    </div>
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-exp">
+                            Expiry (Minutes)
+                        </label>
+                        <input
+                            id="tpl-exp"
+                            type="number"
+                            min={2}
+                            max={15}
+                            className="input"
+                            value={expiryMinutes}
+                            onChange={e => setExpiryMinutes(Number(e.target.value))}
+                        />
+                    </div>
+                </div>
+
+                <div className="two">
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-cta">
+                            Button Label <small>optional</small>
+                        </label>
+                        <input
+                            id="tpl-cta"
+                            className="input"
+                            value={ctaLabel}
+                            onChange={e => setCtaLabel(e.target.value)}
+                            placeholder="e.g. Open Dashboard"
+                            maxLength={40}
+                        />
+                    </div>
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-sup">
+                            Support Email <small>optional</small>
+                        </label>
+                        <input
+                            id="tpl-sup"
+                            type="email"
+                            className="input"
+                            value={supportEmail}
+                            onChange={e => setSupportEmail(e.target.value)}
+                            placeholder="support@myapp.com"
+                            maxLength={120}
+                        />
+                    </div>
+                </div>
+
+                <div className="row" style={{ justifyContent: "flex-end" }}>
+                    <button type="submit" className="btn btn-primary" disabled={saving}>
+                        {saving ? (
+                            <span className="spin" />
+                        ) : (
+                            <>
+                                <Icon name="check" size={16} /> Save Template
+                            </>
+                        )}
+                    </button>
+                </div>
+            </form>
+
+            {/* Right: Live Preview with Locked Default Indicators */}
+            <aside className="adm-panel otp-preview-col">
+                <div className="otp-prev-bar">
+                    <b>Live Preview</b>
+                    <div className="adm-range-seg">
+                        <button
+                            type="button"
+                            className={previewMode === "email" ? "active" : ""}
+                            onClick={() => setPreviewMode("email")}
+                        >
+                            Email
+                        </button>
+                        <button
+                            type="button"
+                            className={previewMode === "sync" ? "active" : ""}
+                            onClick={() => setPreviewMode("sync")}
+                        >
+                            Sync DM
+                        </button>
+                    </div>
+                </div>
+
+                {previewMode === "email" ? (
+                    <div className={`otp-email-frame ${isDarkPreview ? "is-dark" : ""}`}>
+                        <div className="otp-email-meta">
+                            <span>
+                                <b>Subject:</b> {interp(subject, vars)}
+                            </span>
+                            <span>
+                                <b>From:</b> {app.companyName} via Email Sender
+                            </span>
+                        </div>
+
+                        <div className="otp-email-card">
+                            {/* LOCKED DEFAULT: Co-Branded Header */}
+                            <div className="otp-em-head" style={headerStyle}>
+                                <span className="otp-lock-tag">
+                                    <Icon name="lock" size={11} /> Default Header
+                                </span>
+                                <div className="otp-collab-logos">
+                                    <img src={app.logoUrl} alt={app.companyName} />
+                                    <span>×</span>
+                                    <img src={logoMark} alt="Email Sender" />
+                                </div>
+                                <div className="otp-em-brand">
+                                    <b>{app.companyName}</b> <span>× Email Sender</span>
+                                </div>
+                                <small>Verified domain: {app.domain}</small>
+                            </div>
+
+                            {/* Customizable Body */}
+                            <div className="otp-em-body">
+                                <h3>{interp(headline, vars)}</h3>
+                                <p>{interp(bodyText, vars)}</p>
+
+                                {/* LOCKED DEFAULT: Secure OTP Box */}
+                                <div
+                                    className="otp-em-codebox"
+                                    style={{ borderColor: accentColor }}
+                                >
+                                    <span className="otp-lock-tag subtle">
+                                        <Icon name="lock" size={11} /> Default OTP Box
+                                    </span>
+                                    <small>ONE-TIME VERIFICATION CODE</small>
+                                    <div
+                                        className="otp-em-digits"
+                                        style={{ color: accentColor }}
+                                    >
+                                        {sampleOtp}
+                                    </div>
+                                    <span>Valid for {expiryMinutes} minutes · Single use</span>
+                                </div>
+
+                                {ctaLabel.trim() && (
+                                    <div style={{ textAlign: "center", marginTop: 14 }}>
+                                        <span
+                                            className="otp-em-cta"
+                                            style={{ background: accentColor }}
+                                        >
+                                            {interp(ctaLabel, vars)}
+                                        </span>
+                                    </div>
+                                )}
+
+                                {/* LOCKED DEFAULT: Security Warning */}
+                                <div className="otp-em-warn">
+                                    <b>Security notice:</b> Never share this code with anyone.
+                                    Neither <b>{app.companyName}</b> nor <b>Email Sender</b> will
+                                    ever ask for it.
+                                </div>
+                            </div>
+
+                            {/* LOCKED DEFAULT: Verified Footer */}
+                            <div className="otp-em-foot">
+                                <div>
+                                    Delivered securely by <b>Email Sender</b> on behalf of{" "}
+                                    <b style={{ color: accentColor }}>{app.companyName}</b> (
+                                    {app.domain})
+                                </div>
+                                {supportEmail && <div>Need help? {supportEmail}</div>}
+                                <small>Automated security email · Do not reply</small>
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="otp-sync-frame">
+                        <div className="otp-sync-bubble">
+                            <div className="otp-sync-head">
+                                <img src={logoMark} alt="Email Sender" />
+                                <div>
+                                    <b>Email Sender</b>
+                                    <small>Official Bot · for {app.companyName}</small>
+                                </div>
+                                <Badge tone="blue">OTP</Badge>
+                            </div>
+                            <div className="otp-sync-code">{sampleOtp}</div>
+                            <p>
+                                Verification code for <b>{app.companyName}</b> ({app.domain}).
+                                Expires in {expiryMinutes} minutes.
+                            </p>
+                            <small className="muted">
+                                Brand logo metadata ({app.companyName}) is also sent in the Sync
+                                payload for co-branded Sync card rendering.
+                            </small>
+                        </div>
+                    </div>
+                )}
+            </aside>
+        </div>
+    );
+}
+
+// =========================================================================
+// 3. Code Snippets & Live Test Playground Tab
+// =========================================================================
+function CodePlaygroundTab({ app, userEmail, toast }) {
+    const [mode, setMode] = useState("managed"); // managed | send_only
+    const [lang, setLang] = useState("node");
+    const [endpoint, setEndpoint] = useState(OTP_API_BASE);
+
+    // Live Playground state
+    const [testEmail, setTestEmail] = useState(userEmail);
+    const [testChannel, setTestChannel] = useState("auto");
+    const [customOtp, setCustomOtp] = useState("");
+    const [verifyCode, setVerifyCode] = useState("");
+    const [sending, setSending] = useState(false);
+    const [verifying, setVerifying] = useState(false);
+    const [lastSendRes, setLastSendRes] = useState(null);
+    const [verifyRes, setVerifyRes] = useState(null);
+
+    const snippets = useMemo(
+        () =>
+            buildOtpSnippets({
+                endpoint,
+                apiKey: app.apiKey,
+                companyName: app.companyName,
+                mode
+            }),
+        [endpoint, app.apiKey, app.companyName, mode]
+    );
+
+    async function handleTestSend(e) {
+        e.preventDefault();
+        setSending(true);
+        setVerifyRes(null);
+        try {
+            const res = await testSendOtpApp(app._id, {
+                email: testEmail.trim(),
+                channel: testChannel,
+                otp: mode === "send_only" ? customOtp.trim() || "482910" : undefined,
+                purpose: "test"
+            });
+            setLastSendRes(res);
+            toast.success(
+                res.channel === "sync"
+                    ? "Test OTP sent via Sync DM!"
+                    : "Test OTP sent via Email!"
+            );
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setSending(false);
+        }
+    }
+
+    async function handleTestVerify(e) {
+        e.preventDefault();
+        if (!verifyCode.trim()) return;
+        setVerifying(true);
+        try {
+            const res = await testVerifyOtpApp(app._id, {
+                email: testEmail.trim(),
+                otp: verifyCode.trim(),
+                purpose: "test"
+            });
+            setVerifyRes(res);
+            setVerifyCode("");
+            toast.success("OTP Verified! Ready for production.");
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setVerifying(false);
+        }
+    }
+
+    return (
+        <div className="otp-code-stack">
+            {/* 3-Step Quick Guide */}
+            <section className="otp-guide-grid">
+                <div className="otp-guide-step">
+                    <span className="otp-step-n">1</span>
+                    <div>
+                        <b>Pick your mode</b>
+                        <p>
+                            Use <b>Managed OTP</b> to let Email Sender generate & verify codes, or{" "}
+                            <b>Send-Only</b> if your backend already creates OTPs.
+                        </p>
+                    </div>
+                </div>
+                <div className="otp-guide-step">
+                    <span className="otp-step-n">2</span>
+                    <div>
+                        <b>Add your API Key to .env</b>
+                        <p>
+                            Keep your <code>x-api-key</code> on your server and send{" "}
+                            <code>channel: "auto"</code> for automatic Sync → Email fallback.
+                        </p>
+                    </div>
+                </div>
+                <div className="otp-guide-step">
+                    <span className="otp-step-n">3</span>
+                    <div>
+                        <b>Show delivery channel to users</b>
+                        <p>
+                            Read <code>data.channel</code> from the response to tell users whether
+                            to check Sync or Email.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {/* Mode Switcher + Code Box */}
+            <section className="adm-panel">
+                <div className="otp-mode-row">
+                    <div className="adm-choice-grid" style={{ flex: 1 }}>
+                        <button
+                            type="button"
+                            className={`adm-choice-card ${mode === "managed" ? "active" : ""}`}
+                            onClick={() => setMode("managed")}
+                        >
+                            <span className="adm-kpi-ic tone-blue">
+                                <Icon name="shieldCheck" size={17} />
+                            </span>
+                            <div className="adm-choice-txt">
+                                <b>Managed OTP (Generate + Verify)</b>
+                                <small>Email Sender creates, hashes & verifies codes</small>
+                            </div>
+                        </button>
+                        <button
+                            type="button"
+                            className={`adm-choice-card ${mode === "send_only" ? "active" : ""}`}
+                            onClick={() => setMode("send_only")}
+                        >
+                            <span className="adm-kpi-ic tone-orange">
+                                <Icon name="send" size={17} />
+                            </span>
+                            <div className="adm-choice-txt">
+                                <b>Use My Own OTP (Send Only)</b>
+                                <small>Pass your own OTP — keep your existing verify logic</small>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <div className="otp-endpoint-row">
+                    <label className="label" htmlFor="otp-ep" style={{ margin: 0 }}>
+                        OTP Server Endpoint URL
+                    </label>
+                    <input
+                        id="otp-ep"
+                        className="input mono"
+                        value={endpoint}
+                        onChange={e => setEndpoint(e.target.value)}
+                        placeholder="https://your-vercel-otp.vercel.app/api/v1/otp"
+                    />
+                </div>
+
+                <div className="otp-code-head">
+                    <div className="adm-filter-pills">
+                        {LANGS.map(l => (
+                            <button
+                                key={l.id}
+                                type="button"
+                                className={lang === l.id ? "active" : ""}
+                                onClick={() => setLang(l.id)}
+                            >
+                                {l.label}
+                            </button>
+                        ))}
+                    </div>
+                    <CopyButton
+                        text={snippets[lang]}
+                        label="Copy code"
+                        successMsg="Code snippet copied!"
+                    />
+                </div>
+
+                <pre className="otp-code-pre">
+                    <code>{snippets[lang]}</code>
+                </pre>
+            </section>
+
+            {/* Live Test Playground */}
+            <section className="adm-panel">
+                <header className="adm-panel-head">
+                    <div className="adm-panel-title">
+                        <span className="adm-panel-ic green">
+                            <Icon name="terminal" size={16} />
+                        </span>
+                        <div>
+                            <h2>Live Test Playground</h2>
+                            <p>
+                                Send a real co-branded OTP to your inbox or Sync DM right now to
+                                test your template and verification flow.
+                            </p>
+                        </div>
+                    </div>
+                </header>
+
+                <form className="form" onSubmit={handleTestSend}>
+                    <div className="two">
+                        <div className="field">
+                            <label className="label" htmlFor="pg-email">
+                                Recipient Email
+                            </label>
+                            <input
+                                id="pg-email"
+                                type="email"
+                                className="input"
+                                value={testEmail}
+                                onChange={e => setTestEmail(e.target.value)}
+                                required
+                            />
+                        </div>
+                        <div className="field">
+                            <label className="label" htmlFor="pg-ch">
+                                Channel
+                            </label>
+                            <select
+                                id="pg-ch"
+                                className="select"
+                                value={testChannel}
+                                onChange={e => setTestChannel(e.target.value)}
+                            >
+                                <option value="auto">Auto (Sync → Email fallback)</option>
+                                <option value="email">Email (Co-branded Gmail)</option>
+                                <option value="sync">Sync DM</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    {mode === "send_only" && (
+                        <div className="field">
+                            <label className="label" htmlFor="pg-custom">
+                                Custom OTP (Send-Only Mode)
+                            </label>
+                            <input
+                                id="pg-custom"
+                                className="input mono"
+                                value={customOtp}
+                                onChange={e => setCustomOtp(e.target.value)}
+                                placeholder="482910"
+                                maxLength={12}
+                            />
+                        </div>
+                    )}
+
+                    <div className="row" style={{ justifyContent: "flex-end" }}>
+                        <button type="submit" className="btn btn-primary" disabled={sending}>
+                            {sending ? (
+                                <span className="spin" />
+                            ) : (
+                                <>
+                                    <Icon name="send" size={15} /> Send Test OTP
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </form>
+
+                {lastSendRes && (
+                    <div className="otp-pg-result">
+                        <Callout tone="ok" icon="checkCircle">
+                            <p>
+                                Delivered via <b>{lastSendRes.channel.toUpperCase()}</b> (mode:{" "}
+                                <b>{lastSendRes.mode}</b>) · Expires in{" "}
+                                {lastSendRes.expiresInMinutes} min.
+                            </p>
+                        </Callout>
+
+                        {lastSendRes.mode === "managed" && (
+                            <form className="otp-pg-verify" onSubmit={handleTestVerify}>
+                                <input
+                                    className="input mono"
+                                    value={verifyCode}
+                                    onChange={e => setVerifyCode(e.target.value)}
+                                    placeholder="Enter received OTP to test /verify"
+                                />
+                                <button
+                                    type="submit"
+                                    className="btn btn-secondary"
+                                    disabled={verifying || !verifyCode.trim()}
+                                >
+                                    {verifying ? <span className="spin" /> : "Verify OTP"}
+                                </button>
+                            </form>
+                        )}
+
+                        {verifyRes?.verified && (
+                            <Callout tone="ok" icon="shieldCheck">
+                                <p>
+                                    <b>Verified!</b> <code>{`{ verified: true }`}</code> returned
+                                    and OTP consumed.
+                                </p>
+                            </Callout>
+                        )}
+                    </div>
+                )}
+            </section>
+        </div>
+    );
+}
+
+// =========================================================================
+// 4. Brand Settings & Dedicated API Key Tab
+// =========================================================================
+function BrandKeyTab({ app, onUpdated, onDeleted, toast }) {
+    const fileRef = useRef(null);
+    const [showKey, setShowKey] = useState(false);
+    const [confirmRotate, setConfirmRotate] = useState(false);
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const [busy, setBusy] = useState(false);
+
+    const [companyName, setCompanyName] = useState(app.companyName);
+    const [description, setDescription] = useState(app.description);
+    const [domain, setDomain] = useState(app.domain);
+    const [websiteUrl, setWebsiteUrl] = useState(app.websiteUrl);
+    const [deliveryPolicy, setDeliveryPolicy] = useState(app.deliveryPolicy || "auto");
+    const [strictDomain, setStrictDomain] = useState(Boolean(app.strictDomain));
+    const [isActive, setIsActive] = useState(Boolean(app.isActive));
+    const [logoFile, setLogoFile] = useState(null);
+    const [logoPreview, setLogoPreview] = useState(app.logoUrl);
+
+    async function saveBrand(e) {
+        e.preventDefault();
+        setBusy(true);
+        try {
+            const fd = new FormData();
+            fd.append("companyName", companyName.trim());
+            fd.append("description", description.trim());
+            fd.append("domain", domain.trim());
+            fd.append("websiteUrl", websiteUrl.trim());
+            fd.append("deliveryPolicy", deliveryPolicy);
+            fd.append("strictDomain", String(strictDomain));
+            fd.append("isActive", String(isActive));
+            if (logoFile) fd.append("logo", logoFile);
+            const fresh = await updateOtpApp(app._id, fd);
+            onUpdated(fresh);
+            setLogoFile(null);
+            toast.success("Brand profile & settings updated");
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function handleRotate() {
+        setBusy(true);
+        try {
+            const fresh = await rotateOtpAppKey(app._id);
+            onUpdated(fresh);
+            setConfirmRotate(false);
+            toast.success("New OTP API key generated");
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function handleDelete() {
+        setBusy(true);
+        try {
+            await deleteOtpApp(app._id);
+            setConfirmDelete(false);
+            onDeleted(app._id);
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <div className="otp-code-stack">
+            <section className="adm-panel">
+                <header className="adm-panel-head">
+                    <div className="adm-panel-title">
+                        <span className="adm-panel-ic orange">
+                            <Icon name="key" size={16} />
+                        </span>
+                        <div>
+                            <h2>Dedicated OTP API Key</h2>
+                            <p>Pass this key in the <code>x-api-key</code> header from your backend.</p>
+                        </div>
+                    </div>
+                    <Badge tone={app.isActive ? "green" : "amber"} dot>
+                        {app.isActive ? "Active" : "Paused"}
+                    </Badge>
+                </header>
+
+                <div className="otp-key-vault">
+                    <code className="mono truncate">
+                        {showKey ? app.apiKey : maskKey(app.apiKey)}
+                    </code>
+                    <div className="row" style={{ gap: 6 }}>
+                        <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setShowKey(s => !s)}
+                        >
+                            <Icon name={showKey ? "eyeOff" : "eye"} size={14} />
+                            {showKey ? "Hide" : "Reveal"}
+                        </button>
+                        <CopyButton
+                            text={app.apiKey}
+                            label="Copy"
+                            successMsg="OTP API Key copied!"
+                        />
+                        <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setConfirmRotate(true)}
+                        >
+                            <Icon name="refresh" size={14} /> Rotate
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section className="adm-panel">
+                <header className="adm-panel-head">
+                    <div className="adm-panel-title">
+                        <span className="adm-panel-ic blue">
+                            <Icon name="sliders" size={16} />
+                        </span>
+                        <div>
+                            <h2>Brand Profile & Security Policy</h2>
+                            <p>Update your logo, domain, or Sync delivery preferences anytime.</p>
+                        </div>
+                    </div>
+                </header>
+
+                <form className="form" onSubmit={saveBrand}>
+                    <div className="otp-logo-upload">
+                        <div className="otp-logo-slot">
+                            <img src={logoPreview} alt={app.companyName} />
+                        </div>
+                        <div>
+                            <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => fileRef.current?.click()}
+                            >
+                                <Icon name="camera" size={14} /> Replace Logo
+                            </button>
+                            <input
+                                ref={fileRef}
+                                type="file"
+                                accept="image/*"
+                                hidden
+                                onChange={e => {
+                                    const f = e.target.files?.[0];
+                                    if (!f) return;
+                                    setLogoFile(f);
+                                    setLogoPreview(URL.createObjectURL(f));
+                                }}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="two">
+                        <div className="field">
+                            <label className="label">Company / App Name</label>
+                            <input
+                                className="input"
+                                value={companyName}
+                                onChange={e => setCompanyName(e.target.value)}
+                                required
+                            />
+                        </div>
+                        <div className="field">
+                            <label className="label">Domain</label>
+                            <input
+                                className="input"
+                                value={domain}
+                                onChange={e => setDomain(e.target.value)}
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    <div className="field">
+                        <label className="label">Website URL</label>
+                        <input
+                            type="url"
+                            className="input"
+                            value={websiteUrl}
+                            onChange={e => setWebsiteUrl(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    <div className="field">
+                        <label className="label">Description</label>
+                        <textarea
+                            className="textarea"
+                            value={description}
+                            onChange={e => setDescription(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    <div className="two">
+                        <div className="field">
+                            <label className="label">Delivery Policy</label>
+                            <select
+                                className="select"
+                                value={deliveryPolicy}
+                                onChange={e => setDeliveryPolicy(e.target.value)}
+                            >
+                                <option value="auto">Auto (Sync DM first → Email fallback)</option>
+                                <option value="email_only">Email only (Disable Sync DM)</option>
+                            </select>
+                        </div>
+                        <div className="field">
+                            <label className="label">Status & Security</label>
+                            <label className="otp-check-row">
+                                <input
+                                    type="checkbox"
+                                    checked={isActive}
+                                    onChange={e => setIsActive(e.target.checked)}
+                                />
+                                <span>App is active (accepting API requests)</span>
+                            </label>
+                            <label className="otp-check-row" style={{ marginTop: 6 }}>
+                                <input
+                                    type="checkbox"
+                                    checked={strictDomain}
+                                    onChange={e => setStrictDomain(e.target.checked)}
+                                />
+                                <span>Restrict browser Origin to {domain}</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div className="row between">
+                        <button
+                            type="button"
+                            className="btn btn-danger-outline"
+                            onClick={() => setConfirmDelete(true)}
+                        >
+                            <Icon name="trash" size={15} /> Delete App
+                        </button>
+                        <button type="submit" className="btn btn-primary" disabled={busy}>
+                            {busy ? <span className="spin" /> : "Save Changes"}
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <ConfirmModal
+                open={confirmRotate}
+                title="Rotate OTP API Key?"
+                confirmLabel="Rotate key"
+                busy={busy}
+                text="Your old OTP API key will stop working immediately. Update your app's environment variable after rotating."
+                onConfirm={handleRotate}
+                onCancel={() => setConfirmRotate(false)}
+            />
+
+            <ConfirmModal
+                open={confirmDelete}
+                danger
+                title={`Delete ${app.companyName}?`}
+                confirmLabel="Delete app"
+                busy={busy}
+                text="This permanently deletes this OTP app, its API key, template, and OTP logs."
+                onConfirm={handleDelete}
+                onCancel={() => setConfirmDelete(false)}
+            />
+        </div>
+    );
+}
+
+// =========================================================================
+// 5. Logs & Analytics Tab
+// =========================================================================
+function LogsStatsTab({ app }) {
+    const { data, loading, error, reload } = useAsync(
+        signal => getOtpAppLogs(app._id, signal),
+        [app._id]
+    );
+
+    const stats = data?.stats || app.stats || {};
+    const items = data?.items || [];
+
+    return (
+        <div className="otp-code-stack">
+            <section className="adm-mini-kpis">
+                <div className="adm-mini-kpi">
+                    <span className="adm-kpi-ic tone-blue">
+                        <Icon name="send" size={17} />
+                    </span>
+                    <div>
+                        <small>Total Sent</small>
+                        <b><CountUp value={stats.totalSent || 0} /></b>
+                    </div>
+                </div>
+                <div className="adm-mini-kpi">
+                    <span className="adm-kpi-ic tone-green">
+                        <Icon name="checkCircle" size={17} />
+                    </span>
+                    <div>
+                        <small>Verified</small>
+                        <b><CountUp value={stats.totalVerified || 0} /></b>
+                    </div>
+                </div>
+                <div className="adm-mini-kpi">
+                    <span className="adm-kpi-ic tone-cyan">
+                        <Icon name="bolt" size={17} />
+                    </span>
+                    <div>
+                        <small>Sync / Email</small>
+                        <b>
+                            {fmtNum(stats.syncSent || 0)} / {fmtNum(stats.emailSent || 0)}
+                        </b>
+                    </div>
+                </div>
+                <div className="adm-mini-kpi">
+                    <span className="adm-kpi-ic tone-red">
+                        <Icon name="alert" size={17} />
+                    </span>
+                    <div>
+                        <small>Failed</small>
+                        <b><CountUp value={stats.totalFailed || 0} /></b>
+                    </div>
+                </div>
+            </section>
+
+            <section className="adm-panel adm-panel-flush">
+                <div className="adm-toolbar">
+                    <div>
+                        <h2 style={{ fontSize: 15.5, fontWeight: 700 }}>Recent OTP Activity</h2>
+                        <small className="muted">Latest 40 OTP deliveries and verifications</small>
+                    </div>
+                    <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={reload}
+                        disabled={loading}
+                    >
+                        <Icon name="refresh" size={14} /> Refresh
+                    </button>
+                </div>
+
+                {loading && !data ? (
+                    <div className="card-body col">
+                        {[0, 1, 2].map(i => (
+                            <Skeleton key={i} h={46} />
+                        ))}
+                    </div>
+                ) : error && !data ? (
+                    <ErrorState message={error} onRetry={reload} />
+                ) : items.length === 0 ? (
+                    <Empty
+                        icon="sparkles"
+                        title="No OTPs sent yet"
+                        text="Use the Test Playground or integrate the API into your app to see live logs here."
+                    />
+                ) : (
+                    <div className="table-wrap">
+                        <table className="table stack">
+                            <thead>
+                                <tr>
+                                    <th>Recipient</th>
+                                    <th>Mode</th>
+                                    <th>Channel</th>
+                                    <th>Status</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {items.map(l => (
+                                    <tr key={l._id}>
+                                        <td className="cell-main">
+                                            <b className="truncate">{l.email}</b>
+                                            <small className="muted" style={{ display: "block" }}>
+                                                Purpose: {l.purpose}
+                                            </small>
+                                        </td>
+                                        <td data-label="Mode">
+                                            <Badge tone="blue">
+                                                {l.mode === "managed" ? "Managed" : "Send-Only"}
+                                            </Badge>
+                                        </td>
+                                        <td data-label="Channel">
+                                            <Badge tone={l.channel === "sync" ? "green" : ""}>
+                                                {l.channel === "sync" ? "Sync DM" : "Email"}
+                                            </Badge>
+                                        </td>
+                                        <td data-label="Status">
+                                            <Badge
+                                                tone={
+                                                    l.status === "verified"
+                                                        ? "green"
+                                                        : l.status === "failed"
+                                                          ? "red"
+                                                          : "amber"
+                                                }
+                                                dot
+                                            >
+                                                {l.status}
+                                            </Badge>
+                                        </td>
+                                        <td data-label="Time" className="nowrap muted">
+                                            {timeAgo(l.createdAt)}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+        </div>
+    );
+}

@@ -45,7 +45,8 @@ export const sendSyncOtp = async ({
     email,
     code,
     ttlSeconds = 600,
-    idempotencyKey
+    idempotencyKey,
+    brand
 }) => {
     const apiKey = getApiKey();
     if (!apiKey) throw new Error("SYNC_API_KEY is not configured");
@@ -64,7 +65,8 @@ export const sendSyncOtp = async ({
                 to: { email: String(email || "").trim().toLowerCase() },
                 kind: "otp",
                 code: String(code),
-                ttlSeconds: Math.min(Math.max(Number(ttlSeconds) || 300, 60), 900)
+                ttlSeconds: Math.min(Math.max(Number(ttlSeconds) || 300, 60), 900),
+                ...(brand ? { brand } : {})
             }),
             signal: controller.signal
         });

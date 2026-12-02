@@ -47,6 +47,16 @@ export const NAV = [
         keys: "s"
     },
     {
+        id: "otp-studio",
+        to: "/otp-studio",
+        label: "OTP Studio",
+        icon: "sparkles",
+        group: "Workspace",
+        hint: "Co-branded OTP API, templates & code",
+        words: "otp verify code template brand logo sync api key vercel",
+        keys: "v"
+    },
+    {
         id: "account",
         to: "/users/current-user",
         label: "Account",
