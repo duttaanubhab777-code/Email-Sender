@@ -18,3 +18,4 @@ Deploy this folder as a separate Vercel project (Root Directory: `vercel-otp`).
 - `POST /api/v1/otp/send` — Send OTP (include `otp` for Send-Only mode; omit `otp` for Managed Generate + Verify mode)
 - `POST /api/v1/otp/verify` — Verify Managed OTP
 - `POST /api/v1/otp/check-channel` — Check if an email has a Sync account
+
