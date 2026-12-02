@@ -11,6 +11,7 @@ import ThemeToggle from "./ThemeToggle";
 import NotificationBell from "./NotificationBell";
 import CommandPalette from "./CommandPalette";
 import MoreSheet from "./MoreSheet";
+import Watermark from "./Watermark";
 import {
     NotificationProvider,
     useNotifications
@@ -369,6 +370,7 @@ function ConsoleShell() {
                     <div key={pathname} className="page-anim">
                         <Outlet />
                     </div>
+                    <Watermark />
                 </main>
             </div>
 

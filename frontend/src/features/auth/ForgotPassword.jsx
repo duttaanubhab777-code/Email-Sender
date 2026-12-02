@@ -13,6 +13,7 @@ export default function ForgotPassword() {
     const navigate = useNavigate();
     const [email, setEmail] = useState("");
     const [channel, setChannel] = useState("email");
+    const [channelStatus, setChannelStatus] = useState("idle");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
 
@@ -72,13 +73,26 @@ export default function ForgotPassword() {
                         email={email}
                         value={channel}
                         onChange={setChannel}
+                        onStatusChange={setChannelStatus}
                     />
                 </div>
                 <button
                     className="btn btn-primary btn-lg btn-block"
-                    disabled={busy || !EMAIL_RE.test(email)}
+                    disabled={
+                        busy ||
+                        !EMAIL_RE.test(email) ||
+                        (channelStatus !== "available" && channelStatus !== "none")
+                    }
                 >
-                    {busy ? <span className="spin" /> : channel === "sync" ? "Send reset code via Sync" : "Send reset code"}
+                    {busy ? (
+                        <span className="spin" />
+                    ) : channelStatus === "checking" ? (
+                        "Checking Sync / Email…"
+                    ) : channel === "sync" ? (
+                        "Send reset code via Sync"
+                    ) : (
+                        "Send reset code via Email"
+                    )}
                 </button>
             </form>
             <p className="auth-foot">

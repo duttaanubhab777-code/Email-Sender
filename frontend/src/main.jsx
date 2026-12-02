@@ -17,7 +17,6 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "./lib/push";
 import Backdrop from "./components/Backdrop";
-import Watermark from "./components/Watermark";
 
 initPerf();
 
@@ -29,7 +28,6 @@ ReactDOM.createRoot(document.getElementById("root")).render(
                     <AuthProvider>
                         <Backdrop />
                         <App />
-                        <Watermark />
                     </AuthProvider>
                 </ToastProvider>
             </ThemeProvider>

@@ -778,31 +778,34 @@ body {
     }
 }
 
-/* ---------- Watermark ---------- */
+/* ---------- Watermark (in-flow footer — never overlaps text or modals) ---------- */
+.wm-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    margin-top: 28px;
+    padding: 4px 0 8px;
+    pointer-events: none;
+}
 .wm {
-    position: fixed;
-    z-index: 30;
-    right: 12px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 5px 12px 5px 8px;
+    padding: 6px 14px 6px 10px;
     border-radius: 99px;
     font-size: 11.5px;
     font-weight: 600;
     letter-spacing: 0.01em;
     color: var(--muted);
-    background: color-mix(in srgb, var(--panel) 82%, transparent);
+    background: var(--panel);
     border: 1px solid var(--line);
     box-shadow: var(--shadow-sm);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    pointer-events: none;
     user-select: none;
     -webkit-user-select: none;
     overflow: hidden;
-    animation: es-rise 0.8s var(--ease) both 0.6s;
+    animation: es-rise 0.55s var(--ease) both;
 }
 .wm img {
     width: 18px;
@@ -852,9 +855,9 @@ body {
     }
 }
 @media (max-width: 900px) {
-    body:has(.tabbar) .wm {
-        bottom: calc(74px + env(safe-area-inset-bottom));
-        right: 10px;
+    .wm-wrap {
+        margin-top: 22px;
+        padding-bottom: 14px;
     }
 }
 @media print {

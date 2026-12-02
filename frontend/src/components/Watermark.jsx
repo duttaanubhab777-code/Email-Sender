@@ -1,13 +1,15 @@
 import badge from "../assets/logo-mark.png";
 
-// প্রতিটা পেজে নিচের কোণে ভাসমান ওয়াটারমার্ক (ক্লিক আটকায় না, pointer-events: none)
+// পেজের নিচে সুন্দর in-flow ফুটার ক্রেডিট — কোনো লেখা বা মডালকে ঢাকে না, তবু সব পেজে পরিষ্কার দেখা যায়
 export default function Watermark() {
     return (
-        <div className="wm" aria-hidden="true">
-            <img src={badge} alt="" draggable="false" />
-            <span>
-                Created by <b>Anubhab Dutta</b>
-            </span>
-        </div>
+        <footer className="wm-wrap" aria-label="Creator credit">
+            <div className="wm">
+                <img src={badge} alt="" draggable="false" />
+                <span>
+                    Created by <b>Anubhab Dutta</b>
+                </span>
+            </div>
+        </footer>
     );
 }

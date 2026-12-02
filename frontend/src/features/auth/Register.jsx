@@ -25,6 +25,7 @@ export default function Register() {
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
     const [channel, setChannel] = useState("email");
+    const [channelStatus, setChannelStatus] = useState("idle");
     const [username, setUsername] = useState("");
     const [edited, setEdited] = useState(false); // user নিজে username বদলালে auto-fill বন্ধ
     const [password, setPassword] = useState("");
@@ -108,10 +109,13 @@ export default function Register() {
     }
 
     const score = passwordScore(password);
+    const channelReady =
+        channelStatus === "available" || channelStatus === "none";
     const canSubmit =
         fullName.trim() &&
         EMAIL_RE.test(email) &&
         password.length >= 8 &&
+        channelReady &&
         uStatus !== "taken" &&
         uStatus !== "invalid" &&
         uStatus !== "checking";
@@ -246,6 +250,7 @@ export default function Register() {
                         email={email}
                         value={channel}
                         onChange={setChannel}
+                        onStatusChange={setChannelStatus}
                     />
                 </div>
                 <div className="field">
@@ -319,7 +324,15 @@ export default function Register() {
                     className="btn btn-primary btn-lg btn-block"
                     disabled={busy || !canSubmit}
                 >
-                    {busy ? <span className="spin" /> : "Continue"}
+                    {busy ? (
+                        <span className="spin" />
+                    ) : channelStatus === "checking" ? (
+                        "Checking Sync / Email…"
+                    ) : channel === "sync" ? (
+                        "Send OTP via Sync"
+                    ) : (
+                        "Send OTP via Email"
+                    )}
                 </button>
             </form>
             <p className="auth-foot">

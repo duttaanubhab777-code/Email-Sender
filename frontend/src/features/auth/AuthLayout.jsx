@@ -2,6 +2,7 @@ import ThemeToggle from "../../components/ThemeToggle";
 import { LogoFull } from "../../components/Logo";
 import Icon from "../../components/Icons";
 import { DocsPill, DocsFootLink } from "../../components/DocsLink";
+import Watermark from "../../components/Watermark";
 
 // বাঁ দিকে প্রোডাক্টের আসল কাজ (একটা request -> email), ডান দিকে ফর্ম
 export default function AuthLayout({ children }) {
@@ -84,6 +85,7 @@ export default function AuthLayout({ children }) {
                     {children}
                     <DocsFootLink />
                 </div>
+                <Watermark />
             </main>
         </div>
     );
