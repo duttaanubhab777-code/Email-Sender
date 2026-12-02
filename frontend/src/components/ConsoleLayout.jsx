@@ -1,62 +1,42 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { useToast } from "./Toast";
-import { getAdminStats } from "../services/api";
+import { getAdminStats, DOCS_URL } from "../services/api";
+import useInstall from "../hooks/useInstall";
 import Avatar from "./Avatar";
 import Icon from "./Icons";
 import ThemeToggle from "./ThemeToggle";
 import NotificationBell from "./NotificationBell";
-import { NotificationProvider, useNotifications } from "../context/NotificationContext";
+import CommandPalette from "./CommandPalette";
+import MoreSheet from "./MoreSheet";
+import {
+    NotificationProvider,
+    useNotifications
+} from "../context/NotificationContext";
 import { PushPrompt } from "./PushControls";
 import { InstallMenuItem, InstallPrompt, OfflineBar } from "./InstallApp";
-import { Brand } from "./Logo";
-import {
-    DocsIconLink,
-    DocsMenuItem,
-    DocsSideLink
-} from "./DocsLink";
+import { Brand, LogoMark } from "./Logo";
+import { DocsIconLink, DocsMenuItem, DocsSideLink } from "./DocsLink";
 import { RoleBadge } from "./ui/Bits";
+import { NAV, TITLES, isAdminPath, pushRecent } from "../lib/nav";
 
-const MAIN = [
-    { to: "/users/dashboard", label: "Dashboard", icon: "home" },
-    { to: "/apiKeys/all", label: "API keys", icon: "key" },
-    { to: "/mail/send", label: "Send & embed", icon: "send" },
-    { to: "/users/current-user", label: "Account", icon: "user" }
+const isMac =
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
+
+// নিচের ট্যাব বার (মোবাইল): বেশি ব্যবহৃত ৪টা + "More" (বাকি সব ওখানে)
+const TABS = [
+    { to: "/users/dashboard", label: "Home", icon: "home" },
+    { to: "/apiKeys/all", label: "Keys", icon: "key" },
+    { to: "/mail/send", label: "Send", icon: "send" },
+    { to: "/notifications", label: "Alerts", icon: "bell", notif: true }
 ];
-const NOTIF = {
-    to: "/notifications",
-    label: "Notifications",
-    icon: "bell",
-    notif: true
+const tabIndex = p => {
+    const i = TABS.findIndex(t => t.to === p);
+    return i === -1 ? TABS.length : i; // বাকি সব পেজে "More" জ্বলে
 };
-const ADMIN = [
-    { to: "/admin/stats", label: "Overview", icon: "grid" },
-    { to: "/admin/users", label: "Users", icon: "users" },
-    { to: "/admin/directory", label: "Keys & logins", icon: "database" },
-    { to: "/admin/broadcast", label: "Broadcast", icon: "megaphone" },
-    { to: "/admin/create-admin", label: "Create admin", icon: "userPlus" },
-    { to: "/approvals", label: "Approvals", icon: "shieldCheck", badge: true },
-    { to: "/kill-switch", label: "Kill switch", icon: "power", kill: true }
-];
-const TITLES = {
-    "/users/dashboard": "Dashboard",
-    "/users/current-user": "Account",
-    "/notifications": "Notifications",
-    "/apiKeys/all": "API keys",
-    "/mail/send": "Send & embed",
-    "/admin/stats": "Admin overview",
-    "/admin/users": "Users",
-    "/admin/directory": "Keys & logins",
-    "/admin/broadcast": "Broadcast",
-    "/admin/create-admin": "Create admin",
-    "/approvals": "Approvals",
-    "/kill-switch": "Kill switch"
-};
-const isAdminPath = p =>
-    p.startsWith("/admin") ||
-    p.startsWith("/approvals") ||
-    p.startsWith("/kill-switch");
 
 function SideLink({ item, pending, unread }) {
     return (
@@ -74,6 +54,9 @@ function SideLink({ item, pending, unread }) {
             {item.notif && unread > 0 && (
                 <span className="count green">{unread > 99 ? "99+" : unread}</span>
             )}
+            {item.keys && !(item.badge && pending > 0) && !(item.notif && unread > 0) && (
+                <kbd className="side-k">G {item.keys.toUpperCase()}</kbd>
+            )}
         </NavLink>
     );
 }
@@ -90,13 +73,18 @@ export default function ConsoleLayout() {
 function ConsoleShell() {
     const { user, logout } = useAuth();
     const { unread } = useNotifications();
+    const { theme, toggle: toggleTheme } = useTheme();
+    const install = useInstall();
     const toast = useToast();
     const navigate = useNavigate();
     const { pathname } = useLocation();
     const isAdmin = user?.role === "admin";
     const [pending, setPending] = useState(0);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [sheetOpen, setSheetOpen] = useState(false);
+    const [paletteOpen, setPaletteOpen] = useState(false);
     const menuRef = useRef(null);
+    const gTimer = useRef(0);
 
     // Super Admin এর জন্য pending approval সংখ্যা (sidebar এ লাল ব্যাজ)
     useEffect(() => {
@@ -114,7 +102,18 @@ function ConsoleShell() {
         };
     }, [user?.isSuperAdmin, pathname]);
 
-    useEffect(() => setMenuOpen(false), [pathname]);
+    // পেজ বদলালে মেনু/শিট বন্ধ, সাম্প্রতিক তালিকায় যোগ, অ্যাডমিন ট্যাবে সক্রিয়টা মাঝে আনা
+    useEffect(() => {
+        setMenuOpen(false);
+        setSheetOpen(false);
+        pushRecent(pathname);
+        requestAnimationFrame(() =>
+            document
+                .querySelector(".admin-tabs .tab-btn.active")
+                ?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" })
+        );
+    }, [pathname]);
+
     useEffect(() => {
         if (!menuOpen) return;
         const h = e => {
@@ -125,7 +124,48 @@ function ConsoleShell() {
         return () => document.removeEventListener("mousedown", h);
     }, [menuOpen]);
 
-    async function handleLogout() {
+    const openPalette = useCallback(() => {
+        setMenuOpen(false);
+        setSheetOpen(false);
+        setPaletteOpen(true);
+    }, []);
+
+    // কীবোর্ড শর্টকাট: Ctrl/⌘+K বা "/" = সার্চ, "g" তারপর অক্ষর = সোজা পেজে
+    useEffect(() => {
+        const onKey = e => {
+            const t = e.target;
+            const typing =
+                t?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName || "");
+
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                setPaletteOpen(o => !o);
+                return;
+            }
+            if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+            if (e.key === "/") {
+                e.preventDefault();
+                openPalette();
+                return;
+            }
+            const k = e.key.toLowerCase();
+            if (gTimer.current && Date.now() - gTimer.current < 1200) {
+                gTimer.current = 0;
+                const hit = NAV.find(n => n.keys === k && (!n.admin || isAdmin));
+                if (hit) {
+                    e.preventDefault();
+                    navigate(hit.to);
+                }
+                return;
+            }
+            if (k === "g") gTimer.current = Date.now();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [isAdmin, navigate, openPalette]);
+
+    const handleLogout = useCallback(async () => {
         try {
             await logout();
         } catch {
@@ -133,41 +173,82 @@ function ConsoleShell() {
         }
         toast.success("You have successfully logged out.");
         navigate("/users/login", { replace: true });
-    }
+    }, [logout, toast, navigate]);
+
+    const actions = useMemo(
+        () => [
+            {
+                id: "theme",
+                label: theme === "dark" ? "Switch to light mode" : "Switch to dark mode",
+                icon: theme === "dark" ? "sun" : "moon",
+                hint: "Change the look of the app",
+                words: "theme dark light mode appearance night day color",
+                run: toggleTheme
+            },
+            {
+                id: "docs",
+                label: "Open documentation",
+                icon: "fileText",
+                hint: "The full guide, opens in a new tab",
+                words: "docs help guide book readme manual how to",
+                run: () => window.open(DOCS_URL, "_blank", "noopener,noreferrer")
+            },
+            {
+                id: "status",
+                label: "System status",
+                icon: "activity",
+                hint: "Is everything running?",
+                words: "status health uptime online server down",
+                run: () => navigate("/system/status")
+            },
+            ...(install.canInstall && !install.installed
+                ? [
+                      {
+                          id: "install",
+                          label: "Install app",
+                          icon: "download",
+                          hint: "Add Email Sender to your home screen",
+                          words: "install pwa app home screen download",
+                          run: () => install.install()
+                      }
+                  ]
+                : []),
+            {
+                id: "logout",
+                label: "Sign out",
+                icon: "logout",
+                hint: "End this session",
+                words: "logout log out exit leave signout",
+                run: handleLogout
+            }
+        ],
+        [theme, toggleTheme, navigate, install, handleLogout]
+    );
 
     const title = TITLES[pathname] || "Console";
-    const tabs = [
-        ...MAIN.slice(0, 3),
-        isAdmin
-            ? {
-                  to: "/admin/stats",
-                  label: "Admin",
-                  icon: "shield",
-                  match: isAdminPath
-              }
-            : MAIN[3]
-    ];
+    const active = tabIndex(pathname);
+    const workspace = NAV.filter(n => n.group === "Workspace");
+    const adminNav = NAV.filter(n => n.admin);
+    const shortcut = isMac ? "⌘K" : "Ctrl K";
 
     return (
         <div className="shell">
+            <div key={pathname} className="route-bar" aria-hidden="true" />
+
             <aside className="sidebar">
                 <NavLink to="/users/dashboard" className="side-brand">
                     <Brand size={32} />
                 </NavLink>
                 <nav className="side-nav" aria-label="Main">
                     <div className="side-group">Workspace</div>
-                    {[MAIN[0], NOTIF, ...MAIN.slice(1)].map(i => (
-                        <SideLink key={i.to} item={i} unread={unread} />
+                    {workspace.map(i => (
+                        <SideLink key={i.id} item={i} unread={unread} />
                     ))}
                     {isAdmin && (
                         <>
                             <div className="side-group">Administration</div>
-                            {ADMIN.map(i => (
-                                <SideLink
-                                    key={i.to}
-                                    item={i}
-                                    pending={pending}
-                                />
+                            {adminNav.map(i => (
+                                <SideLink key={i.id} item={i} pending={pending} />
                             ))}
                         </>
                     )}
@@ -178,16 +259,10 @@ function ConsoleShell() {
                         <span className="dot" /> System status
                     </NavLink>
                     <NavLink to="/users/current-user" className="side-user">
-                        <Avatar
-                            src={user?.avatar}
-                            name={user?.fullName}
-                            size={34}
-                        />
+                        <Avatar src={user?.avatar} name={user?.fullName} size={34} />
                         <span className="who">
                             <b className="truncate">{user?.fullName}</b>
-                            <small className="truncate">
-                                @{user?.username}
-                            </small>
+                            <small className="truncate">@{user?.username}</small>
                         </span>
                     </NavLink>
                 </div>
@@ -196,16 +271,34 @@ function ConsoleShell() {
             <div className="main">
                 <header className="topbar">
                     <NavLink to="/users/dashboard" className="top-brand">
-                        <Brand size={28} />
+                        <LogoMark size={30} />
                     </NavLink>
                     <div className="crumbs">
                         <span>Email Sender</span>
                         <Icon name="chevronRight" size={14} />
                         <b>{title}</b>
                     </div>
+                    <h1 className="top-title truncate">{title}</h1>
+
+                    <button
+                        type="button"
+                        className="search-pill"
+                        onClick={openPalette}
+                        aria-label="Search pages and actions"
+                        title={`Search (${shortcut})`}
+                    >
+                        <Icon name="search" size={16} />
+                        <span className="sp-text">Search pages and actions…</span>
+                        <kbd>{shortcut}</kbd>
+                    </button>
+
                     <div className="top-actions">
-                        <DocsIconLink />
-                        <NotificationBell />
+                        <span className="hide-m">
+                            <DocsIconLink />
+                        </span>
+                        <span className="hide-m">
+                            <NotificationBell />
+                        </span>
                         <ThemeToggle />
                         <div className="menu-wrap" ref={menuRef}>
                             <button
@@ -215,28 +308,15 @@ function ConsoleShell() {
                                 aria-label="Account menu"
                                 aria-expanded={menuOpen}
                             >
-                                <Avatar
-                                    src={user?.avatar}
-                                    name={user?.fullName}
-                                    size={30}
-                                />
+                                <Avatar src={user?.avatar} name={user?.fullName} size={30} />
                             </button>
                             {menuOpen && (
                                 <div className="menu" role="menu">
                                     <div className="menu-head">
-                                        <Avatar
-                                            src={user?.avatar}
-                                            name={user?.fullName}
-                                            size={38}
-                                        />
+                                        <Avatar src={user?.avatar} name={user?.fullName} size={38} />
                                         <div style={{ minWidth: 0 }}>
-                                            <b className="truncate">
-                                                {user?.fullName}
-                                            </b>
-                                            <small
-                                                className="truncate"
-                                                style={{ display: "block" }}
-                                            >
+                                            <b className="truncate">{user?.fullName}</b>
+                                            <small className="truncate" style={{ display: "block" }}>
                                                 {user?.email}
                                             </small>
                                         </div>
@@ -244,27 +324,16 @@ function ConsoleShell() {
                                     <div style={{ padding: "2px 10px 8px" }}>
                                         <RoleBadge user={user} />
                                     </div>
-                                    <NavLink
-                                        to="/users/current-user"
-                                        className="menu-item"
-                                    >
+                                    <NavLink to="/users/current-user" className="menu-item">
                                         <Icon name="user" size={16} /> Account
                                     </NavLink>
-                                    <NavLink
-                                        to="/system/status"
-                                        className="menu-item"
-                                    >
-                                        <Icon name="activity" size={16} />{" "}
-                                        System status
+                                    <NavLink to="/system/status" className="menu-item">
+                                        <Icon name="activity" size={16} /> System status
                                     </NavLink>
                                     <DocsMenuItem />
                                     <InstallMenuItem onDone={() => setMenuOpen(false)} />
-                                    <button
-                                        className="menu-item danger"
-                                        onClick={handleLogout}
-                                    >
-                                        <Icon name="logout" size={16} /> Sign
-                                        out
+                                    <button className="menu-item danger" onClick={handleLogout}>
+                                        <Icon name="logout" size={16} /> Sign out
                                     </button>
                                 </div>
                             )}
@@ -278,51 +347,88 @@ function ConsoleShell() {
                     <PushPrompt />
                     {isAdmin && isAdminPath(pathname) && (
                         <div className="admin-tabs tabs" role="tablist">
-                            {ADMIN.map(i => (
+                            {adminNav.map(i => (
                                 <NavLink
-                                    key={i.to}
+                                    key={i.id}
                                     to={i.to}
                                     className={({ isActive }) =>
-                                        `tab-btn ${isActive ? "active" : ""}`
+                                        `tab-btn ${i.kill ? "kill" : ""} ${isActive ? "active" : ""}`
                                     }
                                 >
                                     <Icon name={i.icon} size={15} /> {i.label}
                                     {i.badge && pending > 0 && (
-                                        <span className="badge red">
-                                            {pending}
-                                        </span>
+                                        <span className="badge red">{pending}</span>
                                     )}
                                 </NavLink>
                             ))}
                         </div>
                     )}
-                    <Outlet />
+                    <div key={pathname} className="page-anim">
+                        <Outlet />
+                    </div>
                 </main>
             </div>
 
             <nav
                 className="tabbar"
-                style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
+                style={{ "--n": TABS.length + 1, "--i": active }}
                 aria-label="Primary"
             >
-                {tabs.map(t => (
+                <span className="tab-ind" aria-hidden="true" />
+                {TABS.map((t, i) => (
                     <NavLink
                         key={t.to}
                         to={t.to}
-                        className={({ isActive }) =>
-                            (t.match ? t.match(pathname) : isActive)
-                                ? "active"
-                                : ""
-                        }
+                        className={active === i ? "active" : ""}
                     >
-                        <Icon name={t.icon} size={21} />
+                        <span className="tab-ic">
+                            <Icon name={t.icon} size={22} />
+                            {t.notif && unread > 0 && (
+                                <span className="badge-dot">{unread > 99 ? "99+" : unread}</span>
+                            )}
+                        </span>
                         <span>{t.label}</span>
-                        {t.icon === "shield" && pending > 0 && (
-                            <span className="badge-dot">{pending}</span>
-                        )}
                     </NavLink>
                 ))}
+                <button
+                    type="button"
+                    className={active === TABS.length || sheetOpen ? "active" : ""}
+                    onClick={() => setSheetOpen(true)}
+                    aria-haspopup="dialog"
+                    aria-expanded={sheetOpen}
+                >
+                    <span className="tab-ic">
+                        <Icon name="grid" size={22} />
+                        {isAdmin && pending > 0 && <span className="badge-dot">{pending}</span>}
+                    </span>
+                    <span>More</span>
+                </button>
             </nav>
+
+            <MoreSheet
+                open={sheetOpen}
+                onClose={() => setSheetOpen(false)}
+                user={user}
+                isAdmin={isAdmin}
+                pending={pending}
+                unread={unread}
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onSearch={openPalette}
+                onLogout={handleLogout}
+                canInstall={install.canInstall && !install.installed}
+                onInstall={install.install}
+            />
+
+            <CommandPalette
+                open={paletteOpen}
+                onClose={() => setPaletteOpen(false)}
+                isAdmin={isAdmin}
+                pending={pending}
+                unread={unread}
+                pathname={pathname}
+                actions={actions}
+            />
         </div>
     );
 }

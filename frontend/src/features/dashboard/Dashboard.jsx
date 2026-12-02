@@ -7,6 +7,7 @@ import Icon from "../../components/Icons";
 import EmailDetailDrawer from "../../components/ui/EmailDetail";
 import ActivityChart from "../../components/ActivityChart";
 import QuotaRing from "../../components/QuotaRing";
+import SmartActions from "../../components/SmartActions";
 import {
     Badge,
     Empty,
@@ -107,6 +108,26 @@ export default function Dashboard() {
     const safePage = Math.min(page, pages - 1);
     const rows = filtered.slice(safePage * PAGE, safePage * PAGE + PAGE);
 
+    // স্মার্ট কার্ডের জন্য: গত ৭ দিনে ব্যর্থ, এখনো পাঠানো হচ্ছে এমন ইমেইল
+    const weekAgo = Date.now() - 7 * 86400000;
+    const failedWeek = subs.filter(
+        s => s.status === "failed" && new Date(s.createdAt).getTime() >= weekAgo
+    ).length;
+    const deliveringNow = subs.filter(
+        s => s.status === "pending" || s.status === "sending"
+    ).length;
+    function showStatus(next) {
+        setStatus(next);
+        setPage(0);
+        setTimeout(
+            () =>
+                document
+                    .querySelector(".toolbar")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+            60
+        );
+    }
+
     if (loading && !data) return <DashSkeleton />;
     if (error && !data) return <ErrorState message={error} onRetry={reload} />;
 
@@ -133,6 +154,16 @@ export default function Dashboard() {
                     <Icon name="plus" size={16} /> New API key
                 </Link>
             </PageHead>
+
+            <SmartActions
+                keyCount={keys.length}
+                activeKeys={keys.filter(k => k.isActive).length}
+                totalEmails={subs.length}
+                failed={failedWeek}
+                delivering={deliveringNow}
+                pct={pct}
+                onShow={showStatus}
+            />
 
             <section className="stats">
                 <div className="card stat">

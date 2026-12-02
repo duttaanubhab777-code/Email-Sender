@@ -1,4 +1,5 @@
 import "./lib/pwa"; // beforeinstallprompt ইভেন্ট ধরতে সবার আগে
+import { initPerf } from "./lib/perf"; // ডিভাইস ধীর হলে ভারী ইফেক্ট নিজে থেকে বন্ধ
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
@@ -7,7 +8,8 @@ import "./styles/app.css"; // console layout + page styles (shell, auth, dashboa
 import "./styles/extra.css"; // blue + orange polish: animated backdrop, loader, watermark
 import "./styles/code.css"; // VS Code Dark+/Light+ colours for code boxes (must come after extra.css)
 import "./styles/gradient-theme.css"; // blue↔orange gradients, status colours, red notifications + kill switch, graph + quota ring
-import "./styles/polish.css"; // green = right / red = wrong everywhere, code-box expand, docs links (must be last)
+import "./styles/polish.css"; // green = right / red = wrong everywhere, code-box expand, docs links
+import "./styles/console-ux.css"; // navigation, command palette, mobile sheet, smart cards, motion + perf tuning (must be last)
 import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./components/Toast";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -15,6 +17,8 @@ import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "./lib/push";
 import Backdrop from "./components/Backdrop";
 import Watermark from "./components/Watermark";
+
+initPerf();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
     <React.StrictMode>

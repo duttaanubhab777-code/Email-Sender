@@ -1,0 +1,64 @@
+// =====================================================
+// Adaptive performance — ডিভাইস দুর্বল বা ফ্রেম কম হলে ভারী ইফেক্ট নিজে থেকেই বন্ধ করে।
+// <html data-perf="lite"> বসে গেলে CSS (console-ux.css) blur / infinite animation বন্ধ করে দেয়।
+// কোনো লাইব্রেরি লাগে না; ~1 সেকেন্ড rAF মেপে সিদ্ধান্ত নেয়।
+// =====================================================
+
+const KEY = "es-perf";
+const root = document.documentElement;
+
+function apply(mode) {
+    root.setAttribute("data-perf", mode);
+    try {
+        localStorage.setItem(KEY, mode);
+    } catch {
+        /* ইগনোর */
+    }
+}
+
+function weakDevice() {
+    const mem = navigator.deviceMemory; // GB (Chromium)
+    const cores = navigator.hardwareConcurrency;
+    const saveData = navigator.connection?.saveData;
+    return (mem && mem <= 3) || (cores && cores <= 4) || !!saveData;
+}
+
+export function initPerf() {
+    // ইউজার/সিস্টেম "কম মোশন" চাইলে সঙ্গে সঙ্গে lite
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        apply("lite");
+        return;
+    }
+
+    let saved = null;
+    try {
+        saved = localStorage.getItem(KEY);
+    } catch {
+        /* ইগনোর */
+    }
+    // আগের মাপ থাকলে সেটাই ধরে শুরু করি (ফ্লিকার ছাড়া), তারপর আবার মেপে দেখি
+    root.setAttribute(
+        "data-perf",
+        saved || (weakDevice() ? "lite" : "full")
+    );
+
+    // ফ্রেম মাপা: প্রথম লোডের পর ১.২ সেকেন্ড
+    let frames = 0;
+    let start = 0;
+    let slowStreak = 0;
+    function tick(t) {
+        if (!start) start = t;
+        frames++;
+        const dt = t - start;
+        if (dt < 1200) return requestAnimationFrame(tick);
+        const fps = (frames * 1000) / dt;
+        slowStreak = fps < 40 ? slowStreak + 1 : 0;
+        if (slowStreak >= 1) apply("lite");
+        else if (fps > 54 && !weakDevice()) apply("full");
+    }
+    const begin = () => setTimeout(() => requestAnimationFrame(tick), 800);
+    if (document.readyState === "complete") begin();
+    else window.addEventListener("load", begin, { once: true });
+
+    // ট্যাব লুকানো থাকলে মাপ নষ্ট হয়, তাই আবার ফিরলে নতুন করে না মেপে আগেরটাই রাখি
+}

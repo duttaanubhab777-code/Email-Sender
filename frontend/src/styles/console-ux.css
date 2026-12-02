@@ -1,0 +1,1051 @@
+/* =====================================================
+   Console UX — navigation, command palette, mobile sheet,
+   smart cards, motion + performance tuning.
+   (main.jsx এ সবার শেষে import — তাই আগের স্টাইল override করে)
+   Rule: শুধু transform + opacity অ্যানিমেট করি → GPU তে চলে, ল্যাগ হয় না।
+   ===================================================== */
+
+:root {
+    --kill-grad: linear-gradient(135deg, #ff4d4d 0%, #e10613 100%);
+}
+html.es-lock,
+html.es-lock body {
+    overflow: hidden;
+}
+.hide-m {
+    display: contents;
+}
+button,
+a,
+.btn,
+.tab-btn,
+.side-link {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+@keyframes es-fade {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes es-pop-in {
+    from {
+        opacity: 0;
+        transform: translate3d(0, -10px, 0) scale(0.97);
+    }
+}
+@keyframes es-tile {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.94);
+    }
+}
+@keyframes es-tabpop {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    40% {
+        transform: translate3d(0, -5px, 0) scale(1.16);
+    }
+    100% {
+        transform: translate3d(0, -1px, 0) scale(1.04);
+    }
+}
+@keyframes es-route {
+    0% {
+        transform: scaleX(0);
+        opacity: 1;
+    }
+    55% {
+        transform: scaleX(0.75);
+        opacity: 1;
+    }
+    100% {
+        transform: scaleX(1);
+        opacity: 0;
+    }
+}
+@keyframes es-badge {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.14);
+    }
+}
+
+/* ---------- Route progress bar (পেজ বদলালে উপরে গ্রেডিয়েন্ট লাইন) ---------- */
+.route-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 300;
+    background: var(--grad-brand);
+    transform-origin: left center;
+    transform: scaleX(0);
+    opacity: 0;
+    pointer-events: none;
+    animation: es-route 0.7s var(--ease) both;
+}
+
+/* ---------- Page entrance: ধাপে ধাপে উঠে আসা (শুধু transform/opacity) ---------- */
+.content > .page-anim {
+    animation: none;
+}
+.page-anim > * {
+    animation: es-rise 0.5s var(--ease) backwards;
+}
+.page-anim > *:nth-child(2) {
+    animation-delay: 0.05s;
+}
+.page-anim > *:nth-child(3) {
+    animation-delay: 0.1s;
+}
+.page-anim > *:nth-child(4) {
+    animation-delay: 0.15s;
+}
+.page-anim > *:nth-child(n + 5) {
+    animation-delay: 0.2s;
+}
+
+/* ---------- Sidebar: সক্রিয় লাইনে গ্রেডিয়েন্ট দাগ + কীবোর্ড হিন্ট ---------- */
+.side-link {
+    position: relative;
+    border-radius: 10px;
+    transition:
+        background 0.18s,
+        color 0.18s,
+        transform 0.18s var(--ease);
+}
+.side-link:hover {
+    transform: translate3d(2px, 0, 0);
+}
+.side-link:active {
+    transform: scale(0.98);
+}
+.side-link.active,
+:root[data-theme="dark"] .side-link.active {
+    box-shadow: none;
+}
+.side-link.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--brand), var(--orange));
+}
+.side-link.kill.active::before {
+    background: var(--kill-grad);
+}
+.side-link .icon {
+    transition: transform 0.25s var(--ease);
+}
+.side-link:hover .icon,
+.side-link.active .icon {
+    transform: scale(1.12);
+}
+.side-k {
+    margin-left: auto;
+    opacity: 0;
+    transform: translate3d(4px, 0, 0);
+    transition:
+        opacity 0.18s,
+        transform 0.18s var(--ease);
+    font: 600 10.5px var(--mono);
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: var(--faint);
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+}
+.side-link:hover .side-k,
+.side-link:focus-visible .side-k {
+    opacity: 1;
+    transform: none;
+}
+
+/* ---------- Topbar: সার্চ বাটন ---------- */
+.top-title {
+    display: none;
+}
+.search-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    min-width: 280px;
+    margin-left: auto;
+    padding: 0 8px 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+        border-color 0.2s,
+        box-shadow 0.2s,
+        transform 0.2s var(--ease);
+}
+.search-pill:hover {
+    border-color: var(--brand-line);
+    box-shadow: 0 0 0 3px var(--focus);
+    color: var(--ink-2);
+}
+.search-pill:active {
+    transform: scale(0.98);
+}
+.search-pill .sp-text {
+    flex: 1;
+    text-align: left;
+    white-space: nowrap;
+}
+.search-pill kbd,
+.cmdk kbd {
+    font: 600 11px var(--mono);
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: var(--muted);
+    border: 1px solid var(--line-strong);
+    background: var(--panel-2);
+}
+.top-actions {
+    margin-left: 0;
+}
+
+/* ---------- Command palette ---------- */
+.cmdk-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 210;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 11vh 16px 16px;
+    background: rgba(6, 16, 36, 0.5);
+    animation: es-fade 0.16s ease-out;
+}
+.cmdk {
+    width: 100%;
+    max-width: 640px;
+    max-height: min(540px, 78dvh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    animation: es-pop-in 0.24s var(--ease);
+}
+.cmdk-input {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 58px;
+    padding: 0 10px 0 18px;
+    border-bottom: 1px solid var(--line);
+    color: var(--brand);
+}
+.cmdk-input input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: var(--ink);
+    font-size: 16px;
+}
+.cmdk-input input::placeholder {
+    color: var(--faint);
+}
+.cmdk-close {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    color: var(--muted);
+}
+.cmdk-close:hover {
+    background: var(--hover);
+}
+.cmdk-list {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px 8px 10px;
+}
+.cmdk-title {
+    padding: 12px 10px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--faint);
+}
+.cmdk-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+}
+.cmdk-item.on {
+    background: var(--brand-soft);
+}
+.cmdk-item.on::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--brand), var(--orange));
+}
+.cmdk-ic {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--hover);
+    color: var(--brand);
+    transition:
+        background 0.18s,
+        color 0.18s,
+        transform 0.2s var(--ease);
+}
+.cmdk-item.on .cmdk-ic {
+    background: var(--grad-blue);
+    color: #fff;
+    transform: scale(1.06);
+}
+.cmdk-item.kill .cmdk-ic {
+    color: var(--danger);
+}
+.cmdk-item.kill.on .cmdk-ic {
+    background: var(--kill-grad);
+    color: #fff;
+}
+.cmdk-txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.cmdk-txt b {
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cmdk-txt small {
+    font-size: 12.5px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cmdk-count {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--kill-grad);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    animation: es-badge 2.4s ease-in-out infinite;
+}
+.cmdk-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 36px 16px;
+    color: var(--muted);
+    text-align: center;
+}
+.cmdk-empty b {
+    color: var(--ink);
+}
+.cmdk-foot {
+    flex: none;
+    display: flex;
+    gap: 16px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--panel-2);
+    font-size: 12px;
+    color: var(--muted);
+}
+.cmdk-foot kbd {
+    margin-right: 3px;
+}
+
+/* ---------- Smart cards (Dashboard) ---------- */
+.smart {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.smart-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
+    padding: 12px 14px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition:
+        transform 0.22s var(--ease),
+        box-shadow 0.22s,
+        border-color 0.22s;
+}
+.smart-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--grad-blue);
+}
+.smart-card.warn::before {
+    background: var(--grad-orange);
+}
+.smart-card.danger::before {
+    background: var(--kill-grad);
+}
+.smart-card:hover {
+    transform: translate3d(0, -2px, 0);
+    box-shadow: var(--shadow-md);
+    border-color: var(--brand-line);
+}
+.smart-card:active {
+    transform: scale(0.985);
+}
+.smart-ic {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    color: #fff;
+    background: var(--grad-blue);
+}
+.smart-card.warn .smart-ic {
+    background: var(--grad-orange);
+}
+.smart-card.danger .smart-ic {
+    background: var(--kill-grad);
+}
+.smart-txt {
+    flex: 1;
+    min-width: 0;
+}
+.smart-txt b {
+    display: block;
+    font-size: 14px;
+    font-weight: 650;
+}
+.smart-txt small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--muted);
+}
+.smart-go {
+    flex: none;
+    color: var(--faint);
+    transition: transform 0.22s var(--ease);
+}
+.smart-card:hover .smart-go {
+    transform: translate3d(3px, 0, 0);
+}
+
+/* ---------- Modal কে মোবাইলে নিচ থেকে ওঠা শিট বানানো ---------- */
+@keyframes es-sheet-up {
+    from {
+        transform: translate3d(0, 100%, 0);
+    }
+}
+@media (max-width: 600px) {
+    .modal-backdrop {
+        place-items: end center;
+        padding: 0;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+    .modal {
+        max-width: none;
+        max-height: 92dvh;
+        border-radius: 22px 22px 0 0;
+        border-bottom: 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        animation: es-sheet-up 0.32s var(--ease) both;
+    }
+    .modal.wide {
+        max-width: none;
+    }
+}
+
+/* =====================================================
+   DESKTOP (>900px)
+   ===================================================== */
+@media (min-width: 901px) {
+    .sheet-root,
+    .tabbar {
+        display: none !important;
+    }
+}
+
+/* =====================================================
+   MOBILE (≤900px)
+   ===================================================== */
+@media (max-width: 900px) {
+    .hide-m {
+        display: none;
+    }
+    .top-brand {
+        display: flex;
+        flex: none;
+    }
+    .top-title {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+    .top-actions {
+        gap: 4px;
+    }
+    .search-pill {
+        flex: none;
+        min-width: 0;
+        width: 38px;
+        height: 38px;
+        margin-left: 0;
+        padding: 0;
+        justify-content: center;
+        border-radius: 12px;
+        color: var(--brand);
+    }
+    .search-pill .sp-text,
+    .search-pill kbd {
+        display: none;
+    }
+
+    /* বড় ট্যাপ টার্গেট + iOS জুম বন্ধ (১৬px এর কম ফন্টে ফোকাস করলে জুম হয়) */
+    .btn {
+        min-height: 44px;
+    }
+    .btn-sm {
+        min-height: 38px;
+    }
+    input,
+    select,
+    textarea,
+    .input {
+        font-size: 16px;
+    }
+    .page-head {
+        align-items: stretch;
+    }
+    .page-head .actions {
+        width: 100%;
+    }
+    .page-head .actions .btn {
+        flex: 1;
+    }
+    .smart {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    .smart-card {
+        min-height: 60px;
+    }
+
+    /* ---- নিচের ট্যাব বার ---- */
+    .tabbar {
+        isolation: isolate;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        background: color-mix(in srgb, var(--panel) 97%, transparent);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: 0 -8px 24px rgba(10, 40, 100, 0.08);
+        transition: transform 0.28s var(--ease);
+    }
+    .tabbar .tab-ind {
+        position: absolute;
+        z-index: -1;
+        top: 6px;
+        bottom: calc(6px + env(safe-area-inset-bottom));
+        left: 6px;
+        width: calc((100% - 12px) / var(--n));
+        border-radius: 14px;
+        background: var(--brand-soft);
+        transform: translate3d(calc(var(--i) * 100%), 0, 0);
+        transition: transform 0.42s var(--ease);
+        will-change: transform;
+    }
+    .tabbar .tab-ind::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: 3px;
+        width: 18px;
+        height: 3px;
+        margin-left: -9px;
+        border-radius: 3px;
+        background: var(--grad-brand);
+    }
+    .tabbar a,
+    .tabbar button {
+        min-height: 54px;
+        justify-content: center;
+        background: transparent;
+        border: 0;
+        transition:
+            color 0.2s,
+            transform 0.15s var(--ease);
+    }
+    .tabbar a:active,
+    .tabbar button:active {
+        transform: scale(0.92);
+    }
+    .tabbar .active::before,
+    :root[data-theme="dark"] .tabbar .active::before {
+        display: none;
+    }
+    .tabbar .tab-ic {
+        position: relative;
+        display: grid;
+        place-items: center;
+    }
+    .tabbar .active .tab-ic {
+        animation: es-tabpop 0.42s var(--ease) both;
+    }
+    .tabbar .tab-ic .badge-dot {
+        top: -7px;
+        right: -12px;
+        min-width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        font-size: 10.5px;
+        animation: es-badge 2.4s ease-in-out infinite;
+    }
+    /* কীবোর্ড খুললে ট্যাব বার নেমে যায় — ইনপুট ঢাকা পড়ে না */
+    .shell:has(input:focus, textarea:focus, select:focus) .tabbar {
+        transform: translate3d(0, 115%, 0);
+    }
+    .content {
+        padding-bottom: calc(104px + env(safe-area-inset-bottom));
+    }
+
+    /* ---- অ্যাডমিন ট্যাব: পাশে স্ক্রল করা পিল স্ট্রিপ ---- */
+    .admin-tabs {
+        display: flex;
+        gap: 8px;
+        margin: -4px -14px 16px;
+        padding: 4px 14px 8px;
+        border-bottom: 0;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(
+            90deg,
+            transparent 0,
+            #000 14px,
+            #000 calc(100% - 26px),
+            transparent 100%
+        );
+        mask-image: linear-gradient(
+            90deg,
+            transparent 0,
+            #000 14px,
+            #000 calc(100% - 26px),
+            transparent 100%
+        );
+    }
+    .admin-tabs .tab-btn {
+        flex: none;
+        height: 40px;
+        margin: 0;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        color: var(--ink-2);
+        scroll-snap-align: center;
+        transition:
+            background 0.2s,
+            color 0.2s,
+            transform 0.15s var(--ease);
+    }
+    .admin-tabs .tab-btn:active {
+        transform: scale(0.95);
+    }
+    .admin-tabs .tab-btn.kill {
+        color: var(--danger);
+    }
+    .admin-tabs .tab-btn.active {
+        border-color: transparent;
+        background: var(--grad-blue);
+        color: #fff;
+        box-shadow: var(--glow-blue);
+    }
+    .admin-tabs .tab-btn.kill.active {
+        background: var(--kill-grad);
+        color: #fff;
+        box-shadow: 0 8px 22px rgba(225, 6, 19, 0.35);
+    }
+
+    /* ---- More শিট ---- */
+    .sheet-root {
+        position: fixed;
+        inset: 0;
+        z-index: 190;
+        pointer-events: none;
+    }
+    .sheet-root.vis {
+        pointer-events: auto;
+    }
+    .sheet-dim {
+        position: absolute;
+        inset: 0;
+        background: rgba(6, 16, 36, 0.5);
+        opacity: 0;
+        transition: opacity 0.28s ease;
+    }
+    .sheet-root.vis .sheet-dim {
+        opacity: 1;
+    }
+    .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-height: 88dvh;
+        display: flex;
+        flex-direction: column;
+        padding-bottom: env(safe-area-inset-bottom);
+        border: 1px solid var(--line);
+        border-bottom: 0;
+        border-radius: 26px 26px 0 0;
+        background: var(--panel);
+        box-shadow: 0 -14px 44px rgba(8, 30, 80, 0.28);
+        transform: translate3d(0, 100%, 0);
+        transition: transform 0.34s var(--ease);
+        will-change: transform;
+    }
+    .sheet-root.vis .sheet {
+        transform: translate3d(0, 0, 0);
+    }
+    .sheet-grab {
+        flex: none;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        cursor: grab;
+        touch-action: none;
+    }
+    .sheet-grab span {
+        width: 44px;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--line-strong);
+    }
+    .sheet-body {
+        padding: 0 16px 18px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+    .sheet-user {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 2px 2px 14px;
+    }
+    .sheet-who {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .sheet-who b {
+        font-size: 15px;
+    }
+    .sheet-who small {
+        color: var(--muted);
+        font-size: 12.5px;
+    }
+    .sheet-search {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        height: 46px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel-2);
+        color: var(--muted);
+        font-size: 14px;
+        text-align: left;
+    }
+    .sheet-title {
+        padding: 18px 2px 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--faint);
+    }
+    .sheet-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .sheet-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 6px 12px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel-2);
+        color: var(--ink-2);
+        font-size: 12.5px;
+        font-weight: 600;
+        text-align: center;
+        transition: transform 0.15s var(--ease);
+    }
+    .sheet-tile:active {
+        transform: scale(0.94);
+    }
+    .sheet-root.vis .sheet-tile {
+        animation: es-tile 0.42s var(--ease) backwards;
+        animation-delay: calc(var(--i) * 40ms + 110ms);
+    }
+    .sheet-tile-ic {
+        position: relative;
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        border-radius: 15px;
+        background: var(--brand-soft);
+        color: var(--brand);
+    }
+    .sheet-tile.active {
+        border-color: var(--brand-line);
+        color: var(--ink);
+    }
+    .sheet-tile.active .sheet-tile-ic {
+        background: var(--grad-blue);
+        color: #fff;
+        box-shadow: var(--glow-blue);
+    }
+    .sheet-tile.kill .sheet-tile-ic {
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+    .sheet-tile.kill.active .sheet-tile-ic {
+        background: var(--kill-grad);
+        color: #fff;
+    }
+    .sheet-count {
+        position: absolute;
+        top: -6px;
+        right: -8px;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        background: var(--kill-grad);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 800;
+        box-shadow: 0 0 0 2px var(--panel);
+    }
+    .sheet-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .sheet-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 42px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel-2);
+        color: var(--ink-2);
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+    .sheet-chip:active {
+        transform: scale(0.96);
+    }
+    .sheet-out {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        height: 48px;
+        margin-top: 18px;
+        border: 1px solid var(--danger-line);
+        border-radius: 14px;
+        background: var(--danger-soft);
+        color: var(--danger);
+        font-weight: 700;
+    }
+
+    /* ---- সার্চ প্যালেট মোবাইলে: উপরে, কীবোর্ডের নিচে চাপা পড়ে না ---- */
+    .cmdk-overlay {
+        padding: calc(env(safe-area-inset-top) + 8px) 8px 8px;
+    }
+    .cmdk {
+        max-height: 80dvh;
+        border-radius: 18px;
+    }
+    .cmdk-item {
+        padding: 10px;
+    }
+    .cmdk-k,
+    .cmdk-foot {
+        display: none;
+    }
+
+    /* ---- ভারী ইফেক্ট কমানো (ল্যাগ ছাড়া চলার জন্য) ---- */
+    body,
+    :root[data-theme="dark"] body {
+        background-attachment: scroll;
+    }
+    .topbar {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: color-mix(in srgb, var(--bg) 96%, transparent);
+    }
+    .backdrop .scan,
+    .backdrop .b3 {
+        display: none;
+    }
+    .backdrop .blob {
+        opacity: 0.32;
+    }
+    .stat::before,
+    .grad-text,
+    .hero-avatar {
+        animation: none;
+    }
+}
+
+/* =====================================================
+   LITE MODE — perf.js যখন বুঝে ডিভাইস ধীর (data-perf="lite")
+   ===================================================== */
+:root[data-perf="lite"] *,
+:root[data-perf="lite"] *::before,
+:root[data-perf="lite"] *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+:root[data-perf="lite"] .backdrop .blob,
+:root[data-perf="lite"] .backdrop .scan {
+    animation: none !important;
+}
+:root[data-perf="lite"] .backdrop .scan {
+    display: none;
+}
+:root[data-perf="lite"] .grad-text,
+:root[data-perf="lite"] .stat::before,
+:root[data-perf="lite"] .auth-main::before,
+:root[data-perf="lite"] .auth-main::after,
+:root[data-perf="lite"] .auth-card::before,
+:root[data-perf="lite"] .auth-card h1,
+:root[data-perf="lite"] .auth-art .logo-tile,
+:root[data-perf="lite"] .auth-art .art-orbs i,
+:root[data-perf="lite"] .req-card,
+:root[data-perf="lite"] .wm b,
+:root[data-perf="lite"] .wm::after,
+:root[data-perf="lite"] .hero-avatar,
+:root[data-perf="lite"] .hero-logo,
+:root[data-perf="lite"] .orbit,
+:root[data-perf="lite"] .avatar-ring,
+:root[data-perf="lite"] .cmdk-count,
+:root[data-perf="lite"] .tabbar .badge-dot {
+    animation: none !important;
+}
+:root[data-perf="lite"] .page-anim > * {
+    animation-duration: 0.22s;
+    animation-delay: 0s !important;
+}
+:root[data-perf="lite"] .route-bar {
+    display: none;
+}
+:root[data-perf="lite"] .sheet-root.vis .sheet-tile {
+    animation-delay: 0s;
+}
+
+/* =====================================================
+   কম মোশন চাইলে সব অ্যানিমেশন প্রায় বন্ধ
+   ===================================================== */
+@media (prefers-reduced-motion: reduce) {
+    .page-anim > *,
+    .route-bar,
+    .cmdk,
+    .cmdk-overlay,
+    .sheet-tile,
+    .tabbar .active .tab-ic,
+    .cmdk-count {
+        animation: none !important;
+    }
+    .sheet,
+    .sheet-dim,
+    .tab-ind,
+    .side-link,
+    .smart-card {
+        transition: none !important;
+    }
+}
