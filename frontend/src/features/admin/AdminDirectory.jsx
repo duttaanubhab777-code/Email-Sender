@@ -15,7 +15,6 @@ import {
     CopyButton,
     Empty,
     ErrorState,
-    PageHead,
     RoleBadge,
     Skeleton
 } from "../../components/ui/Bits";
@@ -91,19 +90,25 @@ export default function AdminDirectory() {
     const totalPages = data?.totalPages ?? 1;
 
     return (
-        <>
-            <PageHead
-                title="Keys & logins"
-                sub="Every user's email, API keys and sign-in history."
-            >
-                <button
-                    className="btn btn-secondary"
-                    onClick={reload}
-                    disabled={loading}
-                >
-                    <Icon name="refresh" size={15} /> Refresh
-                </button>
-            </PageHead>
+        <div className="adm-page">
+            <header className="adm-subhead">
+                <div>
+                    <span className="adm-eyebrow">
+                        <Icon name="database" size={13} /> Audit & Telemetry
+                    </span>
+                    <h1>Keys & logins</h1>
+                    <p>Inspect every user's email, API keys, dispatched messages, and sign-in IPs.</p>
+                </div>
+                <div className="adm-subhead-actions">
+                    <button
+                        className="btn btn-secondary"
+                        onClick={reload}
+                        disabled={loading}
+                    >
+                        <Icon name="refresh" size={15} className={loading ? "adm-spin-ic" : ""} /> Refresh
+                    </button>
+                </div>
+            </header>
 
             <div className="stack">
                 <Callout icon="shield">
@@ -277,7 +282,7 @@ export default function AdminDirectory() {
                     </p>
                 )}
             </div>
-        </>
+        </div>
     );
 }
 

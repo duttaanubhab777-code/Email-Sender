@@ -4,6 +4,7 @@ import { rateLimit } from "../middlewares/rateLimit.middleware.js";
 import { sendBroadcast, listBroadcasts } from "../controllers/broadcast.controller.js";
 import {
     getAdminStats,
+    getAdminAnalytics,
     getAdminUsers,
     toggleBlockUser,
     deleteUser,
@@ -21,6 +22,7 @@ router.use(verifyJWT, verifyAdmin);
 
 // ---- বেসিক কন্ট্রোল: Admin + Super Admin দুজনেই সরাসরি ----
 router.route("/stats").get(getAdminStats);
+router.route("/analytics").get(getAdminAnalytics);
 router.route("/users").get(getAdminUsers);
 router.route("/directory").get(getUserDirectory); // সব ইউজারের email + API key
 router.route("/login-history").get(getLoginHistory); // সব ইউজারের login (IP + সময়)

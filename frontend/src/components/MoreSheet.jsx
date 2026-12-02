@@ -156,15 +156,22 @@ export default function MoreSheet({
                         <span>Search pages and actions…</span>
                     </button>
 
+                    {isAdmin && (
+                        <div className="adm-sheet-section">
+                            <div className="sheet-title adm-sheet-head">
+                                <span className="adm-sheet-badge">
+                                    <Icon name="shieldCheck" size={14} /> Admin Command Center
+                                </span>
+                                {pending > 0 && (
+                                    <span className="adm-sheet-pill">{pending} pending</span>
+                                )}
+                            </div>
+                            <div className="sheet-grid adm-sheet-grid">{tiles("Administration")}</div>
+                        </div>
+                    )}
+
                     <div className="sheet-title">Workspace</div>
                     <div className="sheet-grid">{tiles("Workspace")}</div>
-
-                    {isAdmin && (
-                        <>
-                            <div className="sheet-title">Administration</div>
-                            <div className="sheet-grid">{tiles("Administration")}</div>
-                        </>
-                    )}
 
                     <div className="sheet-title">Quick settings</div>
                     <div className="sheet-chips">

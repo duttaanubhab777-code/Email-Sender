@@ -17,7 +17,6 @@ import {
     Callout,
     Empty,
     ErrorState,
-    PageHead,
     Skeleton
 } from "../../components/ui/Bits";
 import { ACTION_LABEL } from "../../lib/approvals";
@@ -81,15 +80,20 @@ export default function Approvals() {
     };
 
     return (
-        <>
-            <PageHead
-                title="Approvals"
-                sub={
-                    isSuper
-                        ? "Admins ask you before doing extra actions. Approve with your password."
-                        : "Extra actions need the Super Admin's permission. Your requests show here."
-                }
-            >
+        <div className="adm-page">
+            <header className="adm-subhead">
+                <div>
+                    <span className="adm-eyebrow">
+                        <Icon name="shieldCheck" size={13} /> Governance
+                    </span>
+                    <h1>Approvals</h1>
+                    <p>
+                        {isSuper
+                            ? "Admins ask you before doing extra actions. Approve with your password."
+                            : "Extra actions need the Super Admin's permission. Your requests show here."}
+                    </p>
+                </div>
+                <div className="adm-subhead-actions">
                 <select
                     className="select sm"
                     value={status}
@@ -110,7 +114,8 @@ export default function Approvals() {
                 >
                     <Icon name="refresh" size={15} /> Refresh
                 </button>
-            </PageHead>
+                </div>
+            </header>
 
             {!isSuper && (
                 <div style={{ marginBottom: 16 }}>
@@ -321,7 +326,7 @@ export default function Approvals() {
                 }}
                 toast={toast}
             />
-        </>
+        </div>
     );
 }
 

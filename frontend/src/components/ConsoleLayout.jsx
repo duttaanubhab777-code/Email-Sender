@@ -346,16 +346,19 @@ function ConsoleShell() {
                     <InstallPrompt />
                     <PushPrompt />
                     {isAdmin && isAdminPath(pathname) && (
-                        <div className="admin-tabs tabs" role="tablist">
+                        <div className="admin-tabs adm-subnav tabs" role="tablist" aria-label="Admin sections">
                             {adminNav.map(i => (
                                 <NavLink
                                     key={i.id}
                                     to={i.to}
                                     className={({ isActive }) =>
-                                        `tab-btn ${i.kill ? "kill" : ""} ${isActive ? "active" : ""}`
+                                        `tab-btn adm-subtab ${i.kill ? "kill" : ""} ${isActive ? "active" : ""}`
                                     }
                                 >
-                                    <Icon name={i.icon} size={15} /> {i.label}
+                                    <span className="adm-subtab-ic">
+                                        <Icon name={i.icon} size={15} />
+                                    </span>
+                                    <span>{i.label}</span>
                                     {i.badge && pending > 0 && (
                                         <span className="badge red">{pending}</span>
                                     )}
@@ -392,16 +395,17 @@ function ConsoleShell() {
                 ))}
                 <button
                     type="button"
-                    className={active === TABS.length || sheetOpen ? "active" : ""}
+                    className={`${isAdmin ? "tab-admin-btn" : ""} ${active === TABS.length || sheetOpen ? "active" : ""}`.trim()}
                     onClick={() => setSheetOpen(true)}
                     aria-haspopup="dialog"
                     aria-expanded={sheetOpen}
+                    aria-label={isAdmin ? "Admin menu" : "More pages"}
                 >
                     <span className="tab-ic">
-                        <Icon name="grid" size={22} />
+                        <Icon name={isAdmin ? "shieldCheck" : "grid"} size={22} />
                         {isAdmin && pending > 0 && <span className="badge-dot">{pending}</span>}
                     </span>
-                    <span>More</span>
+                    <span>{isAdmin ? "Admin" : "More"}</span>
                 </button>
             </nav>
 

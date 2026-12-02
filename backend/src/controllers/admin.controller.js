@@ -443,9 +443,340 @@ const getAllEmails = asyncHandler(async (req, res) => {
     );
 });
 
+
+// ১১. অ্যাডভান্সড অ্যানালিটিক্স — গ্রাফ, ট্রেন্ড, টপ ইউজার/কি ও স্মার্ট ইনসাইটস (Admin + Super Admin)
+const getAdminAnalytics = asyncHandler(async (req, res) => {
+    const rawDays = parseInt(req.query.days, 10);
+    const days = [7, 14, 30, 90].includes(rawDays) ? rawDays : 30;
+
+    const now = new Date();
+    const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const startDate = new Date(todayUtc);
+    startDate.setUTCDate(startDate.getUTCDate() - (days - 1));
+
+    const prevStartDate = new Date(startDate);
+    prevStartDate.setUTCDate(prevStartDate.getUTCDate() - days);
+
+    const [
+        totalUsers,
+        totalAdmins,
+        blockedUsers,
+        totalApiKeys,
+        activeApiKeys,
+        totalEmails,
+        pendingApprovals,
+        statusAgg,
+        dailyEmailAgg,
+        dailyUserAgg,
+        prevEmailsCount,
+        prevUsersCount,
+        usersBeforeStart,
+        hourlyAgg,
+        topSendersAgg,
+        topKeysDocs,
+        recentEmailsDocs,
+        recentLoginsAgg
+    ] = await Promise.all([
+        User.countDocuments(),
+        User.countDocuments({ role: "admin" }),
+        User.countDocuments({ isBlocked: true }),
+        ApiKey.countDocuments(),
+        ApiKey.countDocuments({ isActive: true }),
+        Submission.countDocuments(),
+        req.user.isSuperAdmin
+            ? Approval.countDocuments({ status: "pending", expiresAt: { $gt: now } })
+            : Promise.resolve(0),
+        Submission.aggregate([
+            { $group: { _id: "$status", count: { $sum: 1 } } }
+        ]),
+        Submission.aggregate([
+            { $match: { createdAt: { $gte: startDate } } },
+            {
+                $group: {
+                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } },
+                    total: { $sum: 1 },
+                    sent: { $sum: { $cond: [{ $eq: ["$status", "sent"] }, 1, 0] } },
+                    failed: { $sum: { $cond: [{ $eq: ["$status", "failed"] }, 1, 0] } },
+                    pending: {
+                        $sum: {
+                            $cond: [{ $in: ["$status", ["pending", "sending"]] }, 1, 0]
+                        }
+                    }
+                }
+            },
+            { $sort: { _id: 1 } }
+        ]),
+        User.aggregate([
+            { $match: { createdAt: { $gte: startDate } } },
+            {
+                $group: {
+                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } },
+                    count: { $sum: 1 }
+                }
+            },
+            { $sort: { _id: 1 } }
+        ]),
+        Submission.countDocuments({ createdAt: { $gte: prevStartDate, $lt: startDate } }),
+        User.countDocuments({ createdAt: { $gte: prevStartDate, $lt: startDate } }),
+        User.countDocuments({ createdAt: { $lt: startDate } }),
+        Submission.aggregate([
+            { $match: { createdAt: { $gte: startDate } } },
+            { $group: { _id: { $hour: { date: "$createdAt", timezone: "UTC" } }, count: { $sum: 1 } } }
+        ]),
+        Submission.aggregate([
+            { $match: { createdAt: { $gte: startDate } } },
+            {
+                $group: {
+                    _id: "$user",
+                    total: { $sum: 1 },
+                    sent: { $sum: { $cond: [{ $eq: ["$status", "sent"] }, 1, 0] } },
+                    failed: { $sum: { $cond: [{ $eq: ["$status", "failed"] }, 1, 0] } }
+                }
+            },
+            { $sort: { total: -1 } },
+            { $limit: 6 },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "_id",
+                    foreignField: "_id",
+                    as: "u"
+                }
+            },
+            { $unwind: { path: "$u", preserveNullAndEmptyArrays: true } },
+            {
+                $project: {
+                    _id: 1,
+                    total: 1,
+                    sent: 1,
+                    failed: 1,
+                    fullName: { $ifNull: ["$u.fullName", "Deleted user"] },
+                    username: { $ifNull: ["$u.username", "deleted"] },
+                    email: { $ifNull: ["$u.email", ""] },
+                    avatar: "$u.avatar"
+                }
+            }
+        ]),
+        ApiKey.find()
+            .sort({ usageCount: -1 })
+            .limit(6)
+            .populate("user", "fullName username email")
+            .select("name usageCount isActive createdAt user")
+            .lean(),
+        Submission.find()
+            .sort({ createdAt: -1 })
+            .limit(6)
+            .populate("user", "fullName username email avatar")
+            .select("senderName senderEmail subject status createdAt user")
+            .lean(),
+        User.aggregate([
+            { $match: { "loginHistory.0": { $exists: true } } },
+            { $unwind: "$loginHistory" },
+            { $sort: { "loginHistory.loginTime": -1 } },
+            { $limit: 6 },
+            {
+                $project: {
+                    _id: 0,
+                    userId: "$_id",
+                    fullName: 1,
+                    username: 1,
+                    email: 1,
+                    avatar: 1,
+                    ipAddress: "$loginHistory.ipAddress",
+                    loginTime: "$loginHistory.loginTime"
+                }
+            }
+        ])
+    ]);
+
+    const statusMap = { sent: 0, failed: 0, pending: 0, sending: 0 };
+    for (const s of statusAgg) {
+        if (s._id in statusMap) statusMap[s._id] = s.count;
+    }
+    const statusBreakdown = {
+        sent: statusMap.sent,
+        failed: statusMap.failed,
+        pending: statusMap.pending + statusMap.sending
+    };
+
+    const emailByDate = new Map(dailyEmailAgg.map(d => [d._id, d]));
+    const userByDate = new Map(dailyUserAgg.map(d => [d._id, d.count]));
+
+    const emailSeries = [];
+    const userSeries = [];
+    let runningUsers = usersBeforeStart;
+    let emailsInRange = 0;
+    let newUsersInRange = 0;
+    let peakDay = { date: null, count: 0 };
+
+    for (let i = 0; i < days; i++) {
+        const dt = new Date(startDate);
+        dt.setUTCDate(startDate.getUTCDate() + i);
+        const key = dt.toISOString().slice(0, 10);
+        const e = emailByDate.get(key) || { total: 0, sent: 0, failed: 0, pending: 0 };
+        const u = userByDate.get(key) || 0;
+
+        runningUsers += u;
+        emailsInRange += e.total;
+        newUsersInRange += u;
+        if (e.total >= peakDay.count) peakDay = { date: key, count: e.total };
+
+        emailSeries.push({
+            date: key,
+            total: e.total,
+            sent: e.sent,
+            failed: e.failed,
+            pending: e.pending
+        });
+        userSeries.push({
+            date: key,
+            newUsers: u,
+            cumulativeUsers: runningUsers
+        });
+    }
+
+    const hourMap = new Map(hourlyAgg.map(h => [h._id, h.count]));
+    const hourlyActivity = [];
+    let peakHour = { hour: 0, count: 0 };
+    for (let h = 0; h < 24; h++) {
+        const count = hourMap.get(h) || 0;
+        if (count > peakHour.count) peakHour = { hour: h, count };
+        hourlyActivity.push({ hour: h, label: `${String(h).padStart(2, "0")}:00`, count });
+    }
+
+    const deliveryRate =
+        totalEmails > 0 ? Math.round((statusBreakdown.sent / totalEmails) * 1000) / 10 : 100;
+    const failureRate =
+        totalEmails > 0 ? Math.round((statusBreakdown.failed / totalEmails) * 1000) / 10 : 0;
+
+    const pctDelta = (curr, prev) => {
+        if (prev === 0) return curr > 0 ? 100 : 0;
+        return Math.round(((curr - prev) / prev) * 100);
+    };
+    const emailGrowthPct = pctDelta(emailsInRange, prevEmailsCount);
+    const userGrowthPct = pctDelta(newUsersInRange, prevUsersCount);
+
+    // Smart platform insights
+    const insights = [];
+    if (totalEmails > 0 && deliveryRate >= 95) {
+        insights.push({
+            tone: "green",
+            icon: "checkCircle",
+            title: "Excellent delivery health",
+            text: `${deliveryRate}% of all emails delivered cleanly across the platform.`
+        });
+    } else if (totalEmails > 0 && failureRate >= 10) {
+        insights.push({
+            tone: "red",
+            icon: "alert",
+            title: "Elevated failure rate detected",
+            text: `${failureRate}% of emails failed (${statusBreakdown.failed} total). Check SMTP relay or key activity.`
+        });
+    }
+    if (emailGrowthPct > 15 && emailsInRange > 0) {
+        insights.push({
+            tone: "blue",
+            icon: "trendingUp",
+            title: "Traffic momentum up",
+            text: `Email volume grew +${emailGrowthPct}% in the last ${days} days compared to the prior period.`
+        });
+    } else if (emailGrowthPct < -15 && prevEmailsCount > 0) {
+        insights.push({
+            tone: "amber",
+            icon: "trendingDown",
+            title: "Traffic slowdown",
+            text: `Email volume is down ${Math.abs(emailGrowthPct)}% over the last ${days} days.`
+        });
+    }
+    if (req.user.isSuperAdmin && pendingApprovals > 0) {
+        insights.push({
+            tone: "amber",
+            icon: "shieldCheck",
+            title: `${pendingApprovals} pending approval${pendingApprovals === 1 ? "" : "s"}`,
+            text: "Admin permission requests are waiting for your review."
+        });
+    }
+    if (peakHour.count > 0) {
+        insights.push({
+            tone: "blue",
+            icon: "clock",
+            title: `Peak traffic around ${String(peakHour.hour).padStart(2, "0")}:00 UTC`,
+            text: `${peakHour.count} emails processed in the busiest hour over the last ${days} days.`
+        });
+    }
+    if (blockedUsers > 0) {
+        insights.push({
+            tone: "red",
+            icon: "ban",
+            title: `${blockedUsers} blocked account${blockedUsers === 1 ? "" : "s"}`,
+            text: `${Math.round((blockedUsers / Math.max(1, totalUsers)) * 100)}% of registered users are currently restricted.`
+        });
+    }
+
+    const topApiKeys = topKeysDocs.map(k => ({
+        _id: k._id,
+        name: k.name,
+        usageCount: k.usageCount || 0,
+        isActive: !!k.isActive,
+        ownerName: k.user?.fullName || "Deleted user",
+        ownerEmail: k.user?.email || ""
+    }));
+
+    const recentEmails = recentEmailsDocs.map(m => ({
+        _id: m._id,
+        senderName: m.senderName,
+        senderEmail: m.senderEmail,
+        subject: m.subject || "(No subject)",
+        status: m.status,
+        createdAt: m.createdAt,
+        ownerName: m.user?.fullName || "Deleted user"
+    }));
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                rangeDays: days,
+                summary: {
+                    totalUsers,
+                    totalAdmins,
+                    blockedUsers,
+                    activeUsers: Math.max(0, totalUsers - blockedUsers),
+                    totalApiKeys,
+                    activeApiKeys,
+                    totalEmails,
+                    pendingApprovals,
+                    emailsInRange,
+                    prevEmailsCount,
+                    emailGrowthPct,
+                    newUsersInRange,
+                    prevUsersCount,
+                    userGrowthPct,
+                    deliveryRate,
+                    failureRate,
+                    avgEmailsPerUser: totalUsers > 0 ? Math.round((totalEmails / totalUsers) * 10) / 10 : 0,
+                    peakDay,
+                    peakHour
+                },
+                statusBreakdown,
+                emailSeries,
+                userSeries,
+                hourlyActivity,
+                topSenders: topSendersAgg,
+                topApiKeys,
+                recentEmails,
+                recentLogins: recentLoginsAgg,
+                insights
+            },
+            "Admin analytics fetched successfully"
+        )
+    );
+});
+
 export {
     getAllEmails,
     getAdminStats,
+    getAdminAnalytics,
     getAdminUsers,
     toggleBlockUser,
     deleteUser,

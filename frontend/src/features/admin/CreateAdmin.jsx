@@ -6,7 +6,7 @@ import useExtra from "../../hooks/useExtra";
 import { useToast } from "../../components/Toast";
 import Icon from "../../components/Icons";
 import PasswordField from "../../components/ui/PasswordField";
-import { Callout, PageHead } from "../../components/ui/Bits";
+import { Callout } from "../../components/ui/Bits";
 import {
     EMAIL_RE,
     USERNAME_RE,
@@ -24,45 +24,67 @@ export default function CreateAdmin() {
     const [mode, setMode] = useState("create"); // create | promote
 
     return (
-        <>
-            <PageHead
-                title="Create admin"
-                sub="Add a brand-new admin account or promote someone who already has one."
-            />
+        <div className="adm-page">
+            <header className="adm-subhead">
+                <div>
+                    <span className="adm-eyebrow">
+                        <Icon name="userPlus" size={13} /> Role Management
+                    </span>
+                    <h1>Create admin</h1>
+                    <p>Add a brand-new administrator account or elevate an existing user.</p>
+                </div>
+            </header>
 
             {!user?.isSuperAdmin && (
-                <div style={{ marginBottom: 16 }}>
-                    <Callout tone="warn" icon="shieldCheck">
-                        <p>
-                            This needs the <b>Super Admin's approval</b>. When
-                            you submit, a request is sent. Once it's approved,
-                            come back and submit again. The approval works once,
-                            for 30 minutes.{" "}
-                            <Link to="/approvals" className="link">
-                                See my requests
-                            </Link>
-                        </p>
-                    </Callout>
-                </div>
+                <Callout tone="warn" icon="shieldCheck">
+                    <p>
+                        This needs the <b>Super Admin's approval</b>. When you submit, a request is
+                        sent. Once it's approved, come back and submit again. The approval works
+                        once, for 30 minutes.{" "}
+                        <Link to="/approvals" className="link">
+                            See my requests
+                        </Link>
+                    </p>
+                </Callout>
             )}
 
-            <div
-                className="seg"
-                role="group"
-                aria-label="Mode"
-                style={{ marginBottom: 16 }}
-            >
+            <div className="adm-choice-grid two" role="radiogroup" aria-label="Admin creation mode">
                 <button
-                    className={mode === "create" ? "active" : ""}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === "create"}
+                    className={`adm-choice-card ${mode === "create" ? "active" : ""}`}
                     onClick={() => setMode("create")}
                 >
-                    New account
+                    <span className="adm-kpi-ic tone-blue">
+                        <Icon name="userPlus" size={18} />
+                    </span>
+                    <div className="adm-choice-txt">
+                        <b>New admin account</b>
+                        <small>Create credentials directly without OTP verification</small>
+                    </div>
+                    <span className="adm-choice-check">
+                        {mode === "create" && <Icon name="check" size={13} strokeWidth={3} />}
+                    </span>
                 </button>
+
                 <button
-                    className={mode === "promote" ? "active" : ""}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === "promote"}
+                    className={`adm-choice-card ${mode === "promote" ? "active" : ""}`}
                     onClick={() => setMode("promote")}
                 >
-                    Promote existing user
+                    <span className="adm-kpi-ic tone-violet">
+                        <Icon name="crown" size={18} />
+                    </span>
+                    <div className="adm-choice-txt">
+                        <b>Promote existing user</b>
+                        <small>Grant admin permissions to an existing member by email</small>
+                    </div>
+                    <span className="adm-choice-check">
+                        {mode === "promote" && <Icon name="check" size={13} strokeWidth={3} />}
+                    </span>
                 </button>
             </div>
 
@@ -72,7 +94,7 @@ export default function CreateAdmin() {
                 <PromoteForm extra={extra} toast={toast} />
             )}
             {extra.modal}
-        </>
+        </div>
     );
 }
 
@@ -111,7 +133,7 @@ function NewAdminForm({ extra, toast }) {
                 targetLabel: clean,
                 call: id => createAdmin(body, id)
             });
-            if (!res) return; // approval এর ফর্ম খুলেছে
+            if (!res) return;
             setCreated(res);
             setFullName("");
             setEmail("");
@@ -127,17 +149,20 @@ function NewAdminForm({ extra, toast }) {
     }
 
     return (
-        <section className="card">
-            <div className="card-head">
-                <div>
-                    <h2>New admin account</h2>
-                    <p>
-                        No email code is needed. The account is ready to sign
-                        in.
-                    </p>
+        <section className="adm-panel">
+            <header className="adm-panel-head">
+                <div className="adm-panel-title">
+                    <span className="adm-panel-ic blue">
+                        <Icon name="userPlus" size={16} />
+                    </span>
+                    <div>
+                        <h2>Account details</h2>
+                        <p>No email code is needed. The account is ready to sign in immediately.</p>
+                    </div>
                 </div>
-            </div>
-            <form className="card-body form" onSubmit={submit}>
+            </header>
+
+            <form className="form" onSubmit={submit}>
                 {error && (
                     <Callout tone="danger" icon="alert">
                         {error}
@@ -146,8 +171,8 @@ function NewAdminForm({ extra, toast }) {
                 {created && (
                     <Callout tone="ok" icon="checkCircle">
                         <p>
-                            <b>{created.fullName}</b> (@{created.username}) is
-                            now an admin. Share the password with them securely.{" "}
+                            <b>{created.fullName}</b> (@{created.username}) is now an admin. Share
+                            the password with them securely.{" "}
                             <Link to="/admin/users" className="link">
                                 View users
                             </Link>
@@ -165,6 +190,7 @@ function NewAdminForm({ extra, toast }) {
                             value={fullName}
                             onChange={e => setFullName(e.target.value)}
                             autoComplete="off"
+                            placeholder="Jane Doe"
                             required
                         />
                     </div>
@@ -179,6 +205,7 @@ function NewAdminForm({ extra, toast }) {
                             value={email}
                             onChange={e => setEmail(e.target.value)}
                             autoComplete="off"
+                            placeholder="admin@example.com"
                             required
                         />
                     </div>
@@ -193,9 +220,7 @@ function NewAdminForm({ extra, toast }) {
                         value={edited ? username : effectiveUsername}
                         onChange={e => {
                             setEdited(true);
-                            setUsername(
-                                e.target.value.toLowerCase().replace(/\s/g, "")
-                            );
+                            setUsername(e.target.value.toLowerCase().replace(/\s/g, ""));
                         }}
                         autoComplete="off"
                         autoCapitalize="none"
@@ -204,13 +229,12 @@ function NewAdminForm({ extra, toast }) {
                     />
                     {usernameBad ? (
                         <span className="help err">
-                            3–20 characters: lowercase letters, numbers, dot,
-                            underscore or dash
+                            3–20 characters: lowercase letters, numbers, dot, underscore or dash
                         </span>
                     ) : (
                         <span className="help">
-                            Defaults to the part of the email before @. If it's
-                            taken, the server picks a free one.
+                            Defaults to the part of the email before @. If it's taken, the server
+                            picks a free one.
                         </span>
                     )}
                 </div>
@@ -225,10 +249,7 @@ function NewAdminForm({ extra, toast }) {
                     />
                     {password && (
                         <>
-                            <div
-                                className={`strength s${score}`}
-                                aria-hidden="true"
-                            >
+                            <div className={`strength s${score}`} aria-hidden="true">
                                 <i />
                                 <i />
                                 <i />
@@ -241,10 +262,7 @@ function NewAdminForm({ extra, toast }) {
                     )}
                 </div>
                 <div className="row" style={{ justifyContent: "flex-end" }}>
-                    <button
-                        className="btn btn-primary"
-                        disabled={busy || !ready}
-                    >
+                    <button className="btn btn-primary" disabled={busy || !ready}>
                         {busy ? (
                             <span className="spin" />
                         ) : (
@@ -291,16 +309,20 @@ function PromoteForm({ extra, toast }) {
     }
 
     return (
-        <section className="card">
-            <div className="card-head">
-                <div>
-                    <h2>Promote an existing user</h2>
-                    <p>
-                        Enter the email of someone who already has an account.
-                    </p>
+        <section className="adm-panel">
+            <header className="adm-panel-head">
+                <div className="adm-panel-title">
+                    <span className="adm-panel-ic violet">
+                        <Icon name="crown" size={16} />
+                    </span>
+                    <div>
+                        <h2>Promote an existing user</h2>
+                        <p>Enter the email of someone who already has an account.</p>
+                    </div>
                 </div>
-            </div>
-            <form className="card-body form" onSubmit={submit}>
+            </header>
+
+            <form className="form" onSubmit={submit}>
                 {error && (
                     <Callout tone="danger" icon="alert">
                         {error}
@@ -309,8 +331,7 @@ function PromoteForm({ extra, toast }) {
                 {done && (
                     <Callout tone="ok" icon="checkCircle">
                         <p>
-                            <b>{done.fullName}</b> (@{done.username}) is now an
-                            admin.
+                            <b>{done.fullName}</b> (@{done.username}) is now an admin.
                         </p>
                     </Callout>
                 )}

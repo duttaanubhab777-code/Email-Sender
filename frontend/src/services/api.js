@@ -269,6 +269,8 @@ export async function sendMailRaw(apiKey, payload) {
 
 // ---------- Admin ----------
 export const getAdminStats = signal => request("/admin/stats", { signal });
+export const getAdminAnalytics = (days = 30, signal) =>
+    request(`/admin/analytics?days=${days}`, { signal });
 export const getAdminUsers = signal => request("/admin/users", { signal });
 // সব ইউজারের email + API key (Admin + Super Admin)
 export const getAdminDirectory = (params, signal) =>

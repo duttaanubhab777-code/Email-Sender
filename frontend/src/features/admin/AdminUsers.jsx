@@ -12,6 +12,7 @@ import useAsync from "../../hooks/useAsync";
 import useExtra from "../../hooks/useExtra";
 import { useToast } from "../../components/Toast";
 import Avatar from "../../components/Avatar";
+import CountUp from "../../components/CountUp";
 import Icon from "../../components/Icons";
 import Modal from "../../components/ui/Modal";
 import ConfirmModal from "../../components/ui/ConfirmModal";
@@ -20,17 +21,16 @@ import {
     Callout,
     Empty,
     ErrorState,
-    PageHead,
     RoleBadge,
     Skeleton
 } from "../../components/ui/Bits";
 import { fmtDate, fmtDateTime } from "../../lib/format";
 
 const FILTERS = [
-    { id: "all", label: "All" },
-    { id: "admin", label: "Admins" },
-    { id: "user", label: "Users" },
-    { id: "blocked", label: "Blocked" }
+    { id: "all", label: "All", icon: "users" },
+    { id: "admin", label: "Admins", icon: "shield" },
+    { id: "user", label: "Users", icon: "user" },
+    { id: "blocked", label: "Blocked", icon: "ban" }
 ];
 
 // GET /admin/users · PATCH /admin/users/:id/block · DELETE /admin/users/:id
@@ -45,7 +45,7 @@ export default function AdminUsers() {
     );
     const [q, setQ] = useState("");
     const [filter, setFilter] = useState("all");
-    const [sel, setSel] = useState(null); // Manage modal এর user
+    const [sel, setSel] = useState(null);
     const [toDelete, setToDelete] = useState(null);
     const [busyId, setBusyId] = useState(null);
 
@@ -59,6 +59,7 @@ export default function AdminUsers() {
             all: users.length,
             admin: users.filter(u => u.role === "admin").length,
             user: users.filter(u => u.role !== "admin").length,
+            active: users.filter(u => !u.isBlocked).length,
             blocked: users.filter(u => u.isBlocked).length
         }),
         [users]
@@ -83,7 +84,6 @@ export default function AdminUsers() {
             list.map(x => (x._id === fresh._id ? { ...x, ...fresh } : x))
         );
 
-    // Admin কে Admin এর উপর কাজ করতে হলে Super Admin এর approval লাগে (useExtra সামলায়)
     async function toggleBlock(u) {
         setSel(null);
         setBusyId(u._id);
@@ -98,7 +98,7 @@ export default function AdminUsers() {
                           call: id => setUserBlocked(u._id, wanted, id)
                       })
                     : await setUserBlocked(u._id, wanted);
-            if (!res) return; // approval এর ফর্ম খুলেছে
+            if (!res) return;
             replaceUser({ _id: u._id, isBlocked: res.isBlocked });
             toast.success(
                 res.isBlocked
@@ -178,56 +178,101 @@ export default function AdminUsers() {
 
     const protectedUser = u => u._id === me?._id || u.isSuperAdmin;
 
+    const miniStats = [
+        { id: "all", label: "Total accounts", val: counts.all, icon: "users", tone: "blue" },
+        { id: "active", label: "Active", val: counts.active, icon: "checkCircle", tone: "green" },
+        { id: "admin", label: "Admins", val: counts.admin, icon: "shield", tone: "violet" },
+        { id: "blocked", label: "Blocked", val: counts.blocked, icon: "ban", tone: "red" }
+    ];
+
     return (
-        <>
-            <PageHead title="Users" sub="Every account in the system.">
-                <button
-                    className="btn btn-secondary"
-                    onClick={reload}
-                    disabled={loading}
-                >
-                    <Icon name="refresh" size={15} /> Refresh
-                </button>
-                <Link to="/admin/create-admin" className="btn btn-primary">
-                    <Icon name="userPlus" size={16} /> Create admin
-                </Link>
-            </PageHead>
+        <div className="adm-page">
+            <header className="adm-subhead">
+                <div>
+                    <span className="adm-eyebrow">
+                        <Icon name="users" size={13} /> Identity & Access
+                    </span>
+                    <h1>Users</h1>
+                    <p>Manage every registered account, role permission, and access status.</p>
+                </div>
+                <div className="adm-subhead-actions">
+                    <button
+                        className="btn btn-secondary"
+                        onClick={reload}
+                        disabled={loading}
+                    >
+                        <Icon name="refresh" size={15} className={loading ? "adm-spin-ic" : ""} /> Refresh
+                    </button>
+                    <Link to="/admin/create-admin" className="btn btn-primary">
+                        <Icon name="userPlus" size={16} /> Create admin
+                    </Link>
+                </div>
+            </header>
+
+            <section className="adm-mini-kpis" aria-label="User summary">
+                {miniStats.map(s => (
+                    <button
+                        type="button"
+                        key={s.id}
+                        className={`adm-mini-kpi ${filter === s.id ? "active" : ""}`}
+                        onClick={() => setFilter(s.id === "active" ? "all" : s.id)}
+                    >
+                        <span className={`adm-kpi-ic tone-${s.tone}`}>
+                            <Icon name={s.icon} size={17} />
+                        </span>
+                        <div>
+                            <small>{s.label}</small>
+                            <b><CountUp value={s.val} /></b>
+                        </div>
+                    </button>
+                ))}
+            </section>
 
             {!me?.isSuperAdmin && (
-                <div style={{ marginBottom: 16 }}>
-                    <Callout icon="info">
-                        <p>
-                            Actions on <b>other admins</b> and promoting users
-                            need the Super Admin's approval. You'll be asked to
-                            send a request the first time.{" "}
-                            <Link to="/approvals" className="link">
-                                See my requests
-                            </Link>
-                        </p>
-                    </Callout>
-                </div>
+                <Callout icon="info">
+                    <p>
+                        Actions on <b>other admins</b> and promoting users need the Super Admin's
+                        approval. You'll be asked to send a request the first time.{" "}
+                        <Link to="/approvals" className="link">
+                            See my requests
+                        </Link>
+                    </p>
+                </Callout>
             )}
 
-            <section className="card">
-                <div className="toolbar">
-                    <div className="search">
+            <section className="adm-panel adm-panel-flush">
+                <div className="adm-toolbar">
+                    <div className="search adm-search">
                         <Icon name="search" size={16} />
                         <input
                             className="input"
-                            placeholder="Search name, username or email"
+                            placeholder="Search name, username or email…"
                             value={q}
                             onChange={e => setQ(e.target.value)}
                             aria-label="Search users"
                         />
+                        {q && (
+                            <button
+                                type="button"
+                                className="adm-clear-btn"
+                                onClick={() => setQ("")}
+                                aria-label="Clear search"
+                            >
+                                <Icon name="x" size={14} />
+                            </button>
+                        )}
                     </div>
-                    <div className="seg" role="group" aria-label="Filter users">
+                    <div className="adm-filter-pills" role="group" aria-label="Filter users">
                         {FILTERS.map(f => (
                             <button
                                 key={f.id}
+                                type="button"
                                 className={filter === f.id ? "active" : ""}
                                 onClick={() => setFilter(f.id)}
                             >
-                                {f.label} {counts[f.id]}
+                                <Icon name={f.icon} size={13} />
+                                <span>{f.label}</span>
+                                <span className="adm-pill-ct">{counts[f.id]}</span>
                             </button>
                         ))}
                     </div>
@@ -236,7 +281,7 @@ export default function AdminUsers() {
                 {loading && !data ? (
                     <div className="card-body col">
                         {[0, 1, 2, 3].map(i => (
-                            <Skeleton key={i} h={48} />
+                            <Skeleton key={i} h={52} />
                         ))}
                     </div>
                 ) : error && !data ? (
@@ -249,7 +294,7 @@ export default function AdminUsers() {
                     />
                 ) : (
                     <div className="table-wrap">
-                        <table className="table stack">
+                        <table className="table stack adm-table">
                             <thead>
                                 <tr>
                                     <th>User</th>
@@ -263,7 +308,7 @@ export default function AdminUsers() {
                                 {rows.map(u => (
                                     <tr
                                         key={u._id}
-                                        className="clickable"
+                                        className={`clickable ${u.isBlocked ? "adm-row-blocked" : ""}`}
                                         onClick={() => setSel(u)}
                                     >
                                         <td className="cell-main">
@@ -271,21 +316,17 @@ export default function AdminUsers() {
                                                 <Avatar
                                                     src={u.avatar}
                                                     name={u.fullName}
-                                                    size={36}
+                                                    size={38}
                                                 />
                                                 <div style={{ minWidth: 0 }}>
                                                     <b className="truncate">
                                                         {u.fullName}
                                                         {u._id === me?._id && (
-                                                            <span className="muted">
-                                                                {" "}
-                                                                (you)
-                                                            </span>
+                                                            <span className="muted"> (you)</span>
                                                         )}
                                                     </b>
                                                     <small className="truncate">
-                                                        @{u.username} ·{" "}
-                                                        {u.email}
+                                                        @{u.username} · {u.email}
                                                     </small>
                                                 </div>
                                             </div>
@@ -294,23 +335,11 @@ export default function AdminUsers() {
                                             <RoleBadge user={u} />
                                         </td>
                                         <td data-label="Status">
-                                            <Badge
-                                                tone={
-                                                    u.isBlocked
-                                                        ? "red"
-                                                        : "green"
-                                                }
-                                                dot
-                                            >
-                                                {u.isBlocked
-                                                    ? "Blocked"
-                                                    : "Active"}
+                                            <Badge tone={u.isBlocked ? "red" : "green"} dot>
+                                                {u.isBlocked ? "Blocked" : "Active"}
                                             </Badge>
                                         </td>
-                                        <td
-                                            data-label="Joined"
-                                            className="nowrap muted"
-                                        >
+                                        <td data-label="Joined" className="nowrap muted">
                                             {fmtDate(u.createdAt)}
                                         </td>
                                         <td className="cell-actions">
@@ -325,7 +354,9 @@ export default function AdminUsers() {
                                                 {busyId === u._id ? (
                                                     <span className="spin" />
                                                 ) : (
-                                                    "Manage"
+                                                    <>
+                                                        <Icon name="sliders" size={13} /> Manage
+                                                    </>
                                                 )}
                                             </button>
                                         </td>
@@ -344,10 +375,7 @@ export default function AdminUsers() {
                 icon="user"
                 tone="ok"
                 footer={
-                    <button
-                        className="btn btn-secondary"
-                        onClick={() => setSel(null)}
-                    >
+                    <button className="btn btn-secondary" onClick={() => setSel(null)}>
                         Close
                     </button>
                 }
@@ -387,25 +415,21 @@ export default function AdminUsers() {
                                         name={sel.isBlocked ? "unlock" : "ban"}
                                         size={16}
                                     />{" "}
-                                    {sel.isBlocked
-                                        ? "Unblock user"
-                                        : "Block user"}
+                                    {sel.isBlocked ? "Unblock user" : "Block user"}
                                 </button>
                                 {sel.role === "admin" ? (
                                     <button
                                         className="btn btn-secondary btn-block"
                                         onClick={() => demote(sel)}
                                     >
-                                        <Icon name="shield" size={16} /> Remove
-                                        admin role
+                                        <Icon name="shield" size={16} /> Remove admin role
                                     </button>
                                 ) : (
                                     <button
                                         className="btn btn-secondary btn-block"
                                         onClick={() => promote(sel)}
                                     >
-                                        <Icon name="crown" size={16} /> Make
-                                        admin
+                                        <Icon name="crown" size={16} /> Make admin
                                     </button>
                                 )}
                                 <button
@@ -441,6 +465,6 @@ export default function AdminUsers() {
             </ConfirmModal>
 
             {extra.modal}
-        </>
+        </div>
     );
 }
