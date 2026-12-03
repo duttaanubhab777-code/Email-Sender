@@ -13,6 +13,7 @@ import {
     getOtpAppLogs,
     testSendOtp,
     testVerifyOtp,
+    createTestOtpSession,
     externalSendOtp,
     externalVerifyOtp,
     externalCheckChannel
@@ -38,6 +39,7 @@ otpAppRouter.route("/:id/rotate-key").post(rotateOtpApiKey);
 otpAppRouter.route("/:id/logs").get(getOtpAppLogs);
 otpAppRouter.route("/:id/test-send").post(testSendOtp);
 otpAppRouter.route("/:id/test-verify").post(testVerifyOtp);
+otpAppRouter.route("/:id/test-session").post(createTestOtpSession);
 
 // Public API-Key routes (also mirrors vercel-otp): /api/v1/otp
 const otpPublicRouter = Router();

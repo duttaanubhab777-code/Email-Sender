@@ -12,6 +12,7 @@ import {
 import { OtpApp } from "../models/otpApp.model.js";
 import { ExternalOtp } from "../models/externalOtp.model.js";
 import { OtpLog } from "../models/otpLog.model.js";
+import { OtpSession } from "../models/otpSession.model.js";
 import { User } from "../models/user.model.js";
 import { sendMail } from "../services/mailer.service.js";
 import {
@@ -784,6 +785,50 @@ const externalCheckChannel = asyncHandler(async (req, res) => {
     );
 });
 
+
+// 11. Playground: Create Hosted Verification Page Session (authenticated owner)
+const createTestOtpSession = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    const cleanEmail = normEmail(req.body?.email || req.user.email);
+    if (!isEmail(cleanEmail)) throw new ApiError(400, "A valid email is required");
+
+    const cleanPurpose =
+        String(req.body?.purpose || "register")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9_-]/g, "")
+            .slice(0, 32) || "register";
+
+    assertFlowEnabled(app, cleanPurpose);
+
+    const allowSync = app.deliveryPolicy !== "email_only" && isSyncConfigured();
+    const syncAvailable = allowSync ? await checkSyncRecipient(cleanEmail) : false;
+
+    const sessionId = `es_sess_${crypto.randomBytes(16).toString("hex")}`;
+    await OtpSession.create({
+        sessionId,
+        otpApp: app._id,
+        user: req.user._id,
+        email: cleanEmail,
+        purpose: cleanPurpose,
+        redirectUrl: "",
+        syncAvailable,
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000)
+    });
+
+    return res.status(201).json(
+        new ApiResponse(
+            201,
+            { sessionId, email: cleanEmail, purpose: cleanPurpose, syncAvailable },
+            "Test hosted session created"
+        )
+    );
+});
+
 export {
     listOtpApps,
     createOtpApp,
@@ -795,6 +840,7 @@ export {
     getOtpAppLogs,
     testSendOtp,
     testVerifyOtp,
+    createTestOtpSession,
     externalSendOtp,
     externalVerifyOtp,
     externalCheckChannel

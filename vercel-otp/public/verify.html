@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Verify your identity · Email Sender</title>
+  <style>
+    :root {
+      --accent: #1a6dff;
+      --bg: #f1f6ff;
+      --card: rgba(255, 255, 255, 0.94);
+      --card-2: #f7faff;
+      --ink: #0a1b33;
+      --ink-2: #334868;
+      --muted: #647692;
+      --line: #dfe7f4;
+      --line-2: #c6d5ec;
+      --ok: #10b981;
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.1);
+      --shadow: 0 22px 60px -14px rgba(10, 35, 90, 0.16);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    :root[data-theme="dark"] {
+      --bg: #050d1c;
+      --card: rgba(13, 25, 48, 0.92);
+      --card-2: #0a162b;
+      --ink: #eef4ff;
+      --ink-2: #c3d3ec;
+      --muted: #8aa0c2;
+      --line: #1b3155;
+      --line-2: #2a4878;
+      --shadow: 0 26px 70px -14px rgba(0, 0, 0, 0.55);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* Lightweight GPU-friendly ambient glow */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(600px 380px at 15% 10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%),
+        radial-gradient(520px 360px at 88% 85%, rgba(255, 122, 26, 0.14), transparent 65%);
+    }
+    .theme-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 10;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease), border-color 0.16s;
+    }
+    .theme-btn:hover { border-color: var(--accent); transform: scale(1.05); }
+    .theme-btn:active { transform: scale(0.95); }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 430px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: rise 0.45s var(--ease) both;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes checkDraw { from { stroke-dashoffset: 48; } to { stroke-dashoffset: 0; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Co-Branded Collaboration Header */
+    .head {
+      padding: 24px 22px 20px;
+      text-align: center;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--accent) 11%, var(--card)) 0%,
+        color-mix(in srgb, #ff7a1a 7%, var(--card)) 100%
+      );
+    }
+    .logos {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 12px;
+    }
+    .logo-tile {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 6px 16px rgba(10, 30, 80, 0.08);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+    .logo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .collab-x {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .brand-name {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-name span { font-weight: 600; color: var(--muted); font-size: 14px; }
+    .domain-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 7px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .body {
+      padding: 22px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .title-block h1 {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .title-block p {
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .email-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 5px 11px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Channel Picker Cards */
+    .ch-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .ch-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 15px;
+      background: var(--card-2);
+      border: 1.5px solid var(--line);
+      cursor: pointer;
+      text-align: left;
+      color: var(--ink);
+      transition: border-color 0.16s, transform 0.16s var(--ease), background 0.16s;
+    }
+    .ch-card:hover { border-color: var(--line-2); transform: translate3d(0, -1px, 0); }
+    .ch-card.active {
+      border-color: var(--accent);
+      background: var(--card);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+    .ch-info { flex: 1; min-width: 0; }
+    .ch-info b { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+    .ch-info small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .pill-fast {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      color: var(--accent);
+    }
+    .radio {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--line-2);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    .ch-card.active .radio { border-color: var(--accent); background: var(--accent); }
+    .ch-card.active .radio::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    /* Precision OTP Digit Boxes */
+    .otp-row {
+      display: grid;
+      gap: 8px;
+      justify-content: center;
+    }
+    .otp-row.bad { animation: shake 0.36s ease; }
+    .otp-box {
+      width: 100%;
+      height: 54px;
+      border-radius: 14px;
+      border: 1.5px solid var(--line-2);
+      background: var(--card-2);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 24px;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s var(--ease);
+    }
+    .otp-box:focus {
+      border-color: var(--accent);
+      background: var(--card);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+      transform: translate3d(0, -1px, 0);
+    }
+    .otp-box.filled { border-color: color-mix(in srgb, var(--accent) 65%, var(--line)); }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      height: 48px;
+      border-radius: 14px;
+      border: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s var(--ease), opacity 0.15s;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, #19c3ff 58%, #ff7a1a 100%);
+      color: #fff;
+      box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .btn-ghost {
+      height: 36px;
+      background: transparent;
+      color: var(--accent);
+      font-size: 13px;
+    }
+    .spin {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .alert {
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.err { background: var(--err-bg); color: var(--err); border: 1px solid rgba(239, 68, 68, 0.25); }
+    .alert.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(16, 185, 129, 0.25); }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .link-btn {
+      border: 0;
+      background: none;
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .link-btn:disabled { opacity: 0.5; cursor: not-allowed; color: var(--muted); }
+
+    /* Verified Celebration */
+    .done-box {
+      text-align: center;
+      padding: 10px 0 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .done-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--ok-bg);
+      display: grid;
+      place-items: center;
+    }
+    .done-ring path {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 0;
+      animation: checkDraw 0.5s var(--ease) both;
+    }
+    .tok-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px dashed var(--line-2);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--ink-2);
+      word-break: break-all;
+      text-align: left;
+    }
+
+    /* Skeleton Loader */
+    .skel {
+      height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .skel .spin { border-color: var(--line); border-top-color: var(--accent); width: 26px; height: 26px; }
+
+    .foot {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .foot b { color: var(--ink-2); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle theme">
+    <svg id="themeIc" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+    </svg>
+  </button>
+
+  <main class="wrap">
+    <section class="card">
+      <!-- Loading State -->
+      <div id="stateLoad" class="skel">
+        <span class="spin"></span>
+        <span>Preparing secure verification…</span>
+      </div>
+
+      <!-- Error State (invalid/expired session) -->
+      <div id="stateFatal" class="body hidden" style="text-align:center;padding:34px 24px">
+        <div style="font-size:34px">🔒</div>
+        <h2 style="font-size:18px" id="fatalTitle">Link Expired</h2>
+        <p style="font-size:13.5px;color:var(--muted)" id="fatalMsg">This verification session is invalid or has expired.</p>
+      </div>
+
+      <!-- Active Co-Branded Verification Card -->
+      <div id="stateApp" class="hidden">
+        <header class="head">
+          <div class="logos">
+            <div class="logo-tile"><img id="coLogo" alt="" /></div>
+            <span class="collab-x">×</span>
+            <div class="logo-tile"><img id="esLogo" alt="Email Sender" /></div>
+          </div>
+          <div class="brand-name"><span id="coName" style="color:var(--ink);font-size:18px;font-weight:800"></span> <span>× Email Sender</span></div>
+          <div class="domain-pill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span id="coDomain"></span>
+          </div>
+        </header>
+
+        <div class="body">
+          <div id="alertBox" class="alert" role="alert"></div>
+
+          <!-- STEP 1: Choose Channel & Send -->
+          <div id="stepSend">
+            <div class="title-block">
+              <h1 id="stepHeading">Verify your identity</h1>
+              <p>Choose where to receive your one-time verification code.</p>
+              <div class="email-chip" id="emailChip"></div>
+            </div>
+
+            <div class="ch-grid" style="margin-top:16px">
+              <button type="button" class="ch-card hidden" id="optSync" data-ch="sync">
+                <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                  <rect width="32" height="32" rx="9" fill="#0d9488"/>
+                  <path d="M10 14a6 6 0 0 1 11.4-2.5M22 18a6 6 0 0 1-11.4 2.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M22 8v4h-4M10 24v-4h4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div class="ch-info">
+                  <b>Sync <span class="pill-fast">Instant</span></b>
+                  <small>Delivered instantly via Email Sender DM</small>
+                </div>
+                <span class="radio"></span>
+              </button>
+
+              <button type="button" class="ch-card active" id="optEmail" data-ch="email">
+                <!-- Authentic 5-Color Official Gmail M Logo -->
+                <svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true">
+                  <rect width="48" height="48" rx="10" fill="#ffffff" stroke="#e2e8f4"/>
+                  <path fill="#4285F4" d="M10.5 36h4.5V23.2l-6.5-4.9V34c0 1.1.9 2 2 2z"/>
+                  <path fill="#34A853" d="M33 36h4.5c1.1 0 2-.9 2-2V18.3L33 23.2V36z"/>
+                  <path fill="#FBBC04" d="M33 14.2v9l6.5-4.9v-2.6c0-2.5-2.8-3.9-4.8-2.4L33 14.2z"/>
+                  <path fill="#EA4335" d="M15 23.2v-9l9 6.75 9-6.75v9l-9 6.75-9-6.75z"/>
+                  <path fill="#C5221F" d="M8.5 15.7v2.6l6.5 4.9v-9l-1.7-1.3c-2-1.5-4.8-.1-4.8 2.8z"/>
+                </svg>
+                <div class="ch-info">
+                  <b>Gmail / Email</b>
+                  <small>Co-branded security email to your inbox</small>
+                </div>
+                <span class="radio"></span>
+              </button>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="sendBtn" style="margin-top:16px">
+              Send Verification Code
+            </button>
+          </div>
+
+          <!-- STEP 2: Enter OTP Boxes -->
+          <div id="stepVerify" class="hidden">
+            <div class="title-block">
+              <h1>Enter verification code</h1>
+              <p id="sentSub">We sent a code to your email.</p>
+            </div>
+
+            <div class="otp-row" id="otpRow" style="margin:16px 0"></div>
+
+            <button type="button" class="btn btn-primary" id="verifyBtn" disabled>
+              Verify Code
+            </button>
+
+            <div class="row-between" style="margin-top:14px">
+              <button type="button" class="link-btn" id="resendBtn" disabled>Resend in 30s</button>
+              <button type="button" class="link-btn" id="backBtn">Change delivery</button>
+            </div>
+          </div>
+
+          <!-- STEP 3: Verified Success -->
+          <div id="stepDone" class="hidden">
+            <div class="done-box">
+              <div class="done-ring">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 6 9 17l-5-5"/>
+                </svg>
+              </div>
+              <h1 style="font-size:21px;font-weight:800">Verified!</h1>
+              <p id="doneSub" style="font-size:13.5px;color:var(--muted)">Your identity has been confirmed.</p>
+              <div id="testTokenWrap" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:8px;margin-top:6px">
+                <div class="tok-box" id="tokVal"></div>
+                <button type="button" class="btn btn-primary" id="copyTokBtn">Copy Verification Token</button>
+              </div>
+              <a id="continueLink" class="btn btn-primary hidden" style="text-decoration:none;margin-top:6px">Continue</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>Secured by <b>Email Sender</b> · Created by <b>Anubhab Dutta</b></span>
+    </footer>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const sessionId = params.get("s") || "";
+    let info = null;
+    let selectedChannel = "email";
+    let otpLen = 6;
+    let timer = null;
+    let resendLeft = 0;
+
+    // Theme toggle
+    const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
+    const setTheme = t => {
+      document.documentElement.dataset.theme = t;
+      $("themeIc").innerHTML = t === "dark"
+        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>'
+        : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+    };
+    setTheme(prefersDark ? "dark" : "light");
+    $("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+    function showAlert(msg, tone = "err") {
+      const el = $("alertBox");
+      if (!msg) { el.className = "alert"; el.textContent = ""; return; }
+      el.className = `alert show ${tone}`;
+      el.textContent = msg;
+    }
+
+    function setChannel(ch) {
+      selectedChannel = ch;
+      $("optSync").classList.toggle("active", ch === "sync");
+      $("optEmail").classList.toggle("active", ch === "email");
+      $("sendBtn").textContent = ch === "sync" ? "Send Code via Sync" : "Send Code via Email";
+    }
+    $("optSync").onclick = () => setChannel("sync");
+    $("optEmail").onclick = () => setChannel("email");
+
+    function startCountdown(secs) {
+      clearInterval(timer);
+      resendLeft = secs;
+      const tick = () => {
+        if (resendLeft <= 0) {
+          clearInterval(timer);
+          $("resendBtn").disabled = false;
+          $("resendBtn").textContent = "Resend code";
+        } else {
+          $("resendBtn").disabled = true;
+          $("resendBtn").textContent = `Resend in ${resendLeft}s`;
+          resendLeft--;
+        }
+      };
+      tick();
+      timer = setInterval(tick, 1000);
+    }
+
+    function buildOtpBoxes(len) {
+      const row = $("otpRow");
+      row.style.gridTemplateColumns = `repeat(${len}, minmax(0, 1fr))`;
+      row.innerHTML = "";
+      const inputs = [];
+      for (let i = 0; i < len; i++) {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.inputMode = "numeric";
+        inp.maxLength = 1;
+        inp.autocomplete = i === 0 ? "one-time-code" : "off";
+        inp.className = "otp-box";
+        inp.setAttribute("aria-label", `Digit ${i + 1}`);
+        inp.addEventListener("input", e => {
+          const val = e.target.value.replace(/\D/g, "");
+          if (val.length > 1) {
+            val.slice(0, len).split("").forEach((ch, idx) => {
+              if (inputs[idx]) { inputs[idx].value = ch; inputs[idx].classList.add("filled"); }
+            });
+            inputs[Math.min(val.length, len - 1)].focus();
+          } else {
+            e.target.value = val;
+            e.target.classList.toggle("filled", Boolean(val));
+            if (val && i < len - 1) inputs[i + 1].focus();
+          }
+          syncCode();
+        });
+        inp.addEventListener("keydown", e => {
+          if (e.key === "Backspace" && !e.target.value && i > 0) {
+            inputs[i - 1].focus();
+          }
+        });
+        inp.addEventListener("paste", e => {
+          const pasted = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "");
+          if (!pasted) return;
+          e.preventDefault();
+          pasted.slice(0, len).split("").forEach((ch, idx) => {
+            if (inputs[idx]) { inputs[idx].value = ch; inputs[idx].classList.add("filled"); }
+          });
+          inputs[Math.min(pasted.length, len - 1)].focus();
+          syncCode();
+        });
+        row.appendChild(inp);
+        inputs.push(inp);
+      }
+      function syncCode() {
+        const code = inputs.map(x => x.value).join("");
+        $("verifyBtn").disabled = code.length !== len;
+        if (code.length === len) doVerify(code);
+      }
+      setTimeout(() => inputs[0]?.focus(), 60);
+    }
+
+    async function doSend() {
+      showAlert("");
+      const btn = $("sendBtn");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spin"></span> Sending…';
+      try {
+        const r = await fetch("/api/v1/otp/session/action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId, action: "send", channel: selectedChannel })
+        });
+        const json = await r.json();
+        if (!r.ok) {
+          if (json.retryAfter) startCountdown(json.retryAfter);
+          throw new Error(json.message || "Could not send code");
+        }
+        const ch = json.data.channel;
+        $("sentSub").innerHTML = ch === "sync"
+          ? `Enter the <b>${otpLen}-digit</b> code sent to your <b>Sync DM</b> (via Email Sender).`
+          : `Enter the <b>${otpLen}-digit</b> code sent to <b>${info.maskedEmail}</b>.`;
+        $("stepSend").classList.add("hidden");
+        $("stepVerify").classList.remove("hidden");
+        buildOtpBoxes(otpLen);
+        startCountdown(json.data.resendAfterSeconds || 30);
+      } catch (err) {
+        showAlert(err.message, "err");
+      } finally {
+        btn.disabled = false;
+        setChannel(selectedChannel);
+      }
+    }
+
+    async function doVerify(codeOverride) {
+      const boxes = [...$("otpRow").querySelectorAll("input")];
+      const code = codeOverride || boxes.map(x => x.value).join("");
+      if (code.length !== otpLen) return;
+      showAlert("");
+      const btn = $("verifyBtn");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spin"></span> Verifying…';
+      try {
+        const r = await fetch("/api/v1/otp/session/action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId, action: "verify", otp: code })
+        });
+        const json = await r.json();
+        if (!r.ok) {
+          $("otpRow").classList.remove("bad");
+          void $("otpRow").offsetWidth;
+          $("otpRow").classList.add("bad");
+          throw new Error(json.message || "Invalid code");
+        }
+        $("stepVerify").classList.add("hidden");
+        $("stepDone").classList.remove("hidden");
+        const { token, redirectUrl, email, purpose } = json.data;
+        if (window.opener) {
+          window.opener.postMessage({ type: "es-otp-verified", token, email, purpose }, "*");
+        }
+        if (redirectUrl) {
+          $("doneSub").textContent = `Verified! Redirecting you back to ${info.brand.companyName}…`;
+          const a = $("continueLink");
+          a.href = redirectUrl;
+          a.textContent = `Continue to ${info.brand.companyName}`;
+          a.classList.remove("hidden");
+          setTimeout(() => { location.href = redirectUrl; }, 1500);
+        } else {
+          $("doneSub").textContent = `Verified for ${info.brand.companyName}! Use this one-time token on /session/confirm:`;
+          $("tokVal").textContent = token;
+          $("testTokenWrap").classList.remove("hidden");
+          $("copyTokBtn").onclick = () => {
+            navigator.clipboard?.writeText(token);
+            $("copyTokBtn").textContent = "Copied!";
+          };
+        }
+      } catch (err) {
+        showAlert(err.message, "err");
+        btn.disabled = false;
+        btn.textContent = "Verify Code";
+      }
+    }
+
+    $("sendBtn").onclick = doSend;
+    $("verifyBtn").onclick = () => doVerify();
+    $("resendBtn").onclick = doSend;
+    $("backBtn").onclick = () => {
+      showAlert("");
+      $("stepVerify").classList.add("hidden");
+      $("stepSend").classList.remove("hidden");
+    };
+
+    // Boot: load session metadata
+    (async function init() {
+      if (!sessionId) {
+        $("stateLoad").classList.add("hidden");
+        $("stateFatal").classList.remove("hidden");
+        return;
+      }
+      try {
+        const r = await fetch(`/api/v1/otp/session/info?s=${encodeURIComponent(sessionId)}`);
+        const json = await r.json();
+        if (!r.ok) throw new Error(json.message || "Invalid session");
+        info = json.data;
+        const b = info.brand;
+        otpLen = b.otpLength || 6;
+
+        document.title = `Verify · ${b.companyName} × Email Sender`;
+        document.documentElement.style.setProperty("--accent", b.accentColor || "#1a6dff");
+        if (b.theme === "dark") setTheme("dark");
+
+        $("coLogo").src = b.logoUrl;
+        $("esLogo").src = b.emailSenderLogo;
+        $("coName").textContent = b.companyName;
+        $("coDomain").textContent = b.domain;
+        $("emailChip").textContent = info.maskedEmail;
+
+        const headings = {
+          register: `Create your ${b.companyName} account`,
+          forgot_password: `Reset your ${b.companyName} password`,
+          login: `Sign in to ${b.companyName}`,
+          verify: `Confirm action on ${b.companyName}`
+        };
+        $("stepHeading").textContent = headings[info.purpose] || `Verify for ${b.companyName}`;
+
+        if (info.syncAvailable) {
+          $("optSync").classList.remove("hidden");
+          setChannel("sync");
+        } else {
+          setChannel("email");
+        }
+
+        $("stateLoad").classList.add("hidden");
+        $("stateApp").classList.remove("hidden");
+      } catch (err) {
+        $("stateLoad").classList.add("hidden");
+        $("fatalTitle").textContent = "Verification Unavailable";
+        $("fatalMsg").textContent = err.message;
+        $("stateFatal").classList.remove("hidden");
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 export { OtpApp } from "./otpApp.model.js";
 export { ExternalOtp } from "./externalOtp.model.js";
 export { OtpLog } from "./otpLog.model.js";
+export { OtpSession } from "./otpSession.model.js";
 
 const userSchema = new mongoose.Schema(
     {

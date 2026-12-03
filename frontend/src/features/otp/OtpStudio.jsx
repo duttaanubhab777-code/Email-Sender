@@ -3,6 +3,7 @@ import {
     OTP_API_BASE,
     autoGenerateOtpTemplate,
     createOtpApp,
+    createTestOtpSession,
     deleteOtpApp,
     getOtpAppLogs,
     getOtpApps,
@@ -990,6 +991,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
     const [verifyCode, setVerifyCode] = useState("");
     const [sending, setSending] = useState(false);
     const [verifying, setVerifying] = useState(false);
+    const [launchingHosted, setLaunchingHosted] = useState(false);
     const [resendLeft, setResendLeft] = useState(0);
     const [lastSendRes, setLastSendRes] = useState(null);
     const [verifyRes, setVerifyRes] = useState(null);
@@ -1019,6 +1021,25 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
         () => highlight(activeCode, activeLang.lang),
         [activeCode, activeLang.lang]
     );
+
+
+    async function handleLaunchHosted() {
+        setLaunchingHosted(true);
+        try {
+            const res = await createTestOtpSession(app._id, {
+                email: testEmail.trim() || userEmail,
+                purpose: testPurpose
+            });
+            const origin = endpoint.replace(/\/api\/v1\/otp\/?$/i, "").replace(/\/+$/, "");
+            const url = `${origin}/verify.html?s=${res.sessionId}`;
+            window.open(url, "_blank", "noopener,noreferrer");
+            toast.success("Hosted Verify Page opened in a new tab!");
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setLaunchingHosted(false);
+        }
+    }
 
     async function handleTestSend(e) {
         e?.preventDefault();
@@ -1256,6 +1277,40 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                     >
                         <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
                     </pre>
+                </div>
+            </section>
+
+            {/* Hosted Verify Page Card (Stripe Checkout style) */}
+            <section className="adm-panel otp-hosted-banner">
+                <div className="adm-panel-head" style={{ marginBottom: 0 }}>
+                    <div className="adm-panel-title">
+                        <span className="adm-panel-ic blue">
+                            <Icon name="globe" size={17} />
+                        </span>
+                        <div>
+                            <h2>Hosted Co-Branded Verify Page (Ultra-Fast)</h2>
+                            <p>
+                                Don't want to build an OTP UI? Call <code>POST /session/create</code>{" "}
+                                to get a ready-made <b>{app.companyName} × Email Sender</b> page
+                                hosted on Vercel CDN, then confirm the token via{" "}
+                                <code>POST /session/confirm</code>.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={launchingHosted}
+                        onClick={handleLaunchHosted}
+                    >
+                        {launchingHosted ? (
+                            <span className="spin" />
+                        ) : (
+                            <>
+                                <Icon name="external" size={14} /> Launch Live Page
+                            </>
+                        )}
+                    </button>
                 </div>
             </section>
 

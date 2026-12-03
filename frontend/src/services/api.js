@@ -421,3 +421,5 @@ export const testSendOtpApp = (id, body) =>
     request(`/otp-apps/${id}/test-send`, { method: "POST", body });
 export const testVerifyOtpApp = (id, body) =>
     request(`/otp-apps/${id}/test-verify`, { method: "POST", body });
+export const createTestOtpSession = (id, body) =>
+    request(`/otp-apps/${id}/test-session`, { method: "POST", body });
