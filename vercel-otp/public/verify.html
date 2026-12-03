@@ -8,7 +8,7 @@
     :root {
       --accent: #1a6dff;
       --bg: #f1f6ff;
-      --card: rgba(255, 255, 255, 0.94);
+      --card: rgba(255, 255, 255, 0.95);
       --card-2: #f7faff;
       --ink: #0a1b33;
       --ink-2: #334868;
@@ -21,10 +21,11 @@
       --err-bg: rgba(239, 68, 68, 0.1);
       --shadow: 0 22px 60px -14px rgba(10, 35, 90, 0.16);
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      color-scheme: light;
     }
     :root[data-theme="dark"] {
       --bg: #050d1c;
-      --card: rgba(13, 25, 48, 0.92);
+      --card: rgba(13, 25, 48, 0.94);
       --card-2: #0a162b;
       --ink: #eef4ff;
       --ink-2: #c3d3ec;
@@ -32,6 +33,7 @@
       --line: #1b3155;
       --line-2: #2a4878;
       --shadow: 0 26px 70px -14px rgba(0, 0, 0, 0.55);
+      color-scheme: dark;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -46,15 +48,15 @@
       padding: 20px 16px;
       position: relative;
       overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
     }
-    /* Lightweight GPU-friendly ambient glow */
     .bg-glow {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 0;
       background:
-        radial-gradient(600px 380px at 15% 10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%),
+        radial-gradient(620px 380px at 14% 10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%),
         radial-gradient(520px 360px at 88% 85%, rgba(255, 122, 26, 0.14), transparent 65%);
     }
     .theme-btn {
@@ -62,25 +64,26 @@
       top: 16px;
       right: 16px;
       z-index: 10;
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
       border: 1px solid var(--line);
       background: var(--card);
       color: var(--ink-2);
       display: grid;
       place-items: center;
       cursor: pointer;
-      transition: transform 0.16s var(--ease), border-color 0.16s;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      transition: transform 0.16s var(--ease), border-color 0.16s, color 0.16s;
     }
-    .theme-btn:hover { border-color: var(--accent); transform: scale(1.05); }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); transform: scale(1.05); }
     .theme-btn:active { transform: scale(0.95); }
 
     .wrap {
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 430px;
+      max-width: 432px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -136,8 +139,7 @@
     }
     .logo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .collab-x {
-      font-size: 16px;
-      font-weight: 800;
+      display: inline-flex;
       color: var(--muted);
     }
     .brand-name {
@@ -179,9 +181,9 @@
     .email-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 8px;
-      padding: 5px 11px;
+      gap: 7px;
+      margin-top: 10px;
+      padding: 6px 12px;
       border-radius: 10px;
       background: var(--card-2);
       border: 1px solid var(--line);
@@ -189,6 +191,8 @@
       font-weight: 600;
       color: var(--ink-2);
       max-width: 100%;
+    }
+    .email-chip span {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -295,12 +299,6 @@
       color: #fff;
       box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--accent) 45%, transparent);
     }
-    .btn-ghost {
-      height: 36px;
-      background: transparent;
-      color: var(--accent);
-      font-size: 13px;
-    }
     .spin {
       width: 18px;
       height: 18px;
@@ -317,7 +315,7 @@
       line-height: 1.45;
       display: none;
     }
-    .alert.show { display: block; }
+    .alert.show { display: flex; align-items: flex-start; gap: 8px; }
     .alert.err { background: var(--err-bg); color: var(--err); border: 1px solid rgba(239, 68, 68, 0.25); }
     .alert.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(16, 185, 129, 0.25); }
 
@@ -336,8 +334,23 @@
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
     .link-btn:disabled { opacity: 0.5; cursor: not-allowed; color: var(--muted); }
+
+    /* Error / Expired Icon Ring */
+    .fatal-ring {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 6px;
+      border-radius: 50%;
+      background: var(--err-bg);
+      color: var(--err);
+      display: grid;
+      place-items: center;
+    }
 
     /* Verified Celebration */
     .done-box {
@@ -402,7 +415,7 @@
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
-  <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle theme">
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle dark or light mode">
     <svg id="themeIc" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
     </svg>
@@ -416,9 +429,14 @@
         <span>Preparing secure verification…</span>
       </div>
 
-      <!-- Error State (invalid/expired session) -->
+      <!-- Error State (100% crisp SVG, zero emoji) -->
       <div id="stateFatal" class="body hidden" style="text-align:center;padding:34px 24px">
-        <div style="font-size:34px">🔒</div>
+        <div class="fatal-ring" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
         <h2 style="font-size:18px" id="fatalTitle">Link Expired</h2>
         <p style="font-size:13.5px;color:var(--muted)" id="fatalMsg">This verification session is invalid or has expired.</p>
       </div>
@@ -428,7 +446,9 @@
         <header class="head">
           <div class="logos">
             <div class="logo-tile"><img id="coLogo" alt="" /></div>
-            <span class="collab-x">×</span>
+            <span class="collab-x" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </span>
             <div class="logo-tile"><img id="esLogo" alt="Email Sender" /></div>
           </div>
           <div class="brand-name"><span id="coName" style="color:var(--ink);font-size:18px;font-weight:800"></span> <span>× Email Sender</span></div>
@@ -446,7 +466,10 @@
             <div class="title-block">
               <h1 id="stepHeading">Verify your identity</h1>
               <p>Choose where to receive your one-time verification code.</p>
-              <div class="email-chip" id="emailChip"></div>
+              <div class="email-chip">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;opacity:.75"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                <span id="emailChip"></span>
+              </div>
             </div>
 
             <div class="ch-grid" style="margin-top:16px">
@@ -482,7 +505,8 @@
             </div>
 
             <button type="button" class="btn btn-primary" id="sendBtn" style="margin-top:16px">
-              Send Verification Code
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>
+              <span id="sendBtnTxt">Send Verification Code</span>
             </button>
           </div>
 
@@ -496,12 +520,19 @@
             <div class="otp-row" id="otpRow" style="margin:16px 0"></div>
 
             <button type="button" class="btn btn-primary" id="verifyBtn" disabled>
-              Verify Code
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Verify Code</span>
             </button>
 
             <div class="row-between" style="margin-top:14px">
-              <button type="button" class="link-btn" id="resendBtn" disabled>Resend in 30s</button>
-              <button type="button" class="link-btn" id="backBtn">Change delivery</button>
+              <button type="button" class="link-btn" id="resendBtn" disabled>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.8 9.8 0 0 1 6.7 2.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.8 9.8 0 0 1-6.7-2.7L3 16M8 16H3v5"/></svg>
+                <span id="resendTxt">Resend in 30s</span>
+              </button>
+              <button type="button" class="link-btn" id="backBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                <span>Change delivery</span>
+              </button>
             </div>
           </div>
 
@@ -517,7 +548,10 @@
               <p id="doneSub" style="font-size:13.5px;color:var(--muted)">Your identity has been confirmed.</p>
               <div id="testTokenWrap" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:8px;margin-top:6px">
                 <div class="tok-box" id="tokVal"></div>
-                <button type="button" class="btn btn-primary" id="copyTokBtn">Copy Verification Token</button>
+                <button type="button" class="btn btn-primary" id="copyTokBtn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span id="copyTokTxt">Copy Verification Token</span>
+                </button>
               </div>
               <a id="continueLink" class="btn btn-primary hidden" style="text-decoration:none;margin-top:6px">Continue</a>
             </div>
@@ -527,6 +561,7 @@
     </section>
 
     <footer class="foot">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.75"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
       <span>Secured by <b>Email Sender</b> · Created by <b>Anubhab Dutta</b></span>
     </footer>
   </main>
@@ -541,29 +576,37 @@
     let timer = null;
     let resendLeft = 0;
 
-    // Theme toggle
+    // Theme toggle with saved preference
+    const savedTheme = (() => { try { return localStorage.getItem("es-verify-theme"); } catch { return null; } })();
     const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
-    const setTheme = t => {
+    const setTheme = (t, persist = false) => {
       document.documentElement.dataset.theme = t;
+      if (persist) { try { localStorage.setItem("es-verify-theme", t); } catch {} }
       $("themeIc").innerHTML = t === "dark"
         ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>'
         : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
     };
-    setTheme(prefersDark ? "dark" : "light");
-    $("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    setTheme(savedTheme || (prefersDark ? "dark" : "light"));
+    $("themeBtn").onclick = () =>
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+
+    const SEND_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>';
+    const SHIELD_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
+    const ALERT_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px"><path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></svg>';
 
     function showAlert(msg, tone = "err") {
       const el = $("alertBox");
-      if (!msg) { el.className = "alert"; el.textContent = ""; return; }
+      if (!msg) { el.className = "alert"; el.innerHTML = ""; return; }
       el.className = `alert show ${tone}`;
-      el.textContent = msg;
+      el.innerHTML = `${ALERT_SVG}<span></span>`;
+      el.querySelector("span").textContent = msg;
     }
 
     function setChannel(ch) {
       selectedChannel = ch;
       $("optSync").classList.toggle("active", ch === "sync");
       $("optEmail").classList.toggle("active", ch === "email");
-      $("sendBtn").textContent = ch === "sync" ? "Send Code via Sync" : "Send Code via Email";
+      $("sendBtn").innerHTML = `${SEND_SVG}<span>${ch === "sync" ? "Send Code via Sync" : "Send Code via Email"}</span>`;
     }
     $("optSync").onclick = () => setChannel("sync");
     $("optEmail").onclick = () => setChannel("email");
@@ -575,10 +618,10 @@
         if (resendLeft <= 0) {
           clearInterval(timer);
           $("resendBtn").disabled = false;
-          $("resendBtn").textContent = "Resend code";
+          $("resendTxt").textContent = "Resend code";
         } else {
           $("resendBtn").disabled = true;
-          $("resendBtn").textContent = `Resend in ${resendLeft}s`;
+          $("resendTxt").textContent = `Resend in ${resendLeft}s`;
           resendLeft--;
         }
       };
@@ -614,9 +657,7 @@
           syncCode();
         });
         inp.addEventListener("keydown", e => {
-          if (e.key === "Backspace" && !e.target.value && i > 0) {
-            inputs[i - 1].focus();
-          }
+          if (e.key === "Backspace" && !e.target.value && i > 0) inputs[i - 1].focus();
         });
         inp.addEventListener("paste", e => {
           const pasted = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "");
@@ -643,7 +684,7 @@
       showAlert("");
       const btn = $("sendBtn");
       btn.disabled = true;
-      btn.innerHTML = '<span class="spin"></span> Sending…';
+      btn.innerHTML = '<span class="spin"></span><span>Sending…</span>';
       try {
         const r = await fetch("/api/v1/otp/session/action", {
           method: "POST",
@@ -678,7 +719,7 @@
       showAlert("");
       const btn = $("verifyBtn");
       btn.disabled = true;
-      btn.innerHTML = '<span class="spin"></span> Verifying…';
+      btn.innerHTML = '<span class="spin"></span><span>Verifying…</span>';
       try {
         const r = await fetch("/api/v1/otp/session/action", {
           method: "POST",
@@ -711,13 +752,13 @@
           $("testTokenWrap").classList.remove("hidden");
           $("copyTokBtn").onclick = () => {
             navigator.clipboard?.writeText(token);
-            $("copyTokBtn").textContent = "Copied!";
+            $("copyTokTxt").textContent = "Copied!";
           };
         }
       } catch (err) {
         showAlert(err.message, "err");
         btn.disabled = false;
-        btn.textContent = "Verify Code";
+        btn.innerHTML = `${SHIELD_SVG}<span>Verify Code</span>`;
       }
     }
 
@@ -730,7 +771,6 @@
       $("stepSend").classList.remove("hidden");
     };
 
-    // Boot: load session metadata
     (async function init() {
       if (!sessionId) {
         $("stateLoad").classList.add("hidden");
@@ -747,7 +787,7 @@
 
         document.title = `Verify · ${b.companyName} × Email Sender`;
         document.documentElement.style.setProperty("--accent", b.accentColor || "#1a6dff");
-        if (b.theme === "dark") setTheme("dark");
+        if (!savedTheme && b.theme === "dark") setTheme("dark");
 
         $("coLogo").src = b.logoUrl;
         $("esLogo").src = b.emailSenderLogo;
