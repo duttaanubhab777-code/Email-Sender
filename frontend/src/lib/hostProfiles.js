@@ -93,19 +93,19 @@ export const HOST_STATUS_META = {
         label: "Needs Zero-Proxy",
         short: "Zero-Proxy",
         tone: "danger",
-        dot: "🔴"
+        icon: "shieldAlert"
     },
     test: {
         label: "Test first",
         short: "Test first",
         tone: "orange",
-        dot: "🟡"
+        icon: "alert"
     },
     standard_ok: {
         label: "Standard OK",
         short: "Standard OK",
         tone: "green",
-        dot: "🟢"
+        icon: "checkCircle"
     }
 };
 

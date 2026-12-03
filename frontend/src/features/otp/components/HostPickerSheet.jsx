@@ -6,6 +6,7 @@ import {
     HOST_REPORT_URL,
     HOST_STATUS_META
 } from "../../../lib/hostProfiles";
+import { HostTierIcon } from "./OtpBrandIcons";
 import OtpSheetModal from "./OtpSheetModal";
 
 // প্রথম ভিজিটে বা হোস্ট চিপে ক্লিক করলে এই শীট খোলে — ২ ধাপ:
@@ -119,18 +120,18 @@ export default function HostPickerSheet({
                             setStep("list");
                         }}
                     >
-                        <span className="otp-tier-emoji" aria-hidden="true">
-                            🆓
+                        <span className="otp-tier-ic" aria-hidden="true">
+                            <HostTierIcon tier="free" size={20} />
                         </span>
                         <span className="otp-tier-txt">
                             <span className="otp-tier-head">
                                 <b>Free hosting</b>
                                 <span className="otp-status-chip t-orange">
-                                    Recommended: Zero-Proxy
+                                    <Icon name="shieldCheck" size={12} /> Recommended: Zero-Proxy
                                 </span>
                             </span>
                             <small>
-                                PythonAnywhere Free, InfinityFree, free PHP hosts, HF Spaces…
+                                PythonAnywhere Free, InfinityFree, free PHP hosts, HF Spaces...
                             </small>
                         </span>
                         <Icon name="chevronRight" size={16} className="otp-tier-arrow" />
@@ -144,18 +145,18 @@ export default function HostPickerSheet({
                             if (cloud) pickHost(cloud);
                         }}
                     >
-                        <span className="otp-tier-emoji" aria-hidden="true">
-                            ☁️
+                        <span className="otp-tier-ic" aria-hidden="true">
+                            <HostTierIcon tier="cloud" size={20} />
                         </span>
                         <span className="otp-tier-txt">
                             <span className="otp-tier-head">
                                 <b>Render / Railway / Vercel / Netlify</b>
                                 <span className="otp-status-chip t-green">
-                                    Standard API works
+                                    <Icon name="checkCircle" size={12} /> Standard API works
                                 </span>
                             </span>
                             <small>
-                                Outbound HTTPS is open — even if SMTP ports are blocked.
+                                Outbound HTTPS is open - even if SMTP ports are blocked.
                             </small>
                         </span>
                         <Icon name="chevronRight" size={16} className="otp-tier-arrow" />
@@ -169,14 +170,14 @@ export default function HostPickerSheet({
                             if (vps) pickHost(vps);
                         }}
                     >
-                        <span className="otp-tier-emoji" aria-hidden="true">
-                            🖥️
+                        <span className="otp-tier-ic" aria-hidden="true">
+                            <HostTierIcon tier="vps" size={20} />
                         </span>
                         <span className="otp-tier-txt">
                             <span className="otp-tier-head">
                                 <b>VPS / Dedicated / Paid hosting</b>
                                 <span className="otp-status-chip t-green">
-                                    Standard API works
+                                    <Icon name="checkCircle" size={12} /> Standard API works
                                 </span>
                             </span>
                             <small>
@@ -194,7 +195,7 @@ export default function HostPickerSheet({
                             data-autofocus="true"
                             value={query}
                             onChange={e => setQuery(e.target.value)}
-                            placeholder="Search host (e.g. PythonAnywhere, InfinityFree, Render)…"
+                            placeholder="Search host (e.g. PythonAnywhere, InfinityFree, Render)..."
                             aria-label="Search hosting providers"
                         />
                         {query && (
@@ -227,8 +228,8 @@ export default function HostPickerSheet({
                     <div className="otp-host-list" role="listbox" aria-label="Hosting providers">
                         {filteredHosts.length === 0 && (
                             <p className="pop-none">
-                                No host matches “{query}”. Pick <b>Other free host</b> for safe
-                                Zero-Proxy mode.
+                                No host matches &ldquo;{query}&rdquo;. Pick <b>Other free host</b>{" "}
+                                for safe Zero-Proxy mode.
                             </p>
                         )}
                         {filteredHosts.map(h => {
@@ -247,7 +248,7 @@ export default function HostPickerSheet({
                                         <span className="otp-host-row-head">
                                             <b>{h.name}</b>
                                             <span className={`otp-status-chip t-${meta.tone}`}>
-                                                {meta.dot} {meta.label}
+                                                <Icon name={meta.icon} size={12} /> {meta.label}
                                             </span>
                                         </span>
                                         <small>{h.reason}</small>

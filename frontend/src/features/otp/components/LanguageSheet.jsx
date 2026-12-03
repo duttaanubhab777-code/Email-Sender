@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import Icon from "../../../components/Icons";
 import { OTP_SNIPPET_TABS } from "../../../lib/otpSnippets";
+import { LangBrandIcon } from "./OtpBrandIcons";
 import OtpSheetModal from "./OtpSheetModal";
 
 const LANG_GROUPS = [
@@ -31,23 +32,7 @@ const LANG_GROUPS = [
     }
 ];
 
-const LANG_EMOJI = {
-    node: "🟢",
-    next: "▲",
-    nuxt: "💚",
-    fastify: "⚡",
-    bun: "🥟",
-    react: "⚛️",
-    fastapi: "🚀",
-    flask: "🧪",
-    django: "🎸",
-    php: "🐘",
-    wordpress: "📝",
-    go: "🐹",
-    curl: "💻"
-};
-
-// ১৩টা ল্যাঙ্গুয়েজ পিলের বদলে ১টা বাটন + সার্চেবল গ্রুপড বটম-শীট
+// ১৩টা ল্যাঙ্গুয়েজ পিলের বদলে ১টা বাটন + সার্চেবল গ্রুপড বটম-শীট (সব রিয়াল SVG আইকন)
 export default function LanguageSheet({
     value,
     onChange,
@@ -101,8 +86,8 @@ export default function LanguageSheet({
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
             >
-                <span className="otp-lang-emoji" aria-hidden="true">
-                    {LANG_EMOJI[activeLang.id] || "📄"}
+                <span className="otp-lang-svg-wrap" aria-hidden="true">
+                    <LangBrandIcon id={activeLang.id} size={20} />
                 </span>
                 <span className="pop-trigger-text">
                     <span className="pop-trigger-label">
@@ -127,7 +112,7 @@ export default function LanguageSheet({
                         data-autofocus="true"
                         value={query}
                         onChange={e => setQuery(e.target.value)}
-                        placeholder="Search Node, Flask, PHP, Go, cURL…"
+                        placeholder="Search Node, Flask, PHP, Go, cURL..."
                         aria-label="Search languages"
                     />
                     {query && (
@@ -144,7 +129,7 @@ export default function LanguageSheet({
 
                 <div className="otp-lang-groups" role="listbox" aria-label="Languages">
                     {grouped.length === 0 && (
-                        <p className="pop-none">No language matches “{query}”.</p>
+                        <p className="pop-none">No language matches &ldquo;{query}&rdquo;.</p>
                     )}
                     {grouped.map(group => (
                         <div key={group.id} className="otp-lang-group">
@@ -162,10 +147,10 @@ export default function LanguageSheet({
                                             onClick={() => pick(item)}
                                         >
                                             <span
-                                                className="otp-lang-opt-emoji"
+                                                className="otp-lang-opt-svg"
                                                 aria-hidden="true"
                                             >
-                                                {LANG_EMOJI[item.id] || "📄"}
+                                                <LangBrandIcon id={item.id} size={22} />
                                             </span>
                                             <span className="pop-opt-text">
                                                 <b>{item.label}</b>

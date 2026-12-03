@@ -1750,3 +1750,44 @@
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Real SVG Icon Wrappers (Host Chip, Tier Cards, Language Sheet) */
+.otp-host-chip-ic {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tone, var(--brand));
+    flex: none;
+}
+.otp-tier-ic {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    background: var(--tone-soft, var(--brand-soft));
+    color: var(--tone, var(--brand));
+}
+.otp-lang-svg-wrap {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+}
+.otp-lang-opt-svg {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+}

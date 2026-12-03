@@ -1474,8 +1474,8 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                     className={`otp-host-chip ${hostStatusMeta ? `t-${hostStatusMeta.tone}` : ""}`}
                     onClick={() => setHostPickerOpen(true)}
                 >
-                    <span className="otp-host-chip-dot" aria-hidden="true">
-                        {hostStatusMeta ? hostStatusMeta.dot : "🌐"}
+                    <span className="otp-host-chip-ic" aria-hidden="true">
+                        <Icon name={hostStatusMeta ? hostStatusMeta.icon : "globe"} size={14} />
                     </span>
                     <span className="otp-host-chip-txt truncate">
                         <b>Hosting:</b> {hostProfile ? hostProfile.name : "Not selected"}
@@ -1498,37 +1498,37 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                     className={`otp-prog-step ${hostProfile ? "is-done" : "is-active"}`}
                     onClick={() => setHostPickerOpen(true)}
                 >
-                    <span className="otp-prog-num">{hostProfile ? "✓" : "1"}</span>
+                    <span className="otp-prog-num">{hostProfile ? <Icon name="check" size={12} strokeWidth={3} /> : "1"}</span>
                     <span className="otp-prog-txt">
                         <b>Host</b>
                         <small>{hostProfile ? hostProfile.name : "Choose"}</small>
                     </span>
                 </button>
-                <span className="otp-prog-sep" aria-hidden="true">→</span>
+                <span className="otp-prog-sep" aria-hidden="true"><Icon name="chevronRight" size={14} /></span>
                 <button
                     type="button"
                     className="otp-prog-step is-done"
                     onClick={() => setOpenModeTrigger(true)}
                 >
-                    <span className="otp-prog-num">✓</span>
+                    <span className="otp-prog-num"><Icon name="check" size={12} strokeWidth={3} /></span>
                     <span className="otp-prog-txt">
                         <b>Mode</b>
                         <small>{currentModeMeta.label}</small>
                     </span>
                 </button>
-                <span className="otp-prog-sep" aria-hidden="true">→</span>
+                <span className="otp-prog-sep" aria-hidden="true"><Icon name="chevronRight" size={14} /></span>
                 <button
                     type="button"
                     className="otp-prog-step is-done"
                     onClick={() => setOpenLangTrigger(true)}
                 >
-                    <span className="otp-prog-num">✓</span>
+                    <span className="otp-prog-num"><Icon name="check" size={12} strokeWidth={3} /></span>
                     <span className="otp-prog-txt">
                         <b>Language</b>
                         <small>{activeLang.label}</small>
                     </span>
                 </button>
-                <span className="otp-prog-sep" aria-hidden="true">→</span>
+                <span className="otp-prog-sep" aria-hidden="true"><Icon name="chevronRight" size={14} /></span>
                 <button
                     type="button"
                     className={`otp-prog-step ${copiedOnce ? "is-done" : ""}`}
@@ -1536,7 +1536,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                         codeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
                     }
                 >
-                    <span className="otp-prog-num">{copiedOnce ? "✓" : "4"}</span>
+                    <span className="otp-prog-num">{copiedOnce ? <Icon name="check" size={12} strokeWidth={3} /> : "4"}</span>
                     <span className="otp-prog-txt">
                         <b>Copy &amp; test</b>
                         <small>{copiedOnce ? "Ready" : "Snippet"}</small>

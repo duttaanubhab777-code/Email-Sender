@@ -25,7 +25,7 @@ export default function SmartHelperModals({
 
     return (
         <>
-            {/* ১) 🔴 হোস্টে Standard API নিলে সতর্কতা */}
+            {/* ১) হোস্টে Standard API নিলে সতর্কতা */}
             <OtpSheetModal
                 open={wrongTransportOpen}
                 onClose={() => {

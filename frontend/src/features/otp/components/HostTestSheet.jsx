@@ -65,7 +65,7 @@ export default function HostTestSheet({ open, onClose, endpoint, onSwitchZeroPro
                             onClose?.();
                         }}
                     >
-                        <Icon name="shieldCheck" size={15} /> I got an error → Switch to Zero-Proxy
+                        <Icon name="shieldCheck" size={15} /> I got an error <Icon name="arrowRight" size={14} /> Switch to Zero-Proxy
                     </button>
                     <button
                         type="button"
