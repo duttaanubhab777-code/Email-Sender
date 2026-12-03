@@ -284,8 +284,13 @@ export const getAdminEmails = (params, signal) =>
 
 // /docs বইয়ের PDF কতবার নামানো হলো — শুধু Admin + Super Admin দেখতে পায়
 export const getDocsStats = signal => request("/docs/stats", { signal });
+export const getDocsContent = (book = "main", signal) =>
+    request(`/docs/content?book=${encodeURIComponent(book)}`, { signal });
+export const recordDocsDownload = () =>
+    request("/docs/download", { method: "POST" }).catch(() => null);
 // বইয়ের পেজের ঠিকানা: production এ "/docs", local এ backend এর পোর্টে
 export const DOCS_URL = `${BASE_URL.replace(/\/api\/v1\/?$/, "")}/docs`;
+export const OTP_DOCS_URL = `${DOCS_URL}/otp`;
 
 // Notifications (প্রতিটা ইউজারের নিজের)
 export const getNotifications = (params, signal) =>

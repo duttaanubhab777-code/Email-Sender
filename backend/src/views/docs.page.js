@@ -96,6 +96,11 @@ button { font-family: inherit; }
 .brand b i { font-style: normal; color: var(--orange); }
 .brand small { font-weight: 600; color: var(--muted); font-size: 12px; margin-left: 2px; }
 .spacer { flex: 1; }
+.book-switch { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); margin-left: 8px; }
+.book-switch a { padding: 5px 10px; border-radius: 7px; font: 600 12px/1 var(--sans); color: var(--muted); text-decoration: none; transition: background .15s, color .15s; white-space: nowrap; }
+.book-switch a:hover { color: var(--ink); }
+.book-switch a.on { background: var(--brand); color: #fff; }
+@media (max-width: 640px) { .book-switch { margin-left: 2px; } .book-switch a { padding: 5px 8px; font-size: 11px; } }
 .pill, .btn {
     display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 13px;
     border-radius: 999px; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
@@ -520,7 +525,7 @@ const JS = String.raw`
     $("#reloadBtn").addEventListener("click", function () { location.reload(); });
     setInterval(function () {
         if (document.hidden) return;
-        fetch(API + "/docs/meta", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        fetch(API + "/docs/meta?book=" + (window.__DOCS_BOOK__ || "main"), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
             if (j && j.data && ETAG && j.data.version !== ETAG) upd.classList.add("show");
         }).catch(function () {});
     }, 60000);
@@ -614,6 +619,10 @@ window.__DOCS_ETAG__ = ${JSON.stringify(version)};
 <header class="topbar">
   <button class="pill only-mobile" id="tocBtn" aria-label="Contents">${I.menu}<span>Contents</span></button>
   <a class="brand" href="/" title="Open the app"><img src="/docs/favicon.png" alt=""><b>Email<i>Sender</i> <small>Docs</small></b></a>
+  <nav class="book-switch" aria-label="Documentation books">
+    <a href="/docs" class="${meta.bookId !== "otp" ? "on" : ""}">Main Docs</a>
+    <a href="/docs/otp" class="${meta.bookId === "otp" ? "on" : ""}">OTP Guide</a>
+  </nav>
   <span class="spacer"></span>
   <button class="pill admin-chip" id="adminChip" title="Admins only">${I.shield}<span>Downloads <b id="adminCount">0</b></span></button>
   <button class="pill" id="themeBtn" aria-label="Switch dark / light mode">${I.moon}${I.sun}</button>
@@ -632,7 +641,7 @@ window.__DOCS_ETAG__ = ${JSON.stringify(version)};
     <header class="cover">
       <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
       <div class="cover-inner">
-        <div class="kicker">The Complete Guide</div>
+        <div class="kicker">${esc(meta.kicker || "The Complete Guide")}</div>
         <div class="plate"><img src="/docs/logo.png" alt="${esc(meta.title)} logo"></div>
         <h1>${titleHtml}</h1>
         <p class="sub">${esc(meta.subtitle)}</p>
@@ -643,7 +652,7 @@ window.__DOCS_ETAG__ = ${JSON.stringify(version)};
       </div>
     </header>
 
-    ${frontHtml ? `<section class="sheet front"><h2 class="sheet-title">Built With</h2><div class="bar" style="margin-left:auto;margin-right:auto"></div>${frontHtml}</section>` : ""}
+    ${frontHtml ? `<section class="sheet front"><h2 class="sheet-title">${meta.bookId === "otp" ? "Welcome" : "Built With"}</h2><div class="bar" style="margin-left:auto;margin-right:auto"></div>${frontHtml}</section>` : ""}
 
     <section class="sheet contents" id="contents">
       <h2 class="sheet-title">Contents</h2>
@@ -657,7 +666,7 @@ window.__DOCS_ETAG__ = ${JSON.stringify(version)};
     <section class="sheet colophon">
       <img src="/docs/logo.png" alt="">
       <p class="thanks">Thank you for reading</p>
-      <p>This book is generated live from the project's <b>README.md</b> — edit the README and this page updates by itself.</p>
+      <p>This book is generated live from <b>${esc(meta.sourceName || "README.md")}</b> — edit the markdown and this page updates automatically.</p>
       <p>Last updated ${esc(meta.updated)} · Edition ${esc(meta.edition)}${meta.author ? ` · ${esc(meta.author)}` : ""}</p>
     </section>
   </main>

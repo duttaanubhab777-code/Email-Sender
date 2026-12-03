@@ -22,13 +22,13 @@ export const docsApiRouter = Router();
 
 const IMAGE_EXT = /\.(?:svg|png|jpe?g|gif|webp|ico)$/i;
 
-// ---- page ----
-docsPageRouter.get("/", async (req, res, next) => {
+// ---- pages (/docs & /docs/otp) ----
+const sendBook = bookKey => async (req, res, next) => {
     try {
-        const book = await getDocsBook();
+        const book = await getDocsBook(bookKey);
         res.set({
             "Content-Type": "text/html; charset=utf-8",
-            // সবসময় যাচাই করবে (304 হলে ডেটা যায় না) — README বদলালে সাথে সাথে নতুন বই
+            // সবসময় যাচাই করবে (304 হলে ডেটা যায় না) — Markdown বদলালে সাথে সাথে নতুন বই
             "Cache-Control": "no-cache",
             ETag: book.etag,
             Vary: "Accept-Encoding"
@@ -44,11 +44,14 @@ docsPageRouter.get("/", async (req, res, next) => {
             return res
                 .status(503)
                 .type("html")
-                .send("<h1>Docs unavailable</h1><p>README.md was not found on the server.</p>");
+                .send("<h1>Docs unavailable</h1><p>Documentation source file was not found on the server.</p>");
         }
         next(error);
     }
-});
+};
+
+docsPageRouter.get("/", sendBook("main"));
+docsPageRouter.get("/otp", sendBook("otp"));
 
 // logo + favicon (frontend ফোল্ডারের ছবি থেকেই)
 const sendRepoFile = (rel, maxAge = 86400) => (req, res, next) =>
@@ -72,9 +75,37 @@ docsPageRouter.get(/^\/asset\/(.+)$/, (req, res, next) => {
 
 // ---- API ----
 // version বদলালে খোলা পেজ "নতুন ভার্সন এসেছে" দেখায়
+// In-app fast SPA reader endpoint (returns cached chapters + meta JSON)
+docsApiRouter.get("/content", async (req, res, next) => {
+    try {
+        const bookKey = req.query.book === "otp" ? "otp" : "main";
+        const book = await getDocsBook(bookKey);
+        res.set({
+            "Cache-Control": "no-cache",
+            ETag: `"json-${bookKey}-${book.version}"`
+        });
+        if (req.fresh) return res.status(304).end();
+        res.status(200).json(
+            new ApiResponse(
+                200,
+                {
+                    book: bookKey,
+                    version: book.version,
+                    meta: book.meta,
+                    frontHtml: book.frontHtml,
+                    chapters: book.chapters
+                },
+                "Docs content"
+            )
+        );
+    } catch (error) {
+        next(error);
+    }
+});
+
 docsApiRouter.get("/meta", async (req, res, next) => {
     try {
-        const book = await getDocsBook();
+        const book = await getDocsBook(req.query.book === "otp" ? "otp" : "main");
         res.set("Cache-Control", "no-store");
         res.status(200).json(
             new ApiResponse(

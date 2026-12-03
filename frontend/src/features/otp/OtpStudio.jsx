@@ -1,6 +1,8 @@
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     OTP_API_BASE,
+    OTP_DOCS_URL,
     autoGenerateOtpTemplate,
     createOtpApp,
     createTestOtpSession,
@@ -140,6 +142,13 @@ export default function OtpStudio() {
                     </p>
                 </div>
                 <div className="otp-hero-actions">
+                    <Link
+                        to="/guide/otp"
+                        className="btn btn-secondary"
+                        title="Open OTP Studio & Vibe Coder's Guide"
+                    >
+                        <Icon name="fileText" size={15} /> OTP Docs
+                    </Link>
                     <button
                         type="button"
                         className="btn btn-secondary"

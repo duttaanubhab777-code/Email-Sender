@@ -83,7 +83,9 @@ Here is the idea in one picture. You have a website with a "Contact me" form. Wh
 
 > **A simple way to think about it:** Email Sender is like a **post office with a safe**. The visitor hands in a letter. The post office first locks a copy in the safe (the database), and only then sends the letter on its way. If the delivery van breaks down, the letter is still in the safe, and the post office tries again later. Nothing is ever lost.
 
-It is not "just a form handler". Around that one idea the project grows into a complete platform: OTP-based accounts, an admin panel, a permission system between admins, a self-destruct **Kill Switch**, phone notifications, and an installable mobile app.
+It is not "just a form handler". Around that one idea the project grows into a complete platform: **OTP Studio (Co-Branded OTP-as-a-Service & Hosted Verify Page)**, OTP-based accounts with **Sync DM + Gmail fallback**, a redesigned **Admin Command Center with Analytics**, a permission system between admins, a self-destruct **Kill Switch**, phone notifications, and an installable mobile app.
+
+> **Looking to add 6-digit OTP verification to your own app or website?** Jump to the [OTP Studio chapter](#-otp-studio--hosted-verify-developer-otp-as-a-service) below, or open the dedicated beginner & Vibe Coder **[OTP Studio Complete Guide](/docs/otp)**.
 
 <p align="center">
   <img src="docs/assets/email-journey.svg" width="100%" alt="Animated journey of one message from the visitor to your inbox"/>
@@ -113,6 +115,7 @@ It is not "just a form handler". Around that one idea the project grows into a c
 - [Project Structure](#-project-structure)
 - [Getting Started](#-getting-started)
 - [Using the API (Embed on Your Website)](#-using-the-api-embed-on-your-website)
+- [OTP Studio & Hosted Verify (Developer OTP-as-a-Service)](#-otp-studio--hosted-verify-developer-otp-as-a-service)
 - [The Why Book — Every Big Decision Explained](#-the-why-book--every-big-decision-explained)
 - [My Playbook — The Tactics I Followed](#-my-playbook--the-tactics-i-followed)
 - [Deployment Guide](#%EF%B8%8F-deployment-guide)
@@ -198,6 +201,17 @@ You do not need to know these words before you start. Come back to this table wh
 - **Safe login sessions.** Short-lived access token + longer refresh token, both stored in **httpOnly cookies**. Blocked users are locked out immediately, even with an old token.
 - **Login history.** The last 20 logins (IP + time) are recorded for every user and are visible to admins.
 - **Avatar upload** to Cloudinary, with temporary files cleaned up.
+
+### 🔐 OTP Studio & Co-Branded OTP-as-a-Service
+
+- **Your own OTP platform for external websites & apps:** Create branded OTP Apps with your company name, verified domain, website URL, and Cloudinary logo.
+- **3 flexible integration modes:**
+  1. **Hosted Verify Page (Recommended · Free-Host Safe):** Ready-made `[Your Logo] × [Email Sender]` Dark/Light verification page on Vercel CDN. Supports **Zero-Proxy Signed Redirect** (`GET /session/start` + local HMAC callback) so it works even on **PythonAnywhere Free** and shared hosts that block outbound `POST` calls.
+  2. **Managed OTP API (`POST /send` + `POST /verify`):** Build your own OTP UI while Email Sender generates, hashes (SHA-256 HMAC), stores (TTL), delivers, and verifies codes.
+  3. **Send-Only API (`POST /send` with your own `otp`):** Keep your own OTP database and use Email Sender purely for reliable co-branded delivery.
+- **Smart Sync DM → Gmail fallback:** Automatically checks if the recipient has a **Sync** account for instant `<1s` DM delivery, or falls back to a co-branded Gmail message.
+- **Optional Login / 2FA per app:** Toggle `Register`, `Forgot Password`, `Login / 2FA` (OFF by default), and `Security Verify` independently per OTP app.
+- **13-framework Playground & dedicated Vibe Coder Docs:** Copy-paste safe `.env`-based code snippets in 13 languages/frameworks plus a dedicated **[OTP Studio & Vibe Coder's Guide](/docs/otp)** with animated diagrams and AI prompts.
 
 ### 🛡️ Admin Tools
 
@@ -737,6 +751,31 @@ curl -X POST "https://YOUR-VERCEL-DOMAIN.vercel.app/api/v1/mail/send" \
 
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:0B57C4,100:FF7A1A&height=3&width=100%" width="100%" alt="divider"/>
+
+## 🔐 OTP Studio & Hosted Verify (Developer OTP-as-a-Service)
+
+In addition to contact forms, **Email Sender** now includes a full **Developer OTP Platform** (`OTP Studio`) powered by a dedicated, zero-cold-start Vercel microservice (`vercel-otp/`).
+
+<p align="center">
+  <img src="docs/assets/otp-architecture-flow.svg" width="100%" alt="Animated Email Sender OTP Studio Co-Branded Delivery Flow"/>
+</p>
+
+### How It Works in Simple Words
+
+1. **Create an OTP App** inside the **OTP** tab of your Email Sender dashboard (upload your logo, add your domain, and customize your co-branded template).
+2. **Keep your key in `.env`:** Copy `EMAIL_SENDER_OTP_KEY=...` into your server `.env` file (never hardcode it in frontend HTML/JS).
+3. **Pick 1 of 3 Integration Modes:**
+   - **Hosted Verify Page (Zero-Proxy Signed Redirect — Free-Host Safe):** Zero OTP UI to build. Your server signs a short-lived HMAC URL locally and redirects the browser to `GET /api/v1/otp/session/start`. Works on **PythonAnywhere Free**, InfinityFree, Vercel, Render, and VPS with **zero outbound HTTP calls**.
+   - **Managed OTP API:** Call `POST /api/v1/otp/send` and `POST /api/v1/otp/verify` from your backend while using your own custom OTP input UI.
+   - **Send-Only API:** Pass your own generated `otp` to `POST /api/v1/otp/send` for instant Sync DM or co-branded Gmail delivery.
+
+### Want Diagrams, AI Prompts & Full Step-by-Step Setup?
+
+We wrote a dedicated, beginner-friendly second book just for OTP Studio — complete with animated diagrams, **Zero-Proxy Free Hosting guide**, and **copy-paste Vibe Coder prompts** for Cursor, Gemini, ChatGPT, and Bolt:
+
+> **[Open the Complete OTP Studio & Vibe Coder's Guide (`/docs/otp`)](/docs/otp)**
+
+---
 
 ## 🧠 The Why Book — Every Big Decision Explained
 

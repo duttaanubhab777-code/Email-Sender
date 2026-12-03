@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-labelledby="t1 d1">
+<title id="t1">Email Sender OTP Studio — End-to-End Co-Branded OTP Architecture</title>
+<desc id="d1">Your website or app connects to the Vercel OTP microservice. Vercel OTP checks Sync availability first for instant DM delivery, or falls back to Co-Branded Gmail via PythonAnywhere Mail Relay, sharing the same MongoDB database as the main Email Sender dashboard.</desc>
+<defs>
+  <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#061428"/><stop offset="1" stop-color="#11294a"/></linearGradient>
+  <linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+  <linearGradient id="gGreen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#059669"/><stop offset="1" stop-color="#34d399"/></linearGradient>
+  <linearGradient id="gOrange" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ea580c"/><stop offset="1" stop-color="#fbbf24"/></linearGradient>
+  <style>
+    .h1{font:800 24px system-ui,Segoe UI,sans-serif;fill:#f8fafc}
+    .sub{font:500 13px system-ui,Segoe UI,sans-serif;fill:#94a3b8}
+    .tag{font:700 11px system-ui,Segoe UI,sans-serif;fill:#7dd3fc;letter-spacing:.9px}
+    .tagG{font:700 11px system-ui,Segoe UI,sans-serif;fill:#6ee7b7;letter-spacing:.9px}
+    .tagO{font:700 11px system-ui,Segoe UI,sans-serif;fill:#fcd34d;letter-spacing:.9px}
+    .card{fill:#0e223d;stroke:#335d96;stroke-width:2}
+    .cardG{fill:#0b2a27;stroke:#10b981;stroke-width:2}
+    .cardO{fill:#261e14;stroke:#f59e0b;stroke-width:2}
+    .cardP{fill:#171d3a;stroke:#818cf8;stroke-width:2}
+    .lbl{font:700 16px system-ui,Segoe UI,sans-serif;fill:#f8fafc;text-anchor:middle}
+    .sm{font:500 12px system-ui,Segoe UI,sans-serif;fill:#cbd5e1;text-anchor:middle}
+    .mono{font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#93c5fd;text-anchor:middle}
+    .dashB{fill:none;stroke:#38bdf8;stroke-width:3;stroke-linecap:round;stroke-dasharray:8 10}
+    .dashG{fill:none;stroke:#34d399;stroke-width:3;stroke-linecap:round;stroke-dasharray:8 10}
+    .dashO{fill:none;stroke:#fbbf24;stroke-width:3;stroke-linecap:round;stroke-dasharray:8 10}
+    .dashP{fill:none;stroke:#a5b4fc;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:6 8}
+  </style>
+</defs>
+<rect width="1200" height="500" rx="24" fill="url(#bg1)"/>
+<text x="600" y="42" class="h1" text-anchor="middle">Email Sender OTP · Smart Co-Branded Delivery Flow</text>
+<text x="600" y="66" class="sub" text-anchor="middle">Instant Sync DM first · Automatic Co-Branded Gmail fallback · Shared MongoDB · Zero cold-start lag</text>
+
+<!-- Animated Flow Paths -->
+<!-- App -> Vercel OTP -->
+<path d="M225 225 H365" class="dashB">
+  <animate attributeName="stroke-dashoffset" from="0" to="-72" dur="1.8s" repeatCount="indefinite"/>
+</path>
+<!-- Vercel OTP -> Sync DM (Top Branch) -->
+<path d="M575 195 C645 195, 650 155, 720 155 H945" class="dashG">
+  <animate attributeName="stroke-dashoffset" from="0" to="-72" dur="1.7s" repeatCount="indefinite"/>
+</path>
+<!-- Vercel OTP -> Mail Relay -> Gmail (Bottom Branch) -->
+<path d="M575 255 C645 255, 650 295, 720 295 H945" class="dashO">
+  <animate attributeName="stroke-dashoffset" from="0" to="-72" dur="2.1s" repeatCount="indefinite"/>
+</path>
+<!-- Vercel OTP <-> MongoDB -->
+<path d="M470 285 V372" class="dashP">
+  <animate attributeName="stroke-dashoffset" from="0" to="-56" dur="2s" repeatCount="indefinite"/>
+</path>
+<!-- Email Sender Studio <-> MongoDB -->
+<path d="M225 418 H365" class="dashP">
+  <animate attributeName="stroke-dashoffset" from="0" to="-56" dur="2.2s" repeatCount="indefinite"/>
+</path>
+
+<!-- Labels on paths -->
+<text x="295" y="212" class="tag" text-anchor="middle">START / API</text>
+<text x="665" y="142" class="tagG" text-anchor="middle">SYNC FOUND (INSTANT)</text>
+<text x="665" y="318" class="tagO" text-anchor="middle">NO SYNC / EMAIL FALLBACK</text>
+
+<!-- Node 1: Developer App -->
+<g>
+  <rect x="45" y="168" width="180" height="114" rx="18" class="card"/>
+  <text x="135" y="205" class="lbl">Your App / Site</text>
+  <text x="135" y="229" class="sm">Flask · Express · Next.js</text>
+  <text x="135" y="248" class="sm">PHP · Django · React</text>
+  <text x="135" y="268" class="mono">EMAIL_SENDER_OTP_KEY</text>
+</g>
+
+<!-- Node 2: Vercel OTP Microservice -->
+<g>
+  <circle cx="470" cy="225" r="76" fill="none" stroke="#38bdf8" opacity=".2">
+    <animate attributeName="r" values="64;82;64" dur="3.2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values=".3;.03;.3" dur="3.2s" repeatCount="indefinite"/>
+  </circle>
+  <rect x="365" y="165" width="210" height="120" rx="18" class="card"/>
+  <text x="470" y="200" class="lbl">Vercel OTP Engine</text>
+  <text x="470" y="223" class="sm">Hosted Verify + Dual API</text>
+  <text x="470" y="243" class="sm">HMAC · SHA-256 · Rate Limit</text>
+  <text x="470" y="264" class="mono">/api/v1/otp/* &amp; /verify.html</text>
+</g>
+
+<!-- Node 3A: Sync Business API -->
+<g>
+  <rect x="720" y="105" width="185" height="100" rx="16" class="cardG"/>
+  <text x="812" y="141" class="lbl">Sync Chat API</text>
+  <text x="812" y="164" class="sm">Checks if user is on Sync</text>
+  <text x="812" y="184" class="mono">Instant DM Delivery</text>
+</g>
+
+<!-- Node 3B: PythonAnywhere Mail Relay -->
+<g>
+  <rect x="720" y="245" width="185" height="100" rx="16" class="cardO"/>
+  <text x="812" y="281" class="lbl">Mail Relay</text>
+  <text x="812" y="304" class="sm">Co-Branded HTML Email</text>
+  <text x="812" y="324" class="mono">[Your Logo] x Email Sender</text>
+</g>
+
+<!-- Node 4A: User Sync App -->
+<g>
+  <rect x="945" y="105" width="210" height="100" rx="16" class="cardG"/>
+  <text x="1050" y="141" class="lbl">User's Sync DM</text>
+  <text x="1050" y="164" class="sm">Arrives in &lt; 1 second</text>
+  <text x="1050" y="184" class="sm">Zero spam-folder delay</text>
+</g>
+
+<!-- Node 4B: User Gmail Inbox -->
+<g>
+  <rect x="945" y="245" width="210" height="100" rx="16" class="cardO"/>
+  <text x="1050" y="281" class="lbl">User's Gmail Inbox</text>
+  <text x="1050" y="304" class="sm">Verified Brand Header</text>
+  <text x="1050" y="324" class="sm">6-digit code + warning</text>
+</g>
+
+<!-- Node 5: Shared MongoDB -->
+<g>
+  <rect x="365" y="372" width="210" height="92" rx="16" class="cardP"/>
+  <text x="470" y="407" class="lbl">MongoDB (email-sender)</text>
+  <text x="470" y="429" class="sm">OtpApps · Hashed OTPs (TTL)</text>
+  <text x="470" y="448" class="sm">Sessions · Live Delivery Logs</text>
+</g>
+
+<!-- Node 6: Email Sender Studio Dashboard -->
+<g>
+  <rect x="45" y="372" width="180" height="92" rx="16" class="cardP"/>
+  <text x="135" y="407" class="lbl">OTP Studio UI</text>
+  <text x="135" y="429" class="sm">Brand Logo · Theme</text>
+  <text x="135" y="448" class="sm">Flows · API Keys · Stats</text>
+</g>
+
+<!-- Footer Note -->
+<rect x="645" y="388" width="510" height="62" rx="14" fill="#0b1d36" stroke="#24456f" stroke-width="1.5"/>
+<text x="900" y="414" class="lbl" style="font-size:14px">Verified Callback Back to Your App</text>
+<text x="900" y="435" class="sm">Once the user enters the right code, Email Sender signs the result with HMAC-SHA256.</text>
+</svg>

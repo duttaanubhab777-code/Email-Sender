@@ -14,6 +14,29 @@ export const REPO_ROOT = path.resolve(__dirname, "../../..");
 export const README_PATH = process.env.DOCS_README_PATH
     ? path.resolve(process.env.DOCS_README_PATH)
     : path.join(REPO_ROOT, "README.md");
+export const OTP_GUIDE_PATH = path.join(REPO_ROOT, "docs/OTP_GUIDE.md");
+
+const BOOKS = {
+    main: {
+        id: "main",
+        filePath: README_PATH,
+        sourceName: "README.md",
+        kicker: "The Complete Guide",
+        defaultTitle: "Email Sender",
+        defaultSubtitle: "A Contact Form & Co-Branded OTP API — Messages Straight to Your Inbox",
+        defaultTags: "Node.js · Express · MongoDB · React · Vite · Vercel OTP · Sync · PWA"
+    },
+    otp: {
+        id: "otp",
+        filePath: OTP_GUIDE_PATH,
+        sourceName: "docs/OTP_GUIDE.md",
+        kicker: "Beginner & Vibe Coder's Guide",
+        defaultTitle: "Email Sender OTP Studio",
+        defaultSubtitle:
+            "Co-Branded 6-Digit OTP, Hosted Verify Page & Zero-Proxy Free-Hosting Guide",
+        defaultTags: "Hosted Verify · Zero-Proxy HMAC · Sync DM · Gmail · PythonAnywhere Free · 13 Frameworks"
+    }
+};
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -31,7 +54,7 @@ const loadHighlighter = async () => {
     return highlighter;
 };
 
-/* ---------- README -> chapters ---------- */
+/* ---------- Markdown -> chapters ---------- */
 const readPkg = file => {
     try {
         return JSON.parse(fs.readFileSync(path.join(REPO_ROOT, file), "utf8"));
@@ -49,9 +72,10 @@ const cleanHtml = html =>
 
 const textOf = html => html.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ");
 
-async function buildBook() {
-    const raw = await fs.promises.readFile(README_PATH, "utf8");
-    const stat = await fs.promises.stat(README_PATH);
+async function buildBook(bookKey = "main") {
+    const cfg = BOOKS[bookKey] || BOOKS.main;
+    const raw = await fs.promises.readFile(cfg.filePath, "utf8");
+    const stat = await fs.promises.stat(cfg.filePath);
     const highlight = await loadHighlighter();
 
     const repo =
@@ -59,7 +83,7 @@ async function buildBook() {
         (raw.match(/github\.com\/([\w.-]+\/[\w.-]+?)(?:[/)?"'\s]|$)/) || [])[1] ||
         "";
 
-    const { blocks, blockHtml, join } = renderMarkdown(raw, { repo, highlight });
+    const { blocks, blockHtml } = renderMarkdown(raw, { repo, highlight });
 
     // heading renderer for h3..h6 inside chapters (adds the small # link)
     const renderBlock = b =>
@@ -69,7 +93,9 @@ async function buildBook() {
 
     // 1) front matter (everything above the first "##")  2) one chapter per "##"
     const firstH2 = blocks.findIndex(b => b.kind === "heading" && b.level === 2);
-    const front = (firstH2 === -1 ? blocks : blocks.slice(0, firstH2)).filter(b => b.kind !== "heading" || b.level > 1);
+    const front = (firstH2 === -1 ? blocks : blocks.slice(0, firstH2)).filter(
+        b => b.kind !== "heading" || b.level > 1
+    );
     const chapters = [];
     let cur = null;
     for (const b of firstH2 === -1 ? [] : blocks.slice(firstH2)) {
@@ -91,7 +117,7 @@ async function buildBook() {
     }
     const frontHtml = cleanHtml(front.map(renderBlock).join("\n")).trim();
 
-    // cover info — read from the README itself, so it stays in sync
+    // cover info — read from the markdown itself when present
     const bannerText = raw.match(/text=([^&)"\s]+)/);
     const bannerDesc = raw.match(/desc=([^&)"\s]+)/);
     const dec = s => {
@@ -106,12 +132,20 @@ async function buildBook() {
     const words = textOf(chapters.map(c => c.html).join(" ")).split(/\s+/).filter(Boolean).length;
 
     const meta = {
-        title: bannerText ? dec(bannerText[1]) : "Email Sender",
-        subtitle: bannerDesc ? dec(bannerDesc[1]) : "A Contact Form API — Messages Straight to Your Inbox",
-        tags: "Node.js · Express · MongoDB · React · Vite · PWA",
-        author: pkg.author || "",
+        bookId: cfg.id,
+        kicker: cfg.kicker,
+        sourceName: cfg.sourceName,
+        title: cfg.id === "main" && bannerText ? dec(bannerText[1]) : cfg.defaultTitle,
+        subtitle: cfg.id === "main" && bannerDesc ? dec(bannerDesc[1]) : cfg.defaultSubtitle,
+        tags: cfg.defaultTags,
+        author: pkg.author || "Anubhab Dutta",
         edition: `v${pkg.version || rootPkg.version || "1.0.0"}`,
-        updated: stat.mtime.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }),
+        updated: stat.mtime.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            timeZone: "UTC"
+        }),
         chapters: chapters.length,
         minutes: Math.max(1, Math.round(words / 200))
     };
@@ -121,30 +155,42 @@ async function buildBook() {
     return {
         html,
         gz: zlib.gzipSync(html, { level: 9 }),
-        etag: `"${version}"`,
+        etag: `"${cfg.id}-${version}"`,
         version,
         updatedAt: stat.mtime,
         title: meta.title,
+        meta,
+        frontHtml,
+        chapters: chapters.map(c => ({
+            id: c.id,
+            title: c.title,
+            subs: c.subs,
+            html: c.html
+        })),
         mtimeMs: stat.mtimeMs,
         size: stat.size
     };
 }
 
-/* ---------- cache: README বদলালে (mtime/size) পরের request এই নতুন করে বানায় ---------- */
-let cache = null;
-let building = null;
+/* ---------- cache per book: ফাইল বদলালে (mtime/size) পরের request এই নতুন করে বানায় ---------- */
+const caches = {};
+const buildings = {};
 
-export async function getDocsBook() {
-    const stat = await fs.promises.stat(README_PATH); // না থাকলে error → route 503 দেখায়
-    if (cache && cache.mtimeMs === stat.mtimeMs && cache.size === stat.size) return cache;
-    if (!building) {
-        building = buildBook()
-            .then(book => (cache = book))
+export async function getDocsBook(bookKey = "main") {
+    const key = BOOKS[bookKey] ? bookKey : "main";
+    const cfg = BOOKS[key];
+    const stat = await fs.promises.stat(cfg.filePath); // না থাকলে error → route 503 দেখায়
+    if (caches[key] && caches[key].mtimeMs === stat.mtimeMs && caches[key].size === stat.size) {
+        return caches[key];
+    }
+    if (!buildings[key]) {
+        buildings[key] = buildBook(key)
+            .then(book => (caches[key] = book))
             .finally(() => {
-                building = null;
+                buildings[key] = null;
             });
     }
-    return building;
+    return buildings[key];
 }
 
 /* ---------- download counter ---------- */

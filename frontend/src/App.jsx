@@ -23,6 +23,7 @@ import Approvals from "./features/approvals/Approvals";
 import KillSwitch from "./features/killswitch/KillSwitch";
 import SystemStatus from "./features/system/SystemStatus";
 import Notifications from "./features/notifications/Notifications";
+import DocsReader from "./features/docs/DocsReader";
 import NotFound from "./features/notfound/NotFound";
 
 // Frontend route গুলো ব্যাকএন্ডের API path এর সাথে হুবহু মেলানো:
@@ -41,6 +42,8 @@ function App() {
             <Routes>
                 {/* সবার জন্য খোলা (লগইন থাকুক বা না থাকুক) */}
                 <Route path="/system/status" element={<SystemStatus />} />
+                <Route path="/guide" element={<DocsReader defaultBook="main" />} />
+                <Route path="/guide/:book" element={<DocsReader />} />
 
                 {/* শুধু লগআউট ইউজারদের জন্য */}
                 <Route element={<PublicRoute />}>
