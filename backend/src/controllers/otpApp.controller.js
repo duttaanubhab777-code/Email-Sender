@@ -30,6 +30,53 @@ const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const MAX_APPS_PER_USER = 10;
 const RESEND_COOLDOWN_MS = 30_000;
 
+const DEFAULT_FLOWS = {
+    register: true,
+    forgot_password: true,
+    login: false,
+    verify: true
+};
+
+const parseEnabledFlows = (raw, fallback = DEFAULT_FLOWS) => {
+    let obj = raw;
+    if (typeof raw === "string") {
+        try {
+            obj = JSON.parse(raw);
+        } catch {
+            obj = null;
+        }
+    }
+    if (!obj || typeof obj !== "object") return { ...fallback };
+    const toBool = (v, fb) =>
+        v === undefined ? fb : v === true || v === "true";
+    return {
+        register: toBool(obj.register, fallback.register),
+        forgot_password: toBool(obj.forgot_password, fallback.forgot_password),
+        login: toBool(obj.login, fallback.login),
+        verify: toBool(obj.verify, fallback.verify)
+    };
+};
+
+const assertFlowEnabled = (app, purpose) => {
+    const flows = { ...DEFAULT_FLOWS, ...(app.enabledFlows || {}) };
+    const key = purpose in flows ? purpose : "verify";
+    if (flows[key] === false) {
+        const label =
+            key === "login"
+                ? "Login OTP"
+                : key === "forgot_password"
+                  ? "Forgot Password OTP"
+                  : key === "register"
+                    ? "Register OTP"
+                    : "Verification OTP";
+        throw new ApiError(
+            403,
+            `${label} is disabled for this app. Enable it in OTP Studio → Brand & Settings.`
+        );
+    }
+};
+
+
 const generateApiKey = () =>
     `es_otp_${crypto.randomBytes(24).toString("hex")}`;
 
@@ -117,6 +164,7 @@ const createOtpApp = asyncHandler(async (req, res) => {
         req.body.deliveryPolicy === "email_only" ? "email_only" : "auto";
     const strictDomain =
         req.body.strictDomain === true || req.body.strictDomain === "true";
+    const enabledFlows = parseEnabledFlows(req.body.enabledFlows, DEFAULT_FLOWS);
 
     const autoTpl = autoGenerateTemplate({
         companyName: brand.companyName,
@@ -133,6 +181,7 @@ const createOtpApp = asyncHandler(async (req, res) => {
         apiKey: generateApiKey(),
         deliveryPolicy,
         strictDomain,
+        enabledFlows,
         template: {
             ...autoTpl,
             otpLength: 6,
@@ -174,6 +223,10 @@ const updateOtpApp = asyncHandler(async (req, res) => {
     }
     if (req.body.isActive !== undefined) {
         app.isActive = req.body.isActive === true || req.body.isActive === "true";
+    }
+    if (req.body.enabledFlows !== undefined) {
+        const currentFlows = { ...DEFAULT_FLOWS, ...(app.enabledFlows?.toObject?.() || app.enabledFlows || {}) };
+        app.enabledFlows = parseEnabledFlows(req.body.enabledFlows, currentFlows);
     }
 
     if (req.file?.path) {
@@ -346,6 +399,8 @@ async function dispatchOtpCore({
             .toLowerCase()
             .replace(/[^a-z0-9_-]/g, "")
             .slice(0, 32) || "verify";
+
+    assertFlowEnabled(app, cleanPurpose);
 
     const isSendOnly =
         customOtp !== undefined &&
@@ -533,6 +588,7 @@ async function verifyOtpCore({ app, email, otp, purpose = "verify" }) {
     if (!isEmail(cleanEmail) || !cleanCode) {
         throw new ApiError(400, "Email and otp are required");
     }
+    assertFlowEnabled(app, cleanPurpose);
 
     const doc = await ExternalOtp.findOne({
         otpApp: app._id,

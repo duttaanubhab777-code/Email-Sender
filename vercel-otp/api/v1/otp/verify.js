@@ -2,6 +2,7 @@ import crypto from "crypto";
 import {
     EMAIL_RE,
     authenticateOtpKey,
+    checkFlowEnabled,
     fail,
     hashOtp,
     ok,
@@ -33,6 +34,8 @@ export default async function handler(req, res) {
         if (!EMAIL_RE.test(cleanEmail) || !cleanCode) {
             return fail(res, 400, "Email and otp are required");
         }
+        const flowErr = checkFlowEnabled(app, cleanPurpose);
+        if (flowErr) return fail(res, 403, flowErr);
 
         const doc = await ExternalOtp.findOne({
             otpApp: app._id,

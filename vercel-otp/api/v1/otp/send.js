@@ -2,6 +2,7 @@ import crypto from "crypto";
 import {
     EMAIL_RE,
     authenticateOtpKey,
+    checkFlowEnabled,
     fail,
     hashOtp,
     ok,
@@ -42,6 +43,9 @@ export default async function handler(req, res) {
                 .toLowerCase()
                 .replace(/[^a-z0-9_-]/g, "")
                 .slice(0, 32) || "verify";
+
+        const flowErr = checkFlowEnabled(app, cleanPurpose);
+        if (flowErr) return fail(res, 403, flowErr);
 
         const isSendOnly =
             body.otp !== undefined &&

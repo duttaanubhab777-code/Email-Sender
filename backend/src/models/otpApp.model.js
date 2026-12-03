@@ -68,6 +68,14 @@ const otpAppSchema = new mongoose.Schema(
             default: false
         },
 
+        // ---- Optional Per-Flow OTP Controls (Login OTP is OFF by default) ----
+        enabledFlows: {
+            register: { type: Boolean, default: true },
+            forgot_password: { type: Boolean, default: true },
+            login: { type: Boolean, default: false },
+            verify: { type: Boolean, default: true }
+        },
+
         // ---- Template Studio Settings (Core collaboration header/box/warning/footer stay locked by default) ----
         template: {
             theme: {

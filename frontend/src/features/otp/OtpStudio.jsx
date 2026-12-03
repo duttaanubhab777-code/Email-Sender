@@ -26,7 +26,7 @@ import {
     ErrorState,
     Skeleton
 } from "../../components/ui/Bits";
-import { OTP_SNIPPET_TABS, buildOtpSnippets } from "../../lib/otpSnippets";
+import { OTP_FLOW_OPTIONS, OTP_SNIPPET_TABS, buildOtpSnippets } from "../../lib/otpSnippets";
 import { highlight } from "../../lib/highlight";
 import { fmtNum, maskKey, timeAgo } from "../../lib/format";
 import logoMark from "../../assets/logo-mark.png";
@@ -54,6 +54,21 @@ const PURPOSES = [
 ];
 
 const SWATCHES = ["#1a6dff", "#0ea5e9", "#10b981", "#f97316", "#6366f1", "#e11d48"];
+
+const DEFAULT_FLOWS = {
+    register: true,
+    forgot_password: true,
+    login: false,
+    verify: true
+};
+
+const FLOW_CARDS = [
+    { id: "register", label: "Register / Sign-up", sub: "Verify email during new account creation" },
+    { id: "forgot_password", label: "Forgot Password", sub: "Verify identity before resetting password" },
+    { id: "login", label: "Login / 2FA", sub: "Optional — keep OFF if you use password login", optional: true },
+    { id: "verify", label: "Security Verify", sub: "Confirm sensitive actions & custom purposes" }
+];
+
 
 
 
@@ -208,6 +223,7 @@ export default function OtpStudio() {
                             key={currentApp._id}
                             app={currentApp}
                             userEmail={user?.email || ""}
+                            onUpdated={replaceApp}
                             toast={toast}
                         />
                     )}
@@ -245,6 +261,7 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
     const [websiteUrl, setWebsiteUrl] = useState("");
     const [deliveryPolicy, setDeliveryPolicy] = useState("auto");
     const [strictDomain, setStrictDomain] = useState(false);
+    const [enabledFlows, setEnabledFlows] = useState({ ...DEFAULT_FLOWS });
     const [logoFile, setLogoFile] = useState(null);
     const [logoPreview, setLogoPreview] = useState("");
     const [busy, setBusy] = useState(false);
@@ -290,6 +307,7 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
             fd.append("websiteUrl", websiteUrl.trim());
             fd.append("deliveryPolicy", deliveryPolicy);
             fd.append("strictDomain", String(strictDomain));
+            fd.append("enabledFlows", JSON.stringify(enabledFlows));
             fd.append("logo", logoFile);
             const app = await createOtpApp(fd);
             onCreated(app);
@@ -453,6 +471,40 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
                             />
                             <span>Only allow browser requests from {domain || "your domain"}</span>
                         </label>
+                    </div>
+                </div>
+
+                <div className="field">
+                    <label className="label">
+                        Enabled OTP Flows <small>(Login OTP is optional &amp; OFF by default)</small>
+                    </label>
+                    <div className="adm-choice-grid">
+                        {FLOW_CARDS.map(fc => {
+                            const on = Boolean(enabledFlows[fc.id]);
+                            return (
+                                <button
+                                    key={fc.id}
+                                    type="button"
+                                    className={`adm-choice-card ${on ? "active" : ""}`}
+                                    onClick={() =>
+                                        setEnabledFlows(f => ({ ...f, [fc.id]: !f[fc.id] }))
+                                    }
+                                >
+                                    <div className="adm-choice-txt">
+                                        <b>
+                                            {fc.label}{" "}
+                                            {fc.optional && (
+                                                <span className="otp-opt-badge">Optional</span>
+                                            )}
+                                        </b>
+                                        <small>{fc.sub}</small>
+                                    </div>
+                                    <span className="adm-choice-check">
+                                        {on && <Icon name="check" size={13} strokeWidth={3} />}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
@@ -895,31 +947,70 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
 // =========================================================================
 // 3. Code Snippets & Live Test Playground Tab
 // =========================================================================
-function CodePlaygroundTab({ app, userEmail, toast }) {
+function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
     const [mode, setMode] = useState("managed"); // managed | send_only
+    const flows = useMemo(
+        () => ({ ...DEFAULT_FLOWS, ...(app.enabledFlows || {}) }),
+        [app.enabledFlows]
+    );
+    const firstEnabled =
+        ["register", "forgot_password", "verify", "login"].find(k => flows[k]) || "register";
+
+    const [flow, setFlow] = useState(firstEnabled);
     const [lang, setLang] = useState("node");
     const [endpoint, setEndpoint] = useState(OTP_API_BASE);
+    const [togglingFlow, setTogglingFlow] = useState(false);
 
     // Live Playground state
     const [testEmail, setTestEmail] = useState(userEmail);
+    const [testPurpose, setTestPurpose] = useState(firstEnabled);
+
+    useEffect(() => {
+        if (!flows[testPurpose]) setTestPurpose(firstEnabled);
+    }, [flows, testPurpose, firstEnabled]);
+
+    async function toggleFlow(flowKey, nextVal) {
+        setTogglingFlow(true);
+        try {
+            const fresh = await updateOtpApp(app._id, {
+                enabledFlows: { ...flows, [flowKey]: nextVal }
+            });
+            onUpdated?.(fresh);
+            toast.success(
+                `${flowKey === "login" ? "Login / 2FA" : flowKey} OTP ${nextVal ? "enabled" : "disabled"}`
+            );
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setTogglingFlow(false);
+        }
+    }
     const [testChannel, setTestChannel] = useState("auto");
     const [customOtp, setCustomOtp] = useState("");
     const [verifyCode, setVerifyCode] = useState("");
     const [sending, setSending] = useState(false);
     const [verifying, setVerifying] = useState(false);
+    const [resendLeft, setResendLeft] = useState(0);
     const [lastSendRes, setLastSendRes] = useState(null);
     const [verifyRes, setVerifyRes] = useState(null);
 
     const [expanded, setExpanded] = useState(false);
+
+    useEffect(() => {
+        if (resendLeft <= 0) return;
+        const id = setTimeout(() => setResendLeft(s => s - 1), 1000);
+        return () => clearTimeout(id);
+    }, [resendLeft]);
 
     const snippets = useMemo(
         () =>
             buildOtpSnippets({
                 endpoint,
                 companyName: app.companyName,
-                mode
+                mode,
+                flow
             }),
-        [endpoint, app.companyName, mode]
+        [endpoint, app.companyName, mode, flow]
     );
 
     const activeLang = OTP_SNIPPET_TABS.find(l => l.id === lang) || OTP_SNIPPET_TABS[0];
@@ -930,7 +1021,7 @@ function CodePlaygroundTab({ app, userEmail, toast }) {
     );
 
     async function handleTestSend(e) {
-        e.preventDefault();
+        e?.preventDefault();
         setSending(true);
         setVerifyRes(null);
         try {
@@ -938,15 +1029,17 @@ function CodePlaygroundTab({ app, userEmail, toast }) {
                 email: testEmail.trim(),
                 channel: testChannel,
                 otp: mode === "send_only" ? customOtp.trim() || "482910" : undefined,
-                purpose: "test"
+                purpose: testPurpose
             });
             setLastSendRes(res);
+            setResendLeft(res.resendAfterSeconds || 30);
             toast.success(
                 res.channel === "sync"
-                    ? "Test OTP sent via Sync DM!"
-                    : "Test OTP sent via Email!"
+                    ? `Test ${testPurpose} OTP sent via Sync DM!`
+                    : `Test ${testPurpose} OTP sent via Email!`
             );
         } catch (err) {
+            if (err.retryAfter) setResendLeft(err.retryAfter);
             toast.error(err.message);
         } finally {
             setSending(false);
@@ -961,7 +1054,7 @@ function CodePlaygroundTab({ app, userEmail, toast }) {
             const res = await testVerifyOtpApp(app._id, {
                 email: testEmail.trim(),
                 otp: verifyCode.trim(),
-                purpose: "test"
+                purpose: lastSendRes?.purpose || testPurpose
             });
             setVerifyRes(res);
             setVerifyCode("");
@@ -1053,6 +1146,52 @@ function CodePlaygroundTab({ app, userEmail, toast }) {
                         onChange={e => setEndpoint(e.target.value)}
                         placeholder="https://your-vercel-otp.vercel.app/api/v1/otp"
                     />
+                </div>
+
+                <div className="field" style={{ marginBottom: 12 }}>
+                    <label className="label" style={{ marginBottom: 6 }}>
+                        Use-Case Flow <small>(Login OTP is optional — toggle anytime)</small>
+                    </label>
+                    <div className="otp-lang-strip" style={{ marginBottom: 0 }}>
+                        {OTP_FLOW_OPTIONS.map(f => {
+                            const isOff = f.id !== "resend" && !flows[f.apiPurpose];
+                            return (
+                                <button
+                                    key={f.id}
+                                    type="button"
+                                    className={`otp-lang-pill ${flow === f.id ? "active" : ""} ${isOff ? "is-off" : ""}`}
+                                    onClick={() => {
+                                        setFlow(f.id);
+                                        if (f.id !== "resend" && !isOff) setTestPurpose(f.apiPurpose);
+                                    }}
+                                >
+                                    {f.label}
+                                    {isOff ? " (Off)" : f.optional ? " (Optional)" : ""}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {flow !== "resend" && !flows[flow] && (
+                        <div style={{ marginTop: 10 }}>
+                            <Callout tone="warn" icon="info">
+                                <div className="row between" style={{ gap: 10, flexWrap: "wrap" }}>
+                                    <p style={{ margin: 0 }}>
+                                        <b>{OTP_FLOW_OPTIONS.find(x => x.id === flow)?.label}</b> is
+                                        currently <b>OFF</b> for {app.companyName} (requests with{" "}
+                                        <code>purpose: "{flow}"</code> will be blocked with 403).
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary btn-sm"
+                                        disabled={togglingFlow}
+                                        onClick={() => toggleFlow(flow, true)}
+                                    >
+                                        {togglingFlow ? <span className="spin" /> : "Enable this flow"}
+                                    </button>
+                                </div>
+                            </Callout>
+                        </div>
+                    )}
                 </div>
 
                 <div className="otp-env-bar">
@@ -1153,20 +1292,45 @@ function CodePlaygroundTab({ app, userEmail, toast }) {
                             />
                         </div>
                         <div className="field">
-                            <label className="label" htmlFor="pg-ch">
-                                Channel
+                            <label className="label" htmlFor="pg-purpose">
+                                Flow / Purpose
                             </label>
                             <select
-                                id="pg-ch"
+                                id="pg-purpose"
                                 className="select"
-                                value={testChannel}
-                                onChange={e => setTestChannel(e.target.value)}
+                                value={testPurpose}
+                                onChange={e => setTestPurpose(e.target.value)}
                             >
-                                <option value="auto">Auto (Sync → Email fallback)</option>
-                                <option value="email">Email (Co-branded Gmail)</option>
-                                <option value="sync">Sync DM</option>
+                                <option value="register" disabled={!flows.register}>
+                                    Register / Sign-up{!flows.register ? " (Disabled)" : ""}
+                                </option>
+                                <option value="forgot_password" disabled={!flows.forgot_password}>
+                                    Forgot Password{!flows.forgot_password ? " (Disabled)" : ""}
+                                </option>
+                                <option value="login" disabled={!flows.login}>
+                                    Login / 2FA{!flows.login ? " (Optional · Disabled)" : " (Optional)"}
+                                </option>
+                                <option value="verify" disabled={!flows.verify}>
+                                    Security Verify{!flows.verify ? " (Disabled)" : ""}
+                                </option>
                             </select>
                         </div>
+                    </div>
+
+                    <div className="field">
+                        <label className="label" htmlFor="pg-ch">
+                            Delivery Channel
+                        </label>
+                        <select
+                            id="pg-ch"
+                            className="select"
+                            value={testChannel}
+                            onChange={e => setTestChannel(e.target.value)}
+                        >
+                            <option value="auto">Auto (Sync → Email fallback)</option>
+                            <option value="email">Email (Co-branded Gmail)</option>
+                            <option value="sync">Sync DM</option>
+                        </select>
                     </div>
 
                     {mode === "send_only" && (
@@ -1185,8 +1349,19 @@ function CodePlaygroundTab({ app, userEmail, toast }) {
                         </div>
                     )}
 
-                    <div className="row" style={{ justifyContent: "flex-end" }}>
-                        <button type="submit" className="btn btn-primary" disabled={sending}>
+                    <div className="row" style={{ justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+                        {lastSendRes && (
+                            <button
+                                type="button"
+                                className="btn btn-secondary"
+                                disabled={sending || resendLeft > 0}
+                                onClick={handleTestSend}
+                            >
+                                <Icon name="refresh" size={14} />{" "}
+                                {resendLeft > 0 ? `Resend in ${resendLeft}s` : "Resend OTP"}
+                            </button>
+                        )}
+                        <button type="submit" className="btn btn-primary" disabled={sending || (mode === "managed" && resendLeft > 0)}>
                             {sending ? (
                                 <span className="spin" />
                             ) : (
@@ -1258,6 +1433,10 @@ function BrandKeyTab({ app, onUpdated, onDeleted, toast }) {
     const [deliveryPolicy, setDeliveryPolicy] = useState(app.deliveryPolicy || "auto");
     const [strictDomain, setStrictDomain] = useState(Boolean(app.strictDomain));
     const [isActive, setIsActive] = useState(Boolean(app.isActive));
+    const [enabledFlows, setEnabledFlows] = useState({
+        ...DEFAULT_FLOWS,
+        ...(app.enabledFlows || {})
+    });
     const [logoFile, setLogoFile] = useState(null);
     const [logoPreview, setLogoPreview] = useState(app.logoUrl);
 
@@ -1272,7 +1451,9 @@ function BrandKeyTab({ app, onUpdated, onDeleted, toast }) {
             fd.append("websiteUrl", websiteUrl.trim());
             fd.append("deliveryPolicy", deliveryPolicy);
             fd.append("strictDomain", String(strictDomain));
+            fd.append("enabledFlows", JSON.stringify(enabledFlows));
             fd.append("isActive", String(isActive));
+            fd.append("enabledFlows", JSON.stringify(enabledFlows));
             if (logoFile) fd.append("logo", logoFile);
             const fresh = await updateOtpApp(app._id, fd);
             onUpdated(fresh);
@@ -1472,6 +1653,40 @@ function BrandKeyTab({ app, onUpdated, onDeleted, toast }) {
                                 />
                                 <span>Restrict browser Origin to {domain}</span>
                             </label>
+                        </div>
+                    </div>
+
+                    <div className="field">
+                        <label className="label">
+                            Enabled OTP Flows <small>(Turn Login OTP on only if your app needs it)</small>
+                        </label>
+                        <div className="adm-choice-grid">
+                            {FLOW_CARDS.map(fc => {
+                                const on = Boolean(enabledFlows[fc.id]);
+                                return (
+                                    <button
+                                        key={fc.id}
+                                        type="button"
+                                        className={`adm-choice-card ${on ? "active" : ""}`}
+                                        onClick={() =>
+                                            setEnabledFlows(f => ({ ...f, [fc.id]: !f[fc.id] }))
+                                        }
+                                    >
+                                        <div className="adm-choice-txt">
+                                            <b>
+                                                {fc.label}{" "}
+                                                {fc.optional && (
+                                                    <span className="otp-opt-badge">Optional</span>
+                                                )}
+                                            </b>
+                                            <small>{fc.sub}</small>
+                                        </div>
+                                        <span className="adm-choice-check">
+                                            {on && <Icon name="check" size={13} strokeWidth={3} />}
+                                        </span>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
 

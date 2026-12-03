@@ -1,5 +1,5 @@
 // Production-ready Dual-Mode OTP Code Snippets (NO raw API keys in comments or code!)
-// Always reads the secret safely from environment variables (EMAIL_SENDER_OTP_KEY).
+// Supports all flows: Register, Forgot Password, Login / 2FA, Resend OTP (cooldown), and Action Verify.
 
 export const OTP_SNIPPET_TABS = [
     { id: "node", label: "Node / Express", lang: "js", file: "otp.express.js" },
@@ -17,19 +17,322 @@ export const OTP_SNIPPET_TABS = [
     { id: "curl", label: "cURL", lang: "bash", file: "terminal.sh" }
 ];
 
+export const OTP_FLOW_OPTIONS = [
+    { id: "register", label: "Register", apiPurpose: "register", title: "Sign-up / Register" },
+    { id: "forgot_password", label: "Forgot Password", apiPurpose: "forgot_password", title: "Password Reset" },
+    { id: "login", label: "Login / 2FA", apiPurpose: "login", title: "Optional Login / 2FA Verification", optional: true },
+    { id: "resend", label: "Resend OTP", apiPurpose: "register", title: "Resend OTP (with 30s cooldown)" },
+    { id: "verify", label: "Security Verify", apiPurpose: "verify", title: "Sensitive Action Verify" }
+];
+
 export function buildOtpSnippets({
     endpoint = "https://email-sender-vercel-otp.vercel.app/api/v1/otp",
     companyName = "MyApp",
-    mode = "managed" // "managed" | "send_only"
+    mode = "managed", // "managed" | "send_only"
+    flow = "register" // "register" | "forgot_password" | "login" | "resend" | "verify"
 }) {
     const base = String(endpoint || "").replace(/\/+$/, "");
+    const meta = OTP_FLOW_OPTIONS.find(f => f.id === flow) || OTP_FLOW_OPTIONS[0];
+    const p = meta.apiPurpose;
+    const isResend = flow === "resend";
 
+    const routeSlug =
+        flow === "forgot_password"
+            ? "forgot-password"
+            : flow === "login"
+              ? "login"
+              : flow === "resend"
+                ? "resend"
+                : flow === "verify"
+                  ? "verify-action"
+                  : "register";
+
+    const afterVerifyComment =
+        flow === "forgot_password"
+            ? "Verified! Hash & update the user's new password in your DB"
+            : flow === "login"
+              ? "Verified! Issue JWT / session cookie to log the user in"
+              : flow === "verify"
+                ? "Verified! Proceed with the sensitive action"
+                : "Verified! Create the user account in your database";
+
+    // =========================================================================
+    // Special Resend OTP Flow (handles 429 + retryAfter cooldown cleanly)
+    // =========================================================================
+    if (isResend) {
+        return {
+            node: `// Express — Resend OTP with 30s Cooldown Handling (works for register / forgot_password / login)
+export async function resendOtp(req, res) {
+  const { email, purpose = "${p}", channel = "auto"${mode === "send_only" ? ", otp" : ""} } = req.body;
+
+  const r = await fetch("${base}/send", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": process.env.EMAIL_SENDER_OTP_KEY
+    },
+    body: JSON.stringify({ email, purpose, channel${mode === "send_only" ? ", otp: String(otp)" : ""} })
+  });
+
+  const json = await r.json();
+  if (r.status === 429) {
+    // Cooldown active — show countdown timer on frontend
+    return res.status(429).json({
+      error: json.message,
+      retryAfter: json.retryAfter || 30
+    });
+  }
+  if (!r.ok) return res.status(r.status).json({ error: json.message });
+
+  res.json({
+    ok: true,
+    channel: json.data.channel,
+    resendAfterSeconds: json.data.resendAfterSeconds || 30
+  });
+}`,
+
+            next: `// Next.js App Router — app/api/otp/resend/route.js
+import { NextResponse } from "next/server";
+
+export async function POST(req) {
+  const { email, purpose = "${p}", channel = "auto"${mode === "send_only" ? ", otp" : ""} } = await req.json();
+
+  const res = await fetch("${base}/send", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": process.env.EMAIL_SENDER_OTP_KEY
+    },
+    body: JSON.stringify({ email, purpose, channel${mode === "send_only" ? ", otp: String(otp)" : ""} })
+  });
+
+  const json = await res.json();
+  return NextResponse.json(json, { status: res.status });
+}`,
+
+            nuxt: `// Nuxt 3 (Nitro) — server/api/otp/resend.post.ts
+export default defineEventHandler(async event => {
+  const { email, purpose = "${p}", channel = "auto"${mode === "send_only" ? ", otp" : ""} } = await readBody(event);
+  const config = useRuntimeConfig();
+
+  return await $fetch("${base}/send", {
+    method: "POST",
+    headers: { "x-api-key": config.emailSenderOtpKey },
+    body: { email, purpose, channel${mode === "send_only" ? ", otp: String(otp)" : ""} }
+  });
+});`,
+
+            fastify: `// Fastify — Resend OTP Route (with 429 cooldown forwarding)
+fastify.post("/api/otp/resend", async (req, reply) => {
+  const { email, purpose = "${p}", channel = "auto"${mode === "send_only" ? ", otp" : ""} } = req.body;
+  const r = await fetch("${base}/send", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": process.env.EMAIL_SENDER_OTP_KEY
+    },
+    body: JSON.stringify({ email, purpose, channel${mode === "send_only" ? ", otp: String(otp)" : ""} })
+  });
+  return reply.code(r.status).send(await r.json());
+});`,
+
+            bun: `// Bun — Resend OTP Helper with Cooldown Check
+export async function resendOtp(email, purpose = "${p}", channel = "auto"${mode === "send_only" ? ", myOtp" : ""}) {
+  const r = await fetch("${base}/send", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": Bun.env.EMAIL_SENDER_OTP_KEY
+    },
+    body: JSON.stringify({ email, purpose, channel${mode === "send_only" ? ", otp: String(myOtp)" : ""} })
+  });
+  const json = await r.json();
+  if (r.status === 429) return { ok: false, retryAfter: json.retryAfter || 30, message: json.message };
+  return { ok: r.ok, data: json.data };
+}`,
+
+            react: `// React — Resend OTP Button with Live Countdown Timer
+import { useEffect, useState } from "react";
+
+export function ResendOtpButton({ email, purpose = "${p}", channel = "auto" }) {
+  const [left, setLeft] = useState(30);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (left <= 0) return;
+    const id = setTimeout(() => setLeft(s => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [left]);
+
+  async function handleResend() {
+    setBusy(true);
+    const r = await fetch("/api/otp/resend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, purpose, channel })
+    });
+    const d = await r.json();
+    setLeft(d.retryAfter || d.resendAfterSeconds || 30);
+    setBusy(false);
+  }
+
+  return (
+    <button type="button" disabled={busy || left > 0} onClick={handleResend}>
+      {left > 0 ? \`Resend OTP in \${left}s\` : busy ? "Sending..." : "Resend OTP"}
+    </button>
+  );
+}`,
+
+            fastapi: `# Python FastAPI — Resend OTP (handles 429 cooldown)
+import os, httpx
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, EmailStr
+
+app = FastAPI()
+
+class ResendReq(BaseModel):
+    email: EmailStr
+    purpose: str = "${p}"
+    channel: str = "auto"
+
+@app.post("/api/otp/resend")
+async def resend_otp(body: ResendReq):
+    async with httpx.AsyncClient(timeout=15) as client:
+        r = await client.post(
+            "${base}/send",
+            headers={"x-api-key": os.environ["EMAIL_SENDER_OTP_KEY"]},
+            json=body.model_dump(),
+        )
+    if r.status_code >= 400:
+        raise HTTPException(status_code=r.status_code, detail=r.json())
+    return r.json()["data"]`,
+
+            flask: `# Python Flask — Resend OTP Route
+import os, requests
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.post("/api/otp/resend")
+def resend_otp():
+    data = request.get_json(force=True)
+    r = requests.post(
+        "${base}/send",
+        headers={"x-api-key": os.environ["EMAIL_SENDER_OTP_KEY"]},
+        json={
+            "email": data["email"],
+            "purpose": data.get("purpose", "${p}"),
+            "channel": data.get("channel", "auto"),
+        },
+        timeout=15,
+    )
+    return jsonify(r.json()), r.status_code`,
+
+            django: `# Python Django — Resend OTP View
+import json, os, requests
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+
+@require_POST
+def resend_otp(request):
+    body = json.loads(request.body)
+    r = requests.post(
+        "${base}/send",
+        headers={"x-api-key": os.environ["EMAIL_SENDER_OTP_KEY"]},
+        json={
+            "email": body["email"],
+            "purpose": body.get("purpose", "${p}"),
+            "channel": body.get("channel", "auto"),
+        },
+        timeout=15,
+    )
+    return JsonResponse(r.json(), status=r.status_code)`,
+
+            php: `<?php
+// PHP — Resend OTP (replaces previous OTP & enforces 30s cooldown)
+function resendOtp(string $email, string $purpose = "${p}", string $channel = "auto"): array {
+    $ch = curl_init("${base}/send");
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_HTTPHEADER => [
+            "Content-Type: application/json",
+            "x-api-key: " . getenv("EMAIL_SENDER_OTP_KEY")
+        ],
+        CURLOPT_POSTFIELDS => json_encode([
+            "email" => $email,
+            "purpose" => $purpose,
+            "channel" => $channel
+        ])
+    ]);
+    $raw = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return ["status" => $status, "body" => json_decode($raw, true)];
+}`,
+
+            wordpress: `<?php
+// WordPress — Resend OTP Helper
+function es_wp_resend_otp($email, $purpose = '${p}', $channel = 'auto') {
+    $res = wp_remote_post('${base}/send', [
+        'timeout' => 15,
+        'headers' => [
+            'Content-Type' => 'application/json',
+            'x-api-key'    => EMAIL_SENDER_OTP_KEY,
+        ],
+        'body' => wp_json_encode([
+            'email'   => sanitize_email($email),
+            'purpose' => $purpose,
+            'channel' => $channel,
+        ]),
+    ]);
+    return is_wp_error($res) ? ['success' => false] : json_decode(wp_remote_retrieve_body($res), true);
+}`,
+
+            go: `// Go — Resend OTP (calling /send again issues a fresh code after 30s cooldown)
+package otp
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"os"
+	"time"
+)
+
+func ResendOTP(email, purpose, channel string) (*http.Response, error) {
+	b, _ := json.Marshal(map[string]any{"email": email, "purpose": purpose, "channel": channel})
+	req, err := http.NewRequest("POST", "${base}/send", bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", os.Getenv("EMAIL_SENDER_OTP_KEY"))
+	return (&http.Client{Timeout: 15 * time.Second}).Do(req)
+}`,
+
+            curl: `# Resend OTP — Call /send again with the same purpose (30s cooldown enforced)
+# export EMAIL_SENDER_OTP_KEY="your_es_otp_key"
+
+curl -X POST "${base}/send" \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: $EMAIL_SENDER_OTP_KEY" \\
+  -d '{
+    "email": "user@example.com",
+    "purpose": "${p}",
+    "channel": "auto"
+  }'`
+        };
+    }
+
+    // =========================================================================
+    // Mode 1: Send-Only (Use My Own OTP) for Register / Forgot Password / Login / Verify
+    // =========================================================================
     if (mode === "send_only") {
         return {
-            node: `// Express — Send-Only Mode (pass your own OTP, keep your existing verify logic)
-// Set EMAIL_SENDER_OTP_KEY in your .env file
-
-export async function sendAppOtp(email, myOtp, channel = "auto") {
+            node: `// Express — ${meta.title} (Send-Only Mode: pass your own OTP)
+export async function send${flow === "forgot_password" ? "Reset" : flow === "login" ? "Login" : ""}Otp(email, myOtp, channel = "auto") {
   const res = await fetch("${base}/send", {
     method: "POST",
     headers: {
@@ -39,6 +342,7 @@ export async function sendAppOtp(email, myOtp, channel = "auto") {
     body: JSON.stringify({
       email,
       otp: String(myOtp),
+      purpose: "${p}",
       channel, // "auto" (Sync -> Email) | "sync" | "email"
       expiresInMinutes: 5
     })
@@ -49,7 +353,7 @@ export async function sendAppOtp(email, myOtp, channel = "auto") {
   return json.data; // { sent: true, channel: "sync" | "email" }
 }`,
 
-            next: `// Next.js App Router — app/api/otp/send/route.js (Send-Only Mode)
+            next: `// Next.js App Router — app/api/auth/${routeSlug}/route.js (Send-Only)
 import { NextResponse } from "next/server";
 
 export async function POST(req) {
@@ -61,45 +365,39 @@ export async function POST(req) {
       "Content-Type": "application/json",
       "x-api-key": process.env.EMAIL_SENDER_OTP_KEY
     },
-    body: JSON.stringify({ email, otp: String(otp), channel, expiresInMinutes: 5 })
+    body: JSON.stringify({ email, otp: String(otp), purpose: "${p}", channel, expiresInMinutes: 5 })
   });
 
-  const json = await res.json();
-  return NextResponse.json(json, { status: res.status });
+  return NextResponse.json(await res.json(), { status: res.status });
 }`,
 
-            nuxt: `// Nuxt 3 (Nitro) — server/api/otp/send.post.ts (Send-Only Mode)
+            nuxt: `// Nuxt 3 (Nitro) — server/api/auth/${routeSlug}.post.ts (Send-Only)
 export default defineEventHandler(async event => {
   const { email, otp, channel = "auto" } = await readBody(event);
   const config = useRuntimeConfig();
 
-  const json = await $fetch("${base}/send", {
+  return await $fetch("${base}/send", {
     method: "POST",
     headers: { "x-api-key": config.emailSenderOtpKey },
-    body: { email, otp: String(otp), channel, expiresInMinutes: 5 }
+    body: { email, otp: String(otp), purpose: "${p}", channel, expiresInMinutes: 5 }
   });
-
-  return json.data;
 });`,
 
-            fastify: `// Fastify — Send-Only OTP Route
-fastify.post("/api/otp/send", async (request, reply) => {
+            fastify: `// Fastify — ${meta.title} (Send-Only Mode)
+fastify.post("/api/auth/${routeSlug}", async (request, reply) => {
   const { email, otp, channel = "auto" } = request.body;
-
   const res = await fetch("${base}/send", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "x-api-key": process.env.EMAIL_SENDER_OTP_KEY
     },
-    body: JSON.stringify({ email, otp: String(otp), channel, expiresInMinutes: 5 })
+    body: JSON.stringify({ email, otp: String(otp), purpose: "${p}", channel, expiresInMinutes: 5 })
   });
-
-  const json = await res.json();
-  return reply.code(res.status).send(json);
+  return reply.code(res.status).send(await res.json());
 });`,
 
-            bun: `// Bun.serve — Send-Only OTP Helper
+            bun: `// Bun — ${meta.title} (Send-Only Mode)
 export async function sendOtpWithBun(email, myOtp, channel = "auto") {
   const res = await fetch("${base}/send", {
     method: "POST",
@@ -107,15 +405,14 @@ export async function sendOtpWithBun(email, myOtp, channel = "auto") {
       "Content-Type": "application/json",
       "x-api-key": Bun.env.EMAIL_SENDER_OTP_KEY
     },
-    body: JSON.stringify({ email, otp: String(myOtp), channel, expiresInMinutes: 5 })
+    body: JSON.stringify({ email, otp: String(myOtp), purpose: "${p}", channel, expiresInMinutes: 5 })
   });
-
   const json = await res.json();
   if (!res.ok) throw new Error(json.message || "OTP dispatch failed");
   return json.data;
 }`,
 
-            react: `// React — Optional Sync vs Gmail Channel Picker (calls your backend proxy)
+            react: `// React — ${meta.title} Channel Picker (Sync vs Gmail)
 import { useState } from "react";
 
 export function OtpChannelStep({ onSend }) {
@@ -145,14 +442,13 @@ export function OtpChannelStep({ onSend }) {
           <button type="button" onClick={() => setChannel("email")}>Gmail</button>
         </div>
       )}
-      <button onClick={() => onSend(email, channel)}>Send OTP</button>
+      <button onClick={() => onSend(email, channel, "${p}")}>Send Code</button>
     </div>
   );
 }`,
 
-            fastapi: `# Python FastAPI — Send-Only Mode
-import os
-import httpx
+            fastapi: `# Python FastAPI — ${meta.title} (Send-Only Mode)
+import os, httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, EmailStr
 
@@ -163,7 +459,7 @@ class SendOtpBody(BaseModel):
     otp: str
     channel: str = "auto"
 
-@app.post("/api/otp/send")
+@app.post("/api/auth/${routeSlug}")
 async def send_otp(body: SendOtpBody):
     async with httpx.AsyncClient(timeout=15) as client:
         res = await client.post(
@@ -172,6 +468,7 @@ async def send_otp(body: SendOtpBody):
             json={
                 "email": body.email,
                 "otp": body.otp,
+                "purpose": "${p}",
                 "channel": body.channel,
                 "expiresInMinutes": 5
             },
@@ -180,14 +477,13 @@ async def send_otp(body: SendOtpBody):
         raise HTTPException(status_code=res.status_code, detail=res.json().get("message"))
     return res.json()["data"]`,
 
-            flask: `# Python Flask — Send-Only Mode
-import os
-import requests
+            flask: `# Python Flask — ${meta.title} (Send-Only Mode)
+import os, requests
 from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 
-@app.post("/api/otp/send")
+@app.post("/api/auth/${routeSlug}")
 def send_otp():
     data = request.get_json(force=True)
     res = requests.post(
@@ -196,6 +492,7 @@ def send_otp():
         json={
             "email": data["email"],
             "otp": str(data["otp"]),
+            "purpose": "${p}",
             "channel": data.get("channel", "auto"),
             "expiresInMinutes": 5
         },
@@ -203,7 +500,7 @@ def send_otp():
     )
     return jsonify(res.json()), res.status_code`,
 
-            django: `# Python Django — Send-Only View (views.py)
+            django: `# Python Django — ${meta.title} (Send-Only View)
 import json, os, requests
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
@@ -217,6 +514,7 @@ def send_otp_view(request):
         json={
             "email": body["email"],
             "otp": str(body["otp"]),
+            "purpose": "${p}",
             "channel": body.get("channel", "auto"),
             "expiresInMinutes": 5
         },
@@ -225,9 +523,7 @@ def send_otp_view(request):
     return JsonResponse(res.json(), status=res.status_code)`,
 
             php: `<?php
-// PHP (cURL) — Send-Only Mode
-// Keep EMAIL_SENDER_OTP_KEY in your server environment
-
+// PHP — ${meta.title} (Send-Only Mode)
 function sendAppOtp(string $email, string $otp, string $channel = "auto"): array {
     $ch = curl_init("${base}/send");
     curl_setopt_array($ch, [
@@ -241,6 +537,7 @@ function sendAppOtp(string $email, string $otp, string $channel = "auto"): array
         CURLOPT_POSTFIELDS => json_encode([
             "email" => $email,
             "otp" => $otp,
+            "purpose" => "${p}",
             "channel" => $channel,
             "expiresInMinutes" => 5
         ])
@@ -252,9 +549,7 @@ function sendAppOtp(string $email, string $otp, string $channel = "auto"): array
 }`,
 
             wordpress: `<?php
-// WordPress (wp_remote_post) — Send-Only Mode
-// Add define('EMAIL_SENDER_OTP_KEY', 'your_key'); inside wp-config.php
-
+// WordPress — ${meta.title} (Send-Only Mode)
 function es_send_wp_otp($email, $otp, $channel = 'auto') {
     $response = wp_remote_post('${base}/send', [
         'timeout' => 15,
@@ -265,18 +560,15 @@ function es_send_wp_otp($email, $otp, $channel = 'auto') {
         'body' => wp_json_encode([
             'email'            => sanitize_email($email),
             'otp'              => (string) $otp,
+            'purpose'          => '${p}',
             'channel'          => $channel,
             'expiresInMinutes' => 5,
         ]),
     ]);
-
-    if (is_wp_error($response)) {
-        return ['ok' => false, 'error' => $response->get_error_message()];
-    }
-    return json_decode(wp_remote_retrieve_body($response), true);
+    return is_wp_error($response) ? ['ok' => false] : json_decode(wp_remote_retrieve_body($response), true);
 }`,
 
-            go: `// Go (net/http) — Send-Only Mode
+            go: `// Go (net/http) — ${meta.title} (Send-Only Mode)
 package otp
 
 import (
@@ -291,6 +583,7 @@ func SendOTP(email, code, channel string) (*http.Response, error) {
 	payload, _ := json.Marshal(map[string]any{
 		"email":            email,
 		"otp":              code,
+		"purpose":          "${p}",
 		"channel":          channel,
 		"expiresInMinutes": 5,
 	})
@@ -300,12 +593,10 @@ func SendOTP(email, code, channel string) (*http.Response, error) {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-api-key", os.Getenv("EMAIL_SENDER_OTP_KEY"))
-
-	client := &http.Client{Timeout: 15 * time.Second}
-	return client.Do(req)
+	return (&http.Client{Timeout: 15 * time.Second}).Do(req)
 }`,
 
-            curl: `# Send-Only Mode — Export your key first in terminal:
+            curl: `# ${meta.title} (Send-Only Mode)
 # export EMAIL_SENDER_OTP_KEY="your_es_otp_key"
 
 curl -X POST "${base}/send" \\
@@ -314,6 +605,7 @@ curl -X POST "${base}/send" \\
   -d '{
     "email": "user@example.com",
     "otp": "482910",
+    "purpose": "${p}",
     "channel": "auto",
     "expiresInMinutes": 5
   }'`
@@ -321,47 +613,46 @@ curl -X POST "${base}/send" \\
     }
 
     // =========================================================================
-    // Mode 2: Managed OTP (Email Sender generates, hashes, sends & verifies)
+    // Mode 2: Managed OTP (Generate + Send + Verify) for Register / Forgot Password / Login / Verify
     // =========================================================================
     return {
-        node: `// Express — Managed OTP Mode for ${companyName} (Generate + Send + Verify)
-// Set EMAIL_SENDER_OTP_KEY in your .env file
+        node: `// Express — ${meta.title} (Managed OTP for ${companyName})
 const OTP_BASE = "${base}";
 const headers = () => ({
   "Content-Type": "application/json",
   "x-api-key": process.env.EMAIL_SENDER_OTP_KEY
 });
 
-// 1) Start registration — Email Sender generates & sends OTP
-export async function startRegister(req, res) {
+// 1) Send ${meta.title} OTP
+export async function startFlow(req, res) {
   const { email, channel = "auto" } = req.body;
   const r = await fetch(\`\${OTP_BASE}/send\`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ email, purpose: "register", channel })
+    body: JSON.stringify({ email, purpose: "${p}", channel })
   });
   const json = await r.json();
   if (!r.ok) return res.status(r.status).json({ error: json.message });
-  res.json({ ok: true, channel: json.data.channel, message: json.message });
+  res.json({ ok: true, channel: json.data.channel, resendAfterSeconds: json.data.resendAfterSeconds });
 }
 
-// 2) Complete registration — verify OTP via Email Sender
-export async function completeRegister(req, res) {
-  const { email, otp } = req.body;
+// 2) Verify OTP & complete ${meta.title}
+export async function completeFlow(req, res) {
+  const { email, otp${flow === "forgot_password" ? ", newPassword" : ""} } = req.body;
   const r = await fetch(\`\${OTP_BASE}/verify\`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ email, otp, purpose: "register" })
+    body: JSON.stringify({ email, otp, purpose: "${p}" })
   });
   const json = await r.json();
   if (!r.ok || !json.data?.verified) {
     return res.status(400).json({ error: json.message || "Invalid OTP" });
   }
-  // Verified! Create the user in your database here
+  // ${afterVerifyComment}
   res.json({ ok: true, verified: true });
 }`,
 
-        next: `// Next.js App Router — app/api/otp/route.js (Managed Mode)
+        next: `// Next.js App Router — app/api/auth/${routeSlug}/route.js (Managed OTP)
 import { NextResponse } from "next/server";
 
 const OTP_BASE = "${base}";
@@ -371,8 +662,8 @@ export async function POST(req) {
   const path = action === "verify" ? "/verify" : "/send";
   const payload =
     action === "verify"
-      ? { email, otp, purpose: "register" }
-      : { email, purpose: "register", channel };
+      ? { email, otp, purpose: "${p}" }
+      : { email, purpose: "${p}", channel };
 
   const res = await fetch(\`\${OTP_BASE}\${path}\`, {
     method: "POST",
@@ -383,11 +674,10 @@ export async function POST(req) {
     body: JSON.stringify(payload)
   });
 
-  const json = await res.json();
-  return NextResponse.json(json, { status: res.status });
+  return NextResponse.json(await res.json(), { status: res.status });
 }`,
 
-        nuxt: `// Nuxt 3 (Nitro) — server/api/otp.post.ts (Managed Mode)
+        nuxt: `// Nuxt 3 (Nitro) — server/api/auth/${routeSlug}.post.ts (Managed OTP)
 export default defineEventHandler(async event => {
   const { action, email, otp, channel = "auto" } = await readBody(event);
   const config = useRuntimeConfig();
@@ -398,39 +688,40 @@ export default defineEventHandler(async event => {
     headers: { "x-api-key": config.emailSenderOtpKey },
     body:
       action === "verify"
-        ? { email, otp, purpose: "register" }
-        : { email, purpose: "register", channel }
+        ? { email, otp, purpose: "${p}" }
+        : { email, purpose: "${p}", channel }
   });
 });`,
 
-        fastify: `// Fastify — Managed OTP Send & Verify Routes
+        fastify: `// Fastify — ${meta.title} (Managed OTP: Send + Verify)
 const OTP_BASE = "${base}";
 const otpHeaders = () => ({
   "Content-Type": "application/json",
   "x-api-key": process.env.EMAIL_SENDER_OTP_KEY
 });
 
-fastify.post("/api/otp/send", async (req, reply) => {
+fastify.post("/api/auth/${routeSlug}/send", async (req, reply) => {
   const { email, channel = "auto" } = req.body;
   const r = await fetch(\`\${OTP_BASE}/send\`, {
     method: "POST",
     headers: otpHeaders(),
-    body: JSON.stringify({ email, purpose: "register", channel })
+    body: JSON.stringify({ email, purpose: "${p}", channel })
   });
   return reply.code(r.status).send(await r.json());
 });
 
-fastify.post("/api/otp/verify", async (req, reply) => {
+fastify.post("/api/auth/${routeSlug}/verify", async (req, reply) => {
   const { email, otp } = req.body;
   const r = await fetch(\`\${OTP_BASE}/verify\`, {
     method: "POST",
     headers: otpHeaders(),
-    body: JSON.stringify({ email, otp, purpose: "register" })
+    body: JSON.stringify({ email, otp, purpose: "${p}" })
   });
+  // ${afterVerifyComment}
   return reply.code(r.status).send(await r.json());
 });`,
 
-        bun: `// Bun — Managed OTP Send & Verify Helpers
+        bun: `// Bun — ${meta.title} (Managed OTP: Send + Verify)
 const OTP_BASE = "${base}";
 const headers = () => ({
   "Content-Type": "application/json",
@@ -441,7 +732,7 @@ export async function sendOtp(email, channel = "auto") {
   const r = await fetch(\`\${OTP_BASE}/send\`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ email, purpose: "register", channel })
+    body: JSON.stringify({ email, purpose: "${p}", channel })
   });
   return r.json();
 }
@@ -450,13 +741,13 @@ export async function verifyOtp(email, otp) {
   const r = await fetch(\`\${OTP_BASE}/verify\`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ email, otp, purpose: "register" })
+    body: JSON.stringify({ email, otp, purpose: "${p}" })
   });
   const json = await r.json();
   return r.ok && Boolean(json.data?.verified);
 }`,
 
-        react: `// React + Backend Channel Proxy — Managed OTP Flow
+        react: `// React — ${meta.title} Flow (Send + Verify + Resend)
 import { useState } from "react";
 
 export function ManagedOtpForm() {
@@ -466,10 +757,10 @@ export function ManagedOtpForm() {
   const [msg, setMsg] = useState("");
 
   async function requestCode() {
-    const r = await fetch("/api/otp/send", {
+    const r = await fetch("/api/auth/${routeSlug}/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, channel: "auto" })
+      body: JSON.stringify({ email, purpose: "${p}", channel: "auto" })
     });
     const d = await r.json();
     if (r.ok) {
@@ -479,13 +770,13 @@ export function ManagedOtpForm() {
   }
 
   async function verifyCode() {
-    const r = await fetch("/api/otp/verify", {
+    const r = await fetch("/api/auth/${routeSlug}/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, otp })
+      body: JSON.stringify({ email, otp, purpose: "${p}" })
     });
     const d = await r.json();
-    if (d.verified) setMsg("Verified! Account ready.");
+    if (d.verified) setMsg("${afterVerifyComment}");
   }
 
   return (
@@ -493,12 +784,13 @@ export function ManagedOtpForm() {
       {step === "send" ? (
         <>
           <input value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" />
-          <button onClick={requestCode}>Send OTP</button>
+          <button onClick={requestCode}>Send ${meta.label} Code</button>
         </>
       ) : (
         <>
           <input value={otp} onChange={e => setOtp(e.target.value)} placeholder="6-digit code" />
           <button onClick={verifyCode}>Verify OTP</button>
+          <button type="button" onClick={requestCode}>Resend OTP</button>
         </>
       )}
       {msg && <p>{msg}</p>}
@@ -506,9 +798,8 @@ export function ManagedOtpForm() {
   );
 }`,
 
-        fastapi: `# Python FastAPI — Managed OTP Mode (Send + Verify)
-import os
-import httpx
+        fastapi: `# Python FastAPI — ${meta.title} (Managed OTP: Send + Verify)
+import os, httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, EmailStr
 
@@ -523,62 +814,63 @@ class VerifyReq(BaseModel):
     email: EmailStr
     otp: str
 
-@app.post("/api/otp/send")
+@app.post("/api/auth/${routeSlug}/send")
 async def send_otp(body: SendReq):
     async with httpx.AsyncClient(timeout=15) as client:
         r = await client.post(
             f"{OTP_BASE}/send",
             headers={"x-api-key": os.environ["EMAIL_SENDER_OTP_KEY"]},
-            json={"email": body.email, "purpose": "register", "channel": body.channel},
+            json={"email": body.email, "purpose": "${p}", "channel": body.channel},
         )
     if r.status_code >= 400:
         raise HTTPException(status_code=r.status_code, detail=r.json().get("message"))
     return r.json()["data"]
 
-@app.post("/api/otp/verify")
+@app.post("/api/auth/${routeSlug}/verify")
 async def verify_otp(body: VerifyReq):
     async with httpx.AsyncClient(timeout=15) as client:
         r = await client.post(
             f"{OTP_BASE}/verify",
             headers={"x-api-key": os.environ["EMAIL_SENDER_OTP_KEY"]},
-            json={"email": body.email, "otp": body.otp, "purpose": "register"},
+            json={"email": body.email, "otp": body.otp, "purpose": "${p}"},
         )
     if r.status_code >= 400:
         raise HTTPException(status_code=r.status_code, detail=r.json().get("message"))
+    # ${afterVerifyComment}
     return r.json()["data"]`,
 
-        flask: `# Python Flask — Managed OTP Mode (Send + Verify)
-import os
-import requests
+        flask: `# Python Flask — ${meta.title} (Managed OTP: Send + Verify)
+import os, requests
 from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 OTP_BASE = "${base}"
 HEADERS = lambda: {"x-api-key": os.environ["EMAIL_SENDER_OTP_KEY"]}
 
-@app.post("/api/otp/send")
+@app.post("/api/auth/${routeSlug}/send")
 def send_otp():
     data = request.get_json(force=True)
     r = requests.post(
         f"{OTP_BASE}/send",
         headers=HEADERS(),
-        json={"email": data["email"], "purpose": "register", "channel": data.get("channel", "auto")},
+        json={"email": data["email"], "purpose": "${p}", "channel": data.get("channel", "auto")},
         timeout=15,
     )
     return jsonify(r.json()), r.status_code
 
-@app.post("/api/otp/verify")
+@app.post("/api/auth/${routeSlug}/verify")
 def verify_otp():
     data = request.get_json(force=True)
     r = requests.post(
         f"{OTP_BASE}/verify",
         headers=HEADERS(),
-        json={"email": data["email"], "otp": str(data["otp"]), "purpose": "register"},
+        json={"email": data["email"], "otp": str(data["otp"]), "purpose": "${p}"},
         timeout=15,
     )
+    # ${afterVerifyComment}
     return jsonify(r.json()), r.status_code`,
 
-        django: `# Python Django — Managed OTP Views (views.py)
+        django: `# Python Django — ${meta.title} Views (Managed OTP)
 import json, os, requests
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
@@ -591,7 +883,7 @@ def send_otp(request):
     r = requests.post(
         f"{OTP_BASE}/send",
         headers={"x-api-key": os.environ["EMAIL_SENDER_OTP_KEY"]},
-        json={"email": body["email"], "purpose": "register", "channel": body.get("channel", "auto")},
+        json={"email": body["email"], "purpose": "${p}", "channel": body.get("channel", "auto")},
         timeout=15,
     )
     return JsonResponse(r.json(), status=r.status_code)
@@ -602,13 +894,14 @@ def verify_otp(request):
     r = requests.post(
         f"{OTP_BASE}/verify",
         headers={"x-api-key": os.environ["EMAIL_SENDER_OTP_KEY"]},
-        json={"email": body["email"], "otp": str(body["otp"]), "purpose": "register"},
+        json={"email": body["email"], "otp": str(body["otp"]), "purpose": "${p}"},
         timeout=15,
     )
+    # ${afterVerifyComment}
     return JsonResponse(r.json(), status=r.status_code)`,
 
         php: `<?php
-// PHP (cURL) — Managed OTP Mode (Send + Verify)
+// PHP — ${meta.title} (Managed OTP: Send + Verify)
 function callOtpApi(string $path, array $payload): array {
     $ch = curl_init("${base}" . $path);
     curl_setopt_array($ch, [
@@ -628,14 +921,14 @@ function callOtpApi(string $path, array $payload): array {
 }
 
 // 1) Send OTP
-$sent = callOtpApi("/send", ["email" => $email, "purpose" => "register", "channel" => "auto"]);
+$sent = callOtpApi("/send", ["email" => $email, "purpose" => "${p}", "channel" => "auto"]);
 
-// 2) Verify OTP
-$check = callOtpApi("/verify", ["email" => $email, "otp" => $code, "purpose" => "register"]);
+// 2) Verify OTP (${afterVerifyComment})
+$check = callOtpApi("/verify", ["email" => $email, "otp" => $code, "purpose" => "${p}"]);
 $isVerified = !empty($check["body"]["data"]["verified"]);`,
 
         wordpress: `<?php
-// WordPress — Managed OTP Helpers (define EMAIL_SENDER_OTP_KEY in wp-config.php)
+// WordPress — ${meta.title} (define EMAIL_SENDER_OTP_KEY in wp-config.php)
 function es_wp_otp_request($path, $payload) {
     $res = wp_remote_post('${base}' . $path, [
         'timeout' => 15,
@@ -645,14 +938,13 @@ function es_wp_otp_request($path, $payload) {
         ],
         'body' => wp_json_encode($payload),
     ]);
-    if (is_wp_error($res)) return ['success' => false, 'message' => $res->get_error_message()];
-    return json_decode(wp_remote_retrieve_body($res), true);
+    return is_wp_error($res) ? ['success' => false] : json_decode(wp_remote_retrieve_body($res), true);
 }
 
-// Send:   es_wp_otp_request('/send', ['email' => $email, 'purpose' => 'register', 'channel' => 'auto']);
-// Verify: es_wp_otp_request('/verify', ['email' => $email, 'otp' => $otp, 'purpose' => 'register']);`,
+// Send:   es_wp_otp_request('/send', ['email' => $email, 'purpose' => '${p}', 'channel' => 'auto']);
+// Verify: es_wp_otp_request('/verify', ['email' => $email, 'otp' => $otp, 'purpose' => '${p}']);`,
 
-        go: `// Go (net/http) — Managed OTP Mode (Send + Verify)
+        go: `// Go (net/http) — ${meta.title} (Managed OTP: Send + Verify)
 package otp
 
 import (
@@ -674,35 +966,36 @@ func callOTP(path string, payload map[string]any) (*http.Response, error) {
 	return (&http.Client{Timeout: 15 * time.Second}).Do(req)
 }
 
-func SendManagedOTP(email string) (*http.Response, error) {
-	return callOTP("/send", map[string]any{"email": email, "purpose": "register", "channel": "auto"})
+func SendFlowOTP(email string) (*http.Response, error) {
+	return callOTP("/send", map[string]any{"email": email, "purpose": "${p}", "channel": "auto"})
 }
 
-func VerifyManagedOTP(email, code string) (*http.Response, error) {
-	return callOTP("/verify", map[string]any{"email": email, "otp": code, "purpose": "register"})
+func VerifyFlowOTP(email, code string) (*http.Response, error) {
+	// ${afterVerifyComment}
+	return callOTP("/verify", map[string]any{"email": email, "otp": code, "purpose": "${p}"})
 }`,
 
-        curl: `# Managed OTP Mode — Export your key safely in terminal first:
+        curl: `# ${meta.title} (Managed OTP) — Export key safely first:
 # export EMAIL_SENDER_OTP_KEY="your_es_otp_key"
 
-# 1) Generate & Send OTP (omit "otp" field)
+# 1) Send OTP
 curl -X POST "${base}/send" \\
   -H "Content-Type: application/json" \\
   -H "x-api-key: $EMAIL_SENDER_OTP_KEY" \\
   -d '{
     "email": "user@example.com",
-    "purpose": "register",
+    "purpose": "${p}",
     "channel": "auto"
   }'
 
-# 2) Verify the OTP entered by your user
+# 2) Verify OTP (${afterVerifyComment})
 curl -X POST "${base}/verify" \\
   -H "Content-Type: application/json" \\
   -H "x-api-key: $EMAIL_SENDER_OTP_KEY" \\
   -d '{
     "email": "user@example.com",
     "otp": "482910",
-    "purpose": "register"
+    "purpose": "${p}"
   }'`
     };
 }

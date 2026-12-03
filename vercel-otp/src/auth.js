@@ -79,3 +79,26 @@ export async function authenticateOtpKey(req, body) {
 
     return { app, owner };
 }
+
+export function checkFlowEnabled(app, purpose) {
+    const flows = {
+        register: true,
+        forgot_password: true,
+        login: false,
+        verify: true,
+        ...(app.enabledFlows || {})
+    };
+    const key = purpose in flows ? purpose : "verify";
+    if (flows[key] === false) {
+        const label =
+            key === "login"
+                ? "Login OTP"
+                : key === "forgot_password"
+                  ? "Forgot Password OTP"
+                  : key === "register"
+                    ? "Register OTP"
+                    : "Verification OTP";
+        return `${label} is disabled for this app. Enable it in OTP Studio → Brand & Settings.`;
+    }
+    return null;
+}
