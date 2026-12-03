@@ -237,6 +237,12 @@ export default async function handler(req, res) {
             )
         ]);
 
+        const sigExp = Math.floor(Date.now() / 1000) + 600; // 10 min callback validity
+        const verifySig = crypto
+            .createHmac("sha256", app.apiKey)
+            .update(`verified:${verifyToken}:${session.email}:${session.purpose}:${sigExp}`)
+            .digest("hex");
+
         let finalRedirect = "";
         if (session.redirectUrl) {
             try {
@@ -244,6 +250,8 @@ export default async function handler(req, res) {
                 u.searchParams.set("token", verifyToken);
                 u.searchParams.set("email", session.email);
                 u.searchParams.set("purpose", session.purpose);
+                u.searchParams.set("exp", String(sigExp));
+                u.searchParams.set("sig", verifySig);
                 finalRedirect = u.toString();
             } catch {
                 finalRedirect = "";
