@@ -95,6 +95,7 @@ export default function MoreSheet({
             <NavLink
                 key={n.id}
                 to={n.to}
+                data-tone={n.tone}
                 onClick={onClose}
                 style={{ "--i": i }}
                 className={({ isActive }) =>

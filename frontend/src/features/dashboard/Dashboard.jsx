@@ -16,6 +16,8 @@ import {
     Skeleton
 } from "../../components/ui/Bits";
 import { fmtDate, fmtDateTime, fmtNum, timeAgo } from "../../lib/format";
+import PopSelect from "../../components/ui/PopSelect";
+import { MAIL_STATUS_OPTIONS } from "../../lib/popOptions";
 
 const PAGE = 8;
 
@@ -324,20 +326,20 @@ export default function Dashboard() {
                                 aria-label="Search emails"
                             />
                         </div>
-                        <select
-                            className="select sm"
+                        <PopSelect
+                            size="sm"
+                            block={false}
                             value={status}
-                            onChange={e => {
-                                setStatus(e.target.value);
+                            onChange={v => {
+                                setStatus(v);
                                 setPage(0);
                             }}
-                            aria-label="Filter by status"
-                        >
-                            <option value="all">All statuses</option>
-                            <option value="sent">Sent</option>
-                            <option value="pending">Delivering</option>
-                            <option value="failed">Failed</option>
-                        </select>
+                            options={MAIL_STATUS_OPTIONS}
+                            title="Filter by status"
+                            subtitle="Show only emails with this status"
+                            feedback={o => `Showing: ${o.label}`}
+                            ariaLabel="Filter by status"
+                        />
                     </div>
                 )}
                 {subs.length === 0 ? (

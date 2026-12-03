@@ -19,6 +19,8 @@ import {
     Skeleton
 } from "../../components/ui/Bits";
 import { fmtDate, fmtNum, maskKey, timeAgo } from "../../lib/format";
+import PopSelect from "../../components/ui/PopSelect";
+import { MAIL_STATUS_OPTIONS } from "../../lib/popOptions";
 
 const TABS = [
     { id: "keys", label: "Emails & API keys", icon: "key" },
@@ -151,17 +153,17 @@ export default function AdminDirectory() {
                             />
                         </div>
                         {tab === "emails" && (
-                            <select
-                                className="select sm"
+                            <PopSelect
+                                size="sm"
+                                block={false}
                                 value={status}
-                                onChange={e => setStatus(e.target.value)}
-                                aria-label="Filter by status"
-                            >
-                                <option value="all">All statuses</option>
-                                <option value="sent">Sent</option>
-                                <option value="pending">Delivering</option>
-                                <option value="failed">Failed</option>
-                            </select>
+                                onChange={setStatus}
+                                options={MAIL_STATUS_OPTIONS}
+                                title="Filter by status"
+                                subtitle="Show only emails with this status"
+                                feedback={o => `Showing: ${o.label}`}
+                                ariaLabel="Filter by status"
+                            />
                         )}
                         <span className="muted" style={{ fontSize: 13 }}>
                             {loading && !data

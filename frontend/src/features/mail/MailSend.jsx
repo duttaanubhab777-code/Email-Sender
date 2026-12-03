@@ -14,6 +14,7 @@ import {
     Skeleton
 } from "../../components/ui/Bits";
 import { fmtBytes, maskKey } from "../../lib/format";
+import PopSelect from "../../components/ui/PopSelect";
 import { highlight, TAB_LANG } from "../../lib/highlight";
 import {
     SNIPPET_TABS as TABS,
@@ -165,18 +166,22 @@ export default function MailSend() {
                 sub="Copy a ready-made contact form for your site, preview it, and send a real test request."
             >
                 <div className="field" style={{ minWidth: 220 }}>
-                    <select
-                        className="select"
+                    <PopSelect
                         value={keyId}
-                        onChange={e => setKeyId(e.target.value)}
-                        aria-label="API key"
-                    >
-                        {keys.map(k => (
-                            <option key={k._id} value={k._id}>
-                                {k.name}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={setKeyId}
+                        options={keys.map(k => ({
+                            value: k._id,
+                            label: k.name,
+                            desc: "Use this key in the code and test",
+                            icon: "key",
+                            tone: "orange"
+                        }))}
+                        title="Choose an API key"
+                        subtitle="The code and the test request will use this key"
+                        placeholder="No API keys yet"
+                        feedback={o => `Using key: ${o.label}`}
+                        ariaLabel="API key"
+                    />
                 </div>
             </PageHead>
 

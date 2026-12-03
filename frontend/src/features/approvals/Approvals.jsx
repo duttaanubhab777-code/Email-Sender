@@ -21,6 +21,8 @@ import {
 } from "../../components/ui/Bits";
 import { ACTION_LABEL } from "../../lib/approvals";
 import { fmtDateTime, timeAgo } from "../../lib/format";
+import PopSelect from "../../components/ui/PopSelect";
+import { APPROVAL_STATUS_OPTIONS } from "../../lib/popOptions";
 
 const STATUS_TONE = {
     pending: "amber",
@@ -94,19 +96,17 @@ export default function Approvals() {
                     </p>
                 </div>
                 <div className="adm-subhead-actions">
-                <select
-                    className="select sm"
+                <PopSelect
+                    size="sm"
+                    block={false}
                     value={status}
-                    onChange={e => setStatus(e.target.value)}
-                    aria-label="Filter by status"
-                    style={{ width: "auto" }}
-                >
-                    <option value="">All requests</option>
-                    <option value="pending">Pending</option>
-                    <option value="approved">Approved</option>
-                    <option value="denied">Denied</option>
-                    <option value="used">Used</option>
-                </select>
+                    onChange={setStatus}
+                    options={APPROVAL_STATUS_OPTIONS}
+                    title="Filter requests"
+                    subtitle="Show only requests with this status"
+                    feedback={o => `Showing: ${o.label}`}
+                    ariaLabel="Filter by status"
+                />
                 <button
                     className="btn btn-secondary"
                     onClick={reload}

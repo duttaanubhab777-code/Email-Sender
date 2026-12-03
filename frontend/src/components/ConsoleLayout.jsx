@@ -29,11 +29,17 @@ const isMac =
 
 // নিচের ট্যাব বার (মোবাইল): বেশি ব্যবহৃত ৪টা + "More" (বাকি সব ওখানে)
 const TABS = [
-    { to: "/users/dashboard", label: "Home", icon: "home" },
-    { to: "/apiKeys/all", label: "Keys", icon: "key" },
-    { to: "/mail/send", label: "Send", icon: "send" },
-    { to: "/otp-studio", label: "OTP", icon: "sparkles" },
-    { to: "/notifications", label: "Alerts", icon: "bell", notif: true }
+    { to: "/users/dashboard", label: "Home", icon: "home", tone: "brand" },
+    { to: "/apiKeys/all", label: "Keys", icon: "key", tone: "orange" },
+    { to: "/mail/send", label: "Send", icon: "send", tone: "brand" },
+    { to: "/otp-studio", label: "OTP", icon: "sparkles", tone: "green" },
+    {
+        to: "/notifications",
+        label: "Alerts",
+        icon: "bell",
+        tone: "danger",
+        notif: true
+    }
 ];
 const tabIndex = p => {
     const i = TABS.findIndex(t => t.to === p);
@@ -44,6 +50,7 @@ function SideLink({ item, pending, unread }) {
     return (
         <NavLink
             to={item.to}
+            data-tone={item.tone}
             className={({ isActive }) =>
                 `side-link ${item.kill ? "kill" : ""} ${isActive ? "active" : ""}`
             }
@@ -353,6 +360,7 @@ function ConsoleShell() {
                                 <NavLink
                                     key={i.id}
                                     to={i.to}
+                                    data-tone={i.tone}
                                     className={({ isActive }) =>
                                         `tab-btn adm-subtab ${i.kill ? "kill" : ""} ${isActive ? "active" : ""}`
                                     }
@@ -377,6 +385,7 @@ function ConsoleShell() {
 
             <nav
                 className="tabbar"
+                data-tone={TABS[active]?.tone || (isAdmin ? "green" : "brand")}
                 style={{ "--n": TABS.length + 1, "--i": active }}
                 aria-label="Primary"
             >
@@ -385,6 +394,7 @@ function ConsoleShell() {
                     <NavLink
                         key={t.to}
                         to={t.to}
+                        data-tone={t.tone}
                         className={active === i ? "active" : ""}
                     >
                         <span className="tab-ic">

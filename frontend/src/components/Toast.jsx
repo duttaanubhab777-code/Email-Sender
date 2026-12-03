@@ -12,7 +12,10 @@ const ToastContext = createContext(null);
 let uid = 0;
 const ICONS = { success: "check", error: "x", info: "info", warning: "alert" };
 
-// MongoDB-এর "You have successfully logged out." ব্যানারের মতো টোস্ট
+// MongoDB-এর "You have successfully logged out." ব্যানারের মতো টোস্ট।
+//  • opts.key   — একই key এর নতুন টোস্ট পুরনোটাকে বদলে দেয় (পরপর ট্যাপ করলে স্ট্যাক হয় না)
+//  • opts.title — মোটা শিরোনাম (ঐচ্ছিক)
+//  • নিচে সময় কমতে থাকা বার দেখায়; টোস্টে ট্যাপ করলেই বন্ধ
 export function ToastProvider({ children }) {
     const [items, setItems] = useState([]);
     const timers = useRef(new Map());
@@ -27,9 +30,13 @@ export function ToastProvider({ children }) {
     }, []);
 
     const push = useCallback(
-        (message, type = "info", ms = 4200) => {
+        (message, type = "info", ms = 4200, opts = {}) => {
             const id = ++uid;
-            setItems(list => [...list.slice(-3), { id, message, type }]);
+            const { key, title } = opts;
+            setItems(list => {
+                const base = key ? list.filter(t => t.key !== key) : list;
+                return [...base.slice(-3), { id, message, type, ms, key, title }];
+            });
             timers.current.set(
                 id,
                 setTimeout(() => remove(id), ms)
@@ -40,10 +47,12 @@ export function ToastProvider({ children }) {
 
     const api = useMemo(
         () => ({
-            success: m => push(m, "success"),
-            error: m => push(m, "error", 6000),
-            info: m => push(m, "info"),
-            warning: m => push(m, "warning", 5500)
+            success: (m, o) => push(m, "success", 4200, o),
+            error: (m, o) => push(m, "error", 6000, o),
+            info: (m, o) => push(m, "info", 4200, o),
+            warning: (m, o) => push(m, "warning", 5500, o),
+            // ছোট "বেছে নিলাম" ফিডব্যাক: দ্রুত আসে-যায়, একটার উপর আরেকটা বসে
+            tap: m => push(m, "success", 1900, { key: "tap" })
         }),
         [push]
     );
@@ -56,6 +65,8 @@ export function ToastProvider({ children }) {
                     <div
                         key={t.id}
                         className={`toast toast-${t.type} ${t.leaving ? "leaving" : ""}`}
+                        style={{ "--ms": `${t.ms}ms` }}
+                        onClick={() => remove(t.id)}
                     >
                         <span className="toast-ic">
                             <Icon
@@ -64,14 +75,21 @@ export function ToastProvider({ children }) {
                                 strokeWidth={3}
                             />
                         </span>
-                        <span className="toast-msg">{t.message}</span>
+                        <span className="toast-msg">
+                            {t.title && <b className="toast-title">{t.title}</b>}
+                            {t.message}
+                        </span>
                         <button
                             className="toast-x"
-                            onClick={() => remove(t.id)}
+                            onClick={e => {
+                                e.stopPropagation();
+                                remove(t.id);
+                            }}
                             aria-label="Dismiss"
                         >
                             <Icon name="x" size={15} />
                         </button>
+                        <i className="toast-timer" aria-hidden="true" />
                     </div>
                 ))}
             </div>

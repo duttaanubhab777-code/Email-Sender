@@ -21,6 +21,8 @@ import { useToast } from "../../components/Toast";
 import Icon from "../../components/Icons";
 import CountUp from "../../components/CountUp";
 import ConfirmModal from "../../components/ui/ConfirmModal";
+import Modal from "../../components/ui/Modal";
+import PopSelect from "../../components/ui/PopSelect";
 import {
     Badge,
     Callout,
@@ -34,6 +36,13 @@ import { highlight } from "../../lib/highlight";
 import { fmtNum, maskKey, timeAgo } from "../../lib/format";
 import logoMark from "../../assets/logo-mark.png";
 import { FLOW_META, FROM_NAME_OPTIONS } from "../../lib/otpFlowMeta";
+import {
+    DELIVERY_POLICY_OPTIONS,
+    EXPIRY_OPTIONS,
+    OTP_CHANNEL_OPTIONS,
+    OTP_DIGIT_OPTIONS,
+    THEME_OPTIONS
+} from "../../lib/popOptions";
 import "../../styles/OtpStudio.css";
 
 const TABS = [
@@ -41,13 +50,6 @@ const TABS = [
     { id: "code", label: "Code & Playground", icon: "code" },
     { id: "brand", label: "Brand & API Key", icon: "key" },
     { id: "logs", label: "Logs & Stats", icon: "barChart" }
-];
-
-const THEMES = [
-    { id: "modern", label: "Modern", desc: "Gradient header" },
-    { id: "minimal", label: "Minimal", desc: "Clean & airy" },
-    { id: "corporate", label: "Corporate", desc: "Executive navy" },
-    { id: "dark", label: "Dark", desc: "High-contrast slate" }
 ];
 
 const PURPOSES = [
@@ -462,15 +464,15 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
                         <label className="label" htmlFor="otp-pol">
                             Default Delivery Policy
                         </label>
-                        <select
+                        <PopSelect
                             id="otp-pol"
-                            className="select"
                             value={deliveryPolicy}
-                            onChange={e => setDeliveryPolicy(e.target.value)}
-                        >
-                            <option value="auto">Auto (Sync DM first → Email fallback)</option>
-                            <option value="email_only">Email only (Disable Sync DM)</option>
-                        </select>
+                            onChange={setDeliveryPolicy}
+                            options={DELIVERY_POLICY_OPTIONS}
+                            title="Delivery policy"
+                            subtitle="How the code reaches your users"
+                            feedback={o => `Delivery policy: ${o.label}`}
+                        />
                     </div>
                     <div className="field">
                         <label className="label">Domain Lock (Optional)</label>
@@ -538,6 +540,44 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
 // =========================================================================
 // 2. Template Studio Tab (Auto-Generate + Custom Editor + Locked Live Preview)
 // =========================================================================
+// Sender name popup এর নিচের "নিজের নাম লিখুন" বক্স (popup বন্ধ হলে state হারায়, তাই আলাদা কম্পোনেন্ট)
+function CustomFromName({ initial, onUse }) {
+    const [text, setText] = useState(initial);
+    const ok = text.trim().length > 0;
+    return (
+        <div>
+            <label htmlFor="from-custom">Or type your own name</label>
+            <div className="pop-foot-row">
+                <input
+                    id="from-custom"
+                    className="input"
+                    value={text}
+                    onChange={e => setText(e.target.value.slice(0, 60))}
+                    onKeyDown={e => {
+                        if (e.key === "Enter" && ok) {
+                            e.preventDefault();
+                            onUse(text.trim());
+                        }
+                    }}
+                    placeholder="e.g. {{companyName}} Support"
+                    maxLength={60}
+                />
+                <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!ok}
+                    onClick={() => onUse(text.trim())}
+                >
+                    Use
+                </button>
+            </div>
+            <small>
+                Tip: <code>{"{{companyName}}"}</code> is replaced with your company name.
+            </small>
+        </div>
+    );
+}
+
 function TemplateStudioTab({ app, onUpdated, toast }) {
     const t0 = app.template || {};
     const [theme, setTheme] = useState(t0.theme || "modern");
@@ -563,6 +603,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
     const [otpLength, setOtpLength] = useState(t0.otpLength || 6);
     const [expiryMinutes, setExpiryMinutes] = useState(t0.expiryMinutes || 5);
     const [previewMode, setPreviewMode] = useState("email"); // email | sync
+    const [previewOpen, setPreviewOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [genBusy, setGenBusy] = useState(false);
     const genCount = useRef({ register: 0, login: 0, reset: 0, verify: 0 });
@@ -574,6 +615,19 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
     const meta = FLOW_META[purpose];
     const PRESET_FROM = FROM_NAME_OPTIONS.map(o => o.value);
     const fromIsCustom = !PRESET_FROM.includes(fromName);
+
+    const expiryOptions = EXPIRY_OPTIONS.some(o => o.value === Number(expiryMinutes))
+        ? EXPIRY_OPTIONS
+        : [
+              ...EXPIRY_OPTIONS,
+              {
+                  value: Number(expiryMinutes),
+                  label: `${expiryMinutes} minutes`,
+                  desc: "Current value",
+                  icon: "clock",
+                  tone: "brand"
+              }
+          ].sort((a, b) => a.value - b.value);
 
     const sampleOtp = otpLength === 4 ? "4829" : otpLength === 8 ? "48291053" : "482910";
     const vars = {
@@ -599,6 +653,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
     // pick a flow tab; flows that have no saved copy yet get an auto-generated one
     async function selectPurpose(key) {
         setPurpose(key);
+        toast.tap(`Editing: ${PURPOSES.find(p => p.id === key)?.label} email`);
         if (copies[key]) return;
         setGenBusy(true);
         try {
@@ -662,253 +717,8 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                 ? { background: "#091529", color: "#fff" }
                 : { background: "#f5f9ff", color: "#0b1a33" };
 
-    return (
-        <div className="otp-studio-grid">
-            {/* Left: Editor */}
-            <form className="adm-panel form" onSubmit={handleSave}>
-                <div className="otp-autogen-bar">
-                    <div className="otp-autogen-top">
-                        <span className="otp-autogen-lbl">
-                            <Icon name="sparkles" size={15} /> Email copy for each flow
-                        </span>
-                        <div className="otp-purpose-pills" role="tablist" aria-label="Email flow">
-                            {PURPOSES.map(p => (
-                                <button
-                                    key={p.id}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={purpose === p.id}
-                                    className={purpose === p.id ? "active" : ""}
-                                    onClick={() => selectPurpose(p.id)}
-                                >
-                                    {p.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                    <p className="otp-autogen-hint">
-                        Sign-up, login, password reset and security emails each keep their own subject,
-                        headline and message. Press <b>Auto-Generate</b> again for new wording.
-                    </p>
-                    <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={handleAutoGen}
-                        disabled={genBusy}
-                    >
-                        {genBusy ? (
-                            <span className="spin" />
-                        ) : (
-                            <>
-                                <Icon name="sparkles" size={14} /> Auto-Generate{" "}
-                                {PURPOSES.find(p => p.id === purpose)?.label} copy
-                            </>
-                        )}
-                    </button>
-                </div>
-
-                <div className="field">
-                    <label className="label">Theme Preset</label>
-                    <div className="otp-theme-grid">
-                        {THEMES.map(th => (
-                            <button
-                                key={th.id}
-                                type="button"
-                                className={`otp-theme-opt ${theme === th.id ? "active" : ""}`}
-                                onClick={() => setTheme(th.id)}
-                            >
-                                <b>{th.label}</b>
-                                <small>{th.desc}</small>
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="field">
-                    <label className="label">Brand Accent Color</label>
-                    <div className="otp-swatches">
-                        {SWATCHES.map(c => (
-                            <button
-                                key={c}
-                                type="button"
-                                className={`otp-swatch ${accentColor === c ? "active" : ""}`}
-                                style={{ background: c }}
-                                onClick={() => setAccentColor(c)}
-                                aria-label={`Color ${c}`}
-                            />
-                        ))}
-                        <input
-                            type="color"
-                            value={accentColor}
-                            onChange={e => setAccentColor(e.target.value)}
-                            className="otp-color-input"
-                            aria-label="Custom accent color"
-                        />
-                    </div>
-                </div>
-
-                <div className="field">
-                    <label className="label" htmlFor="tpl-subj">
-                        Email Subject
-                    </label>
-                    <input
-                        id="tpl-subj"
-                        className="input"
-                        value={subject}
-                        onChange={e => setField("subject", e.target.value)}
-                        maxLength={140}
-                    />
-                    <div className="otp-var-chips">
-                        {["{{otp}}", "{{companyName}}", "{{expiry}}"].map(v => (
-                            <button
-                                key={v}
-                                type="button"
-                                onClick={() => setField("subject", `${subject} ${v}`.trim())}
-                            >
-                                + {v}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="field">
-                    <label className="label" htmlFor="tpl-head">
-                        Headline
-                    </label>
-                    <input
-                        id="tpl-head"
-                        className="input"
-                        value={headline}
-                        onChange={e => setField("headline", e.target.value)}
-                        maxLength={100}
-                    />
-                </div>
-
-                <div className="field">
-                    <label className="label" htmlFor="tpl-body">
-                        Body Message
-                    </label>
-                    <textarea
-                        id="tpl-body"
-                        className="textarea"
-                        value={bodyText}
-                        onChange={e => setField("bodyText", e.target.value)}
-                        maxLength={500}
-                    />
-                </div>
-
-                <div className="field">
-                    <label className="label" htmlFor="tpl-from">
-                        Sender Name (From)
-                    </label>
-                    <div className="otp-from-grid" role="radiogroup" aria-label="Sender name">
-                        {FROM_NAME_OPTIONS.map(o => (
-                            <button
-                                key={o.value}
-                                type="button"
-                                role="radio"
-                                aria-checked={fromName === o.value}
-                                className={`otp-from-opt ${fromName === o.value ? "active" : ""}`}
-                                onClick={() => setFromName(o.value)}
-                            >
-                                <b>{interp(o.value, vars)}</b>
-                                <small>{o.hint}</small>
-                            </button>
-                        ))}
-                    </div>
-                    <input
-                        id="tpl-from"
-                        className="input"
-                        style={{ marginTop: 8 }}
-                        value={fromIsCustom ? fromName : ""}
-                        onChange={e => setFromName(e.target.value.slice(0, 60))}
-                        placeholder="…or type your own, e.g. {{companyName}} Support"
-                        maxLength={60}
-                    />
-                    <div className="otp-var-chips">
-                        <button type="button" onClick={() => setFromName(f => `${f} {{companyName}}`.trim().slice(0, 60))}>
-                            + {"{{companyName}}"}
-                        </button>
-                    </div>
-                </div>
-
-                <div className="two">
-                    <div className="field">
-                        <label className="label" htmlFor="tpl-len">
-                            OTP Digits (Managed Mode)
-                        </label>
-                        <select
-                            id="tpl-len"
-                            className="select"
-                            value={otpLength}
-                            onChange={e => setOtpLength(Number(e.target.value))}
-                        >
-                            <option value={4}>4 digits</option>
-                            <option value={6}>6 digits (Recommended)</option>
-                            <option value={8}>8 digits</option>
-                        </select>
-                    </div>
-                    <div className="field">
-                        <label className="label" htmlFor="tpl-exp">
-                            Expiry (Minutes)
-                        </label>
-                        <input
-                            id="tpl-exp"
-                            type="number"
-                            min={2}
-                            max={15}
-                            className="input"
-                            value={expiryMinutes}
-                            onChange={e => setExpiryMinutes(Number(e.target.value))}
-                        />
-                    </div>
-                </div>
-
-                <div className="two">
-                    <div className="field">
-                        <label className="label" htmlFor="tpl-cta">
-                            Button Label <small>optional</small>
-                        </label>
-                        <input
-                            id="tpl-cta"
-                            className="input"
-                            value={ctaLabel}
-                            onChange={e => setField("ctaLabel", e.target.value)}
-                            placeholder="e.g. Open Dashboard"
-                            maxLength={40}
-                        />
-                    </div>
-                    <div className="field">
-                        <label className="label" htmlFor="tpl-sup">
-                            Support Email <small>optional</small>
-                        </label>
-                        <input
-                            id="tpl-sup"
-                            type="email"
-                            className="input"
-                            value={supportEmail}
-                            onChange={e => setSupportEmail(e.target.value)}
-                            placeholder="support@myapp.com"
-                            maxLength={120}
-                        />
-                    </div>
-                </div>
-
-                <div className="row" style={{ justifyContent: "flex-end" }}>
-                    <button type="submit" className="btn btn-primary" disabled={saving}>
-                        {saving ? (
-                            <span className="spin" />
-                        ) : (
-                            <>
-                                <Icon name="check" size={16} /> Save Template
-                            </>
-                        )}
-                    </button>
-                </div>
-            </form>
-
-            {/* Right: Live Preview with Locked Default Indicators */}
-            <aside className="adm-panel otp-preview-col">
+    const previewBody = (
+        <>
                 <div className="otp-prev-bar">
                     <b>Live Preview</b>
                     <div className="adm-range-seg">
@@ -1038,7 +848,340 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                         </div>
                     </div>
                 )}
+        </>
+    );
+
+    return (
+        <div className="otp-studio-grid">
+            {/* Left: Editor */}
+            <form className="adm-panel form otp-form-clean" onSubmit={handleSave}>
+                {/* 1) ইমেইলে কী লেখা থাকবে */}
+                <section className="otp-block" data-tone="brand">
+                    <header>
+                        <span className="ob-ic">
+                            <Icon name="mail" size={18} />
+                        </span>
+                        <div>
+                            <h4>Email content</h4>
+                            <small>Pick a flow, then edit what that email says</small>
+                        </div>
+                    </header>
+
+                    <div className="otp-purpose-pills" role="tablist" aria-label="Email flow">
+                        {PURPOSES.map(p => (
+                            <button
+                                key={p.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={purpose === p.id}
+                                className={purpose === p.id ? "active" : ""}
+                                onClick={() => selectPurpose(p.id)}
+                            >
+                                {p.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={handleAutoGen}
+                        disabled={genBusy}
+                    >
+                        {genBusy ? (
+                            <span className="spin" />
+                        ) : (
+                            <>
+                                <Icon name="sparkles" size={14} /> Write the{" "}
+                                {PURPOSES.find(p => p.id === purpose)?.label} email for me
+                            </>
+                        )}
+                    </button>
+
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-subj">
+                            Subject
+                        </label>
+                        <input
+                            id="tpl-subj"
+                            className="input"
+                            value={subject}
+                            onChange={e => setField("subject", e.target.value)}
+                            maxLength={140}
+                        />
+                        <div className="otp-var-chips">
+                            {["{{otp}}", "{{companyName}}", "{{expiry}}"].map(v => (
+                                <button
+                                    key={v}
+                                    type="button"
+                                    onClick={() => {
+                                        setField("subject", `${subject} ${v}`.trim());
+                                        toast.tap(`Added ${v} to the subject`);
+                                    }}
+                                >
+                                    + {v}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-head">
+                            Headline
+                        </label>
+                        <input
+                            id="tpl-head"
+                            className="input"
+                            value={headline}
+                            onChange={e => setField("headline", e.target.value)}
+                            maxLength={100}
+                        />
+                    </div>
+
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-body">
+                            Message
+                        </label>
+                        <textarea
+                            id="tpl-body"
+                            className="textarea"
+                            value={bodyText}
+                            onChange={e => setField("bodyText", e.target.value)}
+                            maxLength={500}
+                        />
+                    </div>
+
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-cta">
+                            Button text <small>optional</small>
+                        </label>
+                        <input
+                            id="tpl-cta"
+                            className="input"
+                            value={ctaLabel}
+                            onChange={e => setField("ctaLabel", e.target.value)}
+                            placeholder="e.g. Open Dashboard"
+                            maxLength={40}
+                        />
+                    </div>
+                </section>
+
+                {/* 2) চেহারা */}
+                <section className="otp-block" data-tone="orange">
+                    <header>
+                        <span className="ob-ic">
+                            <Icon name="sparkles" size={18} />
+                        </span>
+                        <div>
+                            <h4>Look</h4>
+                            <small>Theme and brand colour of the email</small>
+                        </div>
+                    </header>
+
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-theme">
+                            Theme
+                        </label>
+                        <PopSelect
+                            id="tpl-theme"
+                            value={theme}
+                            onChange={setTheme}
+                            options={THEME_OPTIONS}
+                            title="Email theme"
+                            subtitle="Changes the header and background"
+                            feedback={o => `Theme: ${o.label} — see it in Preview`}
+                        />
+                    </div>
+
+                    <div className="field">
+                        <label className="label">Brand colour</label>
+                        <div className="otp-swatches">
+                            {SWATCHES.map(c => (
+                                <button
+                                    key={c}
+                                    type="button"
+                                    className={`otp-swatch ${accentColor === c ? "active" : ""}`}
+                                    style={{ background: c }}
+                                    onClick={() => {
+                                        setAccentColor(c);
+                                        toast.tap(`Brand colour: ${c} — see it in Preview`);
+                                    }}
+                                    aria-label={`Colour ${c}`}
+                                    aria-pressed={accentColor === c}
+                                />
+                            ))}
+                            <input
+                                type="color"
+                                value={accentColor}
+                                onChange={e => setAccentColor(e.target.value)}
+                                className="otp-color-input"
+                                aria-label="Custom brand colour"
+                            />
+                        </div>
+                    </div>
+                </section>
+
+                {/* 3) প্রেরক ও কোড */}
+                <section className="otp-block" data-tone="green">
+                    <header>
+                        <span className="ob-ic">
+                            <Icon name="shieldCheck" size={18} />
+                        </span>
+                        <div>
+                            <h4>Sender & code</h4>
+                            <small>Who it comes from and how the code behaves</small>
+                        </div>
+                    </header>
+
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-from">
+                            Sender name
+                        </label>
+                        <PopSelect
+                            id="tpl-from"
+                            value={fromIsCustom ? "" : fromName}
+                            onChange={v => setFromName(v)}
+                            options={FROM_NAME_OPTIONS.map(o => ({
+                                value: o.value,
+                                label: interp(o.value, vars),
+                                desc: o.hint,
+                                icon: "user",
+                                tone: "brand"
+                            }))}
+                            title="Sender name"
+                            subtitle="This is the name people see in their inbox"
+                            feedback={o => `Sender name: ${o.label}`}
+                            triggerLabel={interp(fromName, vars) || "Choose a sender name"}
+                            triggerNote={
+                                fromIsCustom
+                                    ? "Your own name"
+                                    : FROM_NAME_OPTIONS.find(o => o.value === fromName)?.hint
+                            }
+                            footer={({ close }) => (
+                                <CustomFromName
+                                    initial={fromIsCustom ? fromName : ""}
+                                    onUse={name => {
+                                        setFromName(name);
+                                        toast.tap(`Sender name: ${interp(name, vars)}`);
+                                        close();
+                                    }}
+                                />
+                            )}
+                        />
+                        <div className="otp-from-now">
+                            <Icon name="checkCircle" size={15} />
+                            <span>
+                                Emails will arrive from <b>{interp(fromName, vars)}</b>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="two">
+                        <div className="field">
+                            <label className="label" htmlFor="tpl-len">
+                                Code length
+                            </label>
+                            <PopSelect
+                                id="tpl-len"
+                                value={otpLength}
+                                onChange={v => setOtpLength(Number(v))}
+                                options={OTP_DIGIT_OPTIONS}
+                                title="Code length"
+                                subtitle="How many digits the OTP has"
+                                feedback={o => `Code length: ${o.label}`}
+                            />
+                        </div>
+                        <div className="field">
+                            <label className="label" htmlFor="tpl-exp">
+                                Valid for
+                            </label>
+                            <PopSelect
+                                id="tpl-exp"
+                                value={Number(expiryMinutes)}
+                                onChange={v => setExpiryMinutes(Number(v))}
+                                options={expiryOptions}
+                                title="Code expires after"
+                                subtitle="After this time the code stops working"
+                                feedback={o => `Code valid for ${o.label}`}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="field">
+                        <label className="label" htmlFor="tpl-sup">
+                            Support email <small>optional</small>
+                        </label>
+                        <input
+                            id="tpl-sup"
+                            type="email"
+                            className="input"
+                            value={supportEmail}
+                            onChange={e => setSupportEmail(e.target.value)}
+                            placeholder="support@myapp.com"
+                            maxLength={120}
+                        />
+                    </div>
+                </section>
+
+                {/* ডেস্কটপে সেভ বাটন */}
+                <div className="row otp-save-row" style={{ justifyContent: "flex-end" }}>
+                    <button type="submit" className="btn btn-primary" disabled={saving}>
+                        {saving ? (
+                            <span className="spin" />
+                        ) : (
+                            <>
+                                <Icon name="check" size={16} /> Save template
+                            </>
+                        )}
+                    </button>
+                </div>
+
+                {/* মোবাইলে নিচে আটকে থাকা বার */}
+                <div className="otp-actionbar">
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => setPreviewOpen(true)}
+                    >
+                        <Icon name="eye" size={16} /> Preview
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={saving}>
+                        {saving ? (
+                            <span className="spin" />
+                        ) : (
+                            <>
+                                <Icon name="check" size={16} /> Save
+                            </>
+                        )}
+                    </button>
+                </div>
+            </form>
+
+            {/* Right: Live Preview with Locked Default Indicators */}
+            <aside className="adm-panel otp-preview-col otp-prev-inline">
+                {previewBody}
             </aside>
+
+            {/* মোবাইলে Preview বাটন চাপলে popup এ একই প্রিভিউ */}
+            <Modal
+                open={previewOpen}
+                onClose={() => setPreviewOpen(false)}
+                title="Live preview"
+                icon="eye"
+                tone="ok"
+                wide
+                footer={
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => setPreviewOpen(false)}
+                    >
+                        Back to editing
+                    </button>
+                }
+            >
+                {previewBody}
+            </Modal>
         </div>
     );
 }
@@ -1521,25 +1664,20 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                             <label className="label" htmlFor="pg-purpose">
                                 Flow / Purpose
                             </label>
-                            <select
+                            <PopSelect
                                 id="pg-purpose"
-                                className="select"
                                 value={testPurpose}
-                                onChange={e => setTestPurpose(e.target.value)}
-                            >
-                                <option value="register" disabled={!flows.register}>
-                                    Register / Sign-up{!flows.register ? " (Disabled)" : ""}
-                                </option>
-                                <option value="forgot_password" disabled={!flows.forgot_password}>
-                                    Forgot Password{!flows.forgot_password ? " (Disabled)" : ""}
-                                </option>
-                                <option value="login" disabled={!flows.login}>
-                                    Login / 2FA{!flows.login ? " (Optional · Disabled)" : " (Optional)"}
-                                </option>
-                                <option value="verify" disabled={!flows.verify}>
-                                    Security Verify{!flows.verify ? " (Disabled)" : ""}
-                                </option>
-                            </select>
+                                onChange={setTestPurpose}
+                                title="Flow / purpose"
+                                subtitle="Which kind of OTP email to test"
+                                feedback={o => `Testing: ${o.label}`}
+                                options={[
+                                    { value: "register", label: "Register / Sign-up", desc: "New account verification", icon: "userPlus", tone: "green", disabled: !flows.register, note: "Turned off — enable it in Brand & API Key" },
+                                    { value: "forgot_password", label: "Forgot Password", desc: "Verify before a password reset", icon: "key", tone: "orange", disabled: !flows.forgot_password, note: "Turned off — enable it in Brand & API Key" },
+                                    { value: "login", label: "Login / 2FA", desc: "Optional second step at sign-in", icon: "lock", tone: "brand", disabled: !flows.login, note: "Turned off — optional, enable it in Brand & API Key" },
+                                    { value: "verify", label: "Security Verify", desc: "Confirm sensitive actions", icon: "shieldCheck", tone: "danger", disabled: !flows.verify, note: "Turned off — enable it in Brand & API Key" }
+                                ]}
+                            />
                         </div>
                     </div>
 
@@ -1547,16 +1685,15 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                         <label className="label" htmlFor="pg-ch">
                             Delivery Channel
                         </label>
-                        <select
+                        <PopSelect
                             id="pg-ch"
-                            className="select"
                             value={testChannel}
-                            onChange={e => setTestChannel(e.target.value)}
-                        >
-                            <option value="auto">Auto (Sync → Email fallback)</option>
-                            <option value="email">Email (Co-branded Gmail)</option>
-                            <option value="sync">Sync DM</option>
-                        </select>
+                            onChange={setTestChannel}
+                            options={OTP_CHANNEL_OPTIONS}
+                            title="Delivery channel"
+                            subtitle="Where the test code should be sent"
+                            feedback={o => `Channel: ${o.label}`}
+                        />
                     </div>
 
                     {mode === "send_only" && (
@@ -1852,14 +1989,14 @@ function BrandKeyTab({ app, onUpdated, onDeleted, toast }) {
                     <div className="two">
                         <div className="field">
                             <label className="label">Delivery Policy</label>
-                            <select
-                                className="select"
+                            <PopSelect
                                 value={deliveryPolicy}
-                                onChange={e => setDeliveryPolicy(e.target.value)}
-                            >
-                                <option value="auto">Auto (Sync DM first → Email fallback)</option>
-                                <option value="email_only">Email only (Disable Sync DM)</option>
-                            </select>
+                                onChange={setDeliveryPolicy}
+                                options={DELIVERY_POLICY_OPTIONS}
+                                title="Delivery policy"
+                                subtitle="How the code reaches your users"
+                                feedback={o => `Delivery policy: ${o.label}`}
+                            />
                         </div>
                         <div className="field">
                             <label className="label">Status & Security</label>
