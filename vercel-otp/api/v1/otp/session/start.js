@@ -11,9 +11,10 @@ function validateRedirectUrl(raw, appDomain) {
         const u = new URL(s);
         if (!["http:", "https:"].includes(u.protocol)) return null;
         const host = u.hostname.toLowerCase();
-        const dom = String(appDomain || "").toLowerCase();
+        const dom = String(appDomain || "").toLowerCase().replace(/^www\./, "");
         const okHost =
             host === dom ||
+            host === `www.${dom}` ||
             host.endsWith(`.${dom}`) ||
             host === "localhost" ||
             host === "127.0.0.1";
@@ -30,7 +31,21 @@ function signStart(apiKey, { email, purpose, redirectUrl, exp }) {
         .digest("hex");
 }
 
-// Universal Zero-Outbound Entry: Works even from Free PythonAnywhere (no server-to-server HTTP call needed!)
+function matchSignature(apps, payload, sig) {
+    for (const app of apps) {
+        if (!app.apiKey) continue;
+        const expected = signStart(app.apiKey, payload);
+        if (
+            expected.length === sig.length &&
+            crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))
+        ) {
+            return app;
+        }
+    }
+    return null;
+}
+
+// Universal Zero-Outbound Entry (works on Free PythonAnywhere + any host)
 // GET /api/v1/otp/session/start?domain=...&email=...&purpose=...&redirectUrl=...&exp=...&sig=...
 export default async function handler(req, res) {
     setCors(req, res, "GET, OPTIONS");
@@ -54,36 +69,35 @@ export default async function handler(req, res) {
                 .slice(0, 32) || "register";
         const rawRedirect = String(q.redirectUrl || "").trim();
         const exp = Number(q.exp || 0);
-        const sig = String(q.sig || "").trim();
+        const sig = String(q.sig || "").trim().toLowerCase();
 
-        if (!domain || !EMAIL_RE.test(email) || !sig || !exp) {
+        if (!EMAIL_RE.test(email) || !sig || !exp) {
             return fail(res, 400, "Missing required signed session parameters");
         }
         if (exp < Math.floor(Date.now() / 1000)) {
             return fail(res, 410, "Verification link expired. Please go back and try again.");
         }
 
-        // Find matching active OtpApp for this domain whose apiKey validates the HMAC signature
-        const candidates = await OtpApp.find({ domain, isActive: true });
+        const sigPayload = { email, purpose, redirectUrl: rawRedirect, exp };
+
+        // 1) Fast path: check apps matching domain
         let matchedApp = null;
-        for (const app of candidates) {
-            const expected = signStart(app.apiKey, {
-                email,
-                purpose,
-                redirectUrl: rawRedirect,
-                exp
-            });
-            if (
-                expected.length === sig.length &&
-                crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))
-            ) {
-                matchedApp = app;
-                break;
-            }
+        if (domain) {
+            const byDomain = await OtpApp.find({ domain, isActive: true });
+            matchedApp = matchSignature(byDomain, sigPayload, sig);
+        }
+        // 2) Fallback: check all active OTP apps (handles localhost / subdomain / domain mismatch)
+        if (!matchedApp) {
+            const allActive = await OtpApp.find({ isActive: true });
+            matchedApp = matchSignature(allActive, sigPayload, sig);
         }
 
         if (!matchedApp) {
-            return fail(res, 401, "Invalid verification signature or inactive OTP app");
+            return fail(
+                res,
+                401,
+                "Invalid verification signature. Make sure EMAIL_SENDER_OTP_KEY in .env matches the active key in OTP Studio."
+            );
         }
 
         const owner = await User.findById(matchedApp.user).select("isBlocked").lean();
@@ -96,7 +110,11 @@ export default async function handler(req, res) {
 
         const redirectUrl = validateRedirectUrl(rawRedirect, matchedApp.domain);
         if (redirectUrl === null) {
-            return fail(res, 400, `redirectUrl must belong to ${matchedApp.domain} or localhost`);
+            return fail(
+                res,
+                400,
+                `redirectUrl (${rawRedirect}) must belong to your verified domain (${matchedApp.domain}) or localhost`
+            );
         }
 
         const allowSync = matchedApp.deliveryPolicy !== "email_only" && isSyncConfigured();
