@@ -28,10 +28,14 @@ export const OTP_FLOW_OPTIONS = [
 export function buildOtpSnippets({
     endpoint = "https://email-sender-vercel-otp.vercel.app/api/v1/otp",
     companyName = "MyApp",
-    mode = "managed", // "managed" | "send_only"
+    domain = "yourdomain.com",
+    mode = "hosted", // "hosted" | "managed" | "send_only"
+    hostedTransport = "zero_proxy", // "zero_proxy" | "standard"
     flow = "register" // "register" | "forgot_password" | "login" | "resend" | "verify"
 }) {
     const base = String(endpoint || "").replace(/\/+$/, "");
+    const cleanDomain = String(domain || "yourdomain.com").trim().toLowerCase().replace(/^www\./, "");
+    const callbackUrl = `https://${cleanDomain}/auth/callback`;
     const meta = OTP_FLOW_OPTIONS.find(f => f.id === flow) || OTP_FLOW_OPTIONS[0];
     const p = meta.apiPurpose;
     const isResend = flow === "resend";
@@ -55,6 +59,677 @@ export function buildOtpSnippets({
               : flow === "verify"
                 ? "Verified! Proceed with the sensitive action"
                 : "Verified! Create the user account in your database";
+
+    // =========================================================================
+    // MODE 1: HOSTED VERIFY PAGE (Zero-Proxy Signed Redirect OR Standard API)
+    // =========================================================================
+    if (mode === "hosted") {
+        const hp = flow === "resend" ? "register" : p;
+        const hTitle = flow === "resend" ? "Sign-up / Register (Resend built-in)" : meta.title;
+
+        if (hostedTransport === "zero_proxy") {
+            return {
+                node: `// Node / Express — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+// Works on ALL hosts (including PythonAnywhere Free, shared & restricted hosts) — ZERO outbound HTTP calls!
+// .env -> EMAIL_SENDER_OTP_KEY=your_es_otp_key
+import crypto from "crypto";
+
+const OTP_BASE = "${base}";
+const OTP_KEY = process.env.EMAIL_SENDER_OTP_KEY;
+const APP_DOMAIN = "${cleanDomain}";
+
+// Step 1: Build signed URL & redirect browser to Hosted Verify Page
+export function startHostedVerify(req, res) {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const redirectUrl = "${callbackUrl}";
+  const exp = Math.floor(Date.now() / 1000) + 300; // 5 min expiry
+  const sig = crypto
+    .createHmac("sha256", OTP_KEY)
+    .update(\`start:\${email}:${hp}:\${redirectUrl}:\${exp}\`)
+    .digest("hex");
+
+  const params = new URLSearchParams({
+    domain: APP_DOMAIN, email, purpose: "${hp}", redirectUrl, exp: String(exp), sig
+  });
+  return res.redirect(302, \`\${OTP_BASE}/session/start?\${params.toString()}\`);
+}
+
+// Step 2: Verify signed callback locally (zero outbound API calls)
+export function handleAuthCallback(req, res) {
+  const { token = "", email = "", purpose = "", exp = "0", sig = "" } = req.query;
+  if (Number(exp) < Math.floor(Date.now() / 1000)) {
+    return res.status(400).send("Verification link expired");
+  }
+  const expected = crypto
+    .createHmac("sha256", OTP_KEY)
+    .update(\`verified:\${token}:\${email.toLowerCase()}:\${purpose}:\${exp}\`)
+    .digest("hex");
+  const ok = expected.length === sig.length &&
+    crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig));
+  if (!ok) return res.status(401).send("Invalid verification signature");
+
+  // ${afterVerifyComment}
+  return res.json({ verified: true, email, purpose });
+}`,
+
+                next: `// Next.js App Router — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+// Zero outbound fetch calls — works on every host!
+// .env.local -> EMAIL_SENDER_OTP_KEY=your_es_otp_key
+import crypto from "crypto";
+import { NextResponse } from "next/server";
+
+const OTP_BASE = "${base}";
+const OTP_KEY = process.env.EMAIL_SENDER_OTP_KEY;
+
+// POST /api/auth/${routeSlug} -> returns signed hosted verifyUrl
+export async function POST(req) {
+  const { email } = await req.json();
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const redirectUrl = "${callbackUrl}";
+  const exp = Math.floor(Date.now() / 1000) + 300;
+  const sig = crypto.createHmac("sha256", OTP_KEY)
+    .update(\`start:\${cleanEmail}:${hp}:\${redirectUrl}:\${exp}\`).digest("hex");
+
+  const qs = new URLSearchParams({
+    domain: "${cleanDomain}", email: cleanEmail, purpose: "${hp}", redirectUrl, exp: String(exp), sig
+  });
+  return NextResponse.json({ verifyUrl: \`\${OTP_BASE}/session/start?\${qs}\` });
+}
+
+// GET /auth/callback -> verify HMAC locally
+export async function GET(req) {
+  const sp = new URL(req.url).searchParams;
+  const token = sp.get("token") || "", email = (sp.get("email") || "").toLowerCase();
+  const purpose = sp.get("purpose") || "", exp = sp.get("exp") || "0", sig = sp.get("sig") || "";
+  if (Number(exp) < Math.floor(Date.now() / 1000)) return NextResponse.json({ error: "Expired" }, { status: 400 });
+
+  const expected = crypto.createHmac("sha256", OTP_KEY)
+    .update(\`verified:\${token}:\${email}:\${purpose}:\${exp}\`).digest("hex");
+  const ok = expected.length === sig.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig));
+  if (!ok) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+
+  // ${afterVerifyComment}
+  return NextResponse.json({ verified: true, email, purpose });
+}`,
+
+                nuxt: `// Nuxt 3 Server — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+import crypto from "crypto";
+
+export default defineEventHandler(async event => {
+  const { email } = await readBody(event);
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const key = process.env.EMAIL_SENDER_OTP_KEY!;
+  const redirectUrl = "${callbackUrl}";
+  const exp = Math.floor(Date.now() / 1000) + 300;
+  const sig = crypto.createHmac("sha256", key)
+    .update(\`start:\${cleanEmail}:${hp}:\${redirectUrl}:\${exp}\`).digest("hex");
+
+  const qs = new URLSearchParams({
+    domain: "${cleanDomain}", email: cleanEmail, purpose: "${hp}", redirectUrl, exp: String(exp), sig
+  });
+  return { verifyUrl: \`${base}/session/start?\${qs}\` };
+});
+
+// In your /auth/callback route: verify HMAC("verified:{token}:{email}:{purpose}:{exp}") locally.`,
+
+                fastify: `// Fastify — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+import crypto from "crypto";
+
+const OTP_KEY = process.env.EMAIL_SENDER_OTP_KEY;
+
+fastify.post("/auth/${routeSlug}", async (req, reply) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const redirectUrl = "${callbackUrl}";
+  const exp = Math.floor(Date.now() / 1000) + 300;
+  const sig = crypto.createHmac("sha256", OTP_KEY)
+    .update(\`start:\${email}:${hp}:\${redirectUrl}:\${exp}\`).digest("hex");
+  const qs = new URLSearchParams({
+    domain: "${cleanDomain}", email, purpose: "${hp}", redirectUrl, exp: String(exp), sig
+  });
+  return reply.send({ verifyUrl: \`${base}/session/start?\${qs}\` });
+});
+
+fastify.get("/auth/callback", async (req, reply) => {
+  const { token = "", email = "", purpose = "", exp = "0", sig = "" } = req.query;
+  if (Number(exp) < Math.floor(Date.now() / 1000)) return reply.code(400).send({ error: "Expired" });
+  const expected = crypto.createHmac("sha256", OTP_KEY)
+    .update(\`verified:\${token}:\${email.toLowerCase()}:\${purpose}:\${exp}\`).digest("hex");
+  if (expected.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) {
+    return reply.code(401).send({ error: "Invalid signature" });
+  }
+  // ${afterVerifyComment}
+  return { verified: true, email, purpose };
+});`,
+
+                bun: `// Bun — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+import crypto from "crypto";
+
+const OTP_KEY = Bun.env.EMAIL_SENDER_OTP_KEY!;
+
+export function buildHostedVerifyUrl(email: string) {
+  const cleanEmail = email.trim().toLowerCase();
+  const redirectUrl = "${callbackUrl}";
+  const exp = Math.floor(Date.now() / 1000) + 300;
+  const sig = crypto.createHmac("sha256", OTP_KEY)
+    .update(\`start:\${cleanEmail}:${hp}:\${redirectUrl}:\${exp}\`).digest("hex");
+  const qs = new URLSearchParams({
+    domain: "${cleanDomain}", email: cleanEmail, purpose: "${hp}", redirectUrl, exp: String(exp), sig
+  });
+  return \`${base}/session/start?\${qs}\`;
+}
+
+export function verifySignedCallback(params: URLSearchParams) {
+  const token = params.get("token") || "", email = (params.get("email") || "").toLowerCase();
+  const purpose = params.get("purpose") || "", exp = params.get("exp") || "0", sig = params.get("sig") || "";
+  if (Number(exp) < Math.floor(Date.now() / 1000)) return null;
+  const expected = crypto.createHmac("sha256", OTP_KEY)
+    .update(\`verified:\${token}:\${email}:\${purpose}:\${exp}\`).digest("hex");
+  return expected.length === sig.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))
+    ? { email, purpose, token }
+    : null;
+}`,
+
+                react: `// React Frontend — ${hTitle} (Hosted Verify · Zero-Proxy Redirect)
+// No custom OTP UI needed! Your backend signs the URL, and the browser redirects to Email Sender.
+import { useState } from "react";
+
+export function HostedVerifyButton() {
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleStart(e) {
+    e.preventDefault();
+    setLoading(true);
+    // Call YOUR backend route which returns the HMAC-signed /session/start URL
+    const res = await fetch("/api/auth/${routeSlug}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json();
+    if (data.verifyUrl) {
+      window.location.href = data.verifyUrl; // Opens ${companyName} x Email Sender Hosted Page
+    } else {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleStart}>
+      <input type="email" value={email} onChange={e => setEmail(e.target.value)} required />
+      <button type="submit" disabled={loading}>
+        {loading ? "Redirecting..." : "Continue to Verify OTP"}
+      </button>
+    </form>
+  );
+}`,
+
+                fastapi: `# Python FastAPI — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+# Works on PythonAnywhere Free, Render, Railway, VPS — ZERO outbound HTTP requests!
+# .env -> EMAIL_SENDER_OTP_KEY=your_es_otp_key
+import hashlib, hmac, os, time
+from urllib.parse import urlencode
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import RedirectResponse
+
+app = FastAPI()
+OTP_BASE = "${base}"
+OTP_KEY = os.getenv("EMAIL_SENDER_OTP_KEY", "").strip()
+APP_DOMAIN = "${cleanDomain}"
+
+def build_start_url(email: str, redirect_url: str, purpose: str = "${hp}") -> str:
+    clean_email = email.strip().lower()
+    exp = int(time.time()) + 300
+    msg = f"start:{clean_email}:{purpose}:{redirect_url}:{exp}".encode()
+    sig = hmac.new(OTP_KEY.encode(), msg, hashlib.sha256).hexdigest()
+    qs = urlencode({"domain": APP_DOMAIN, "email": clean_email, "purpose": purpose,
+                    "redirectUrl": redirect_url, "exp": str(exp), "sig": sig})
+    return f"{OTP_BASE}/session/start?{qs}"
+
+@app.get("/auth/${routeSlug}/start")
+def start_verify(email: str):
+    return RedirectResponse(build_start_url(email, "${callbackUrl}"), status_code=302)
+
+@app.get("/auth/callback")
+def auth_callback(token: str = Query(...), email: str = Query(...),
+                  purpose: str = Query(...), exp: int = Query(...), sig: str = Query(...)):
+    if exp < int(time.time()):
+        raise HTTPException(400, "Verification link expired")
+    msg = f"verified:{token}:{email.strip().lower()}:{purpose}:{exp}".encode()
+    expected = hmac.new(OTP_KEY.encode(), msg, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig.strip().lower()):
+        raise HTTPException(401, "Invalid verification signature")
+    # ${afterVerifyComment}
+    return {"verified": True, "email": email, "purpose": purpose}`,
+
+                flask: `# Python Flask — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+# 100% PythonAnywhere Free Plan compatible (zero outbound requests, no 403 ProxyError!)
+# .env -> EMAIL_SENDER_OTP_KEY=your_es_otp_key
+import hashlib, hmac, os, time
+from urllib.parse import urlencode
+from flask import Flask, request, redirect, jsonify
+
+app = Flask(__name__)
+OTP_BASE = "${base}"
+OTP_KEY = os.getenv("EMAIL_SENDER_OTP_KEY", "").strip()
+APP_DOMAIN = "${cleanDomain}"
+
+@app.route("/auth/${routeSlug}", methods=["POST"])
+def start_verify():
+    email = (request.form.get("email") or "").strip().lower()
+    redirect_url = "${callbackUrl}"
+    exp = int(time.time()) + 300
+    msg = f"start:{email}:${hp}:{redirect_url}:{exp}".encode("utf-8")
+    sig = hmac.new(OTP_KEY.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    qs = urlencode({
+        "domain": APP_DOMAIN, "email": email, "purpose": "${hp}",
+        "redirectUrl": redirect_url, "exp": str(exp), "sig": sig
+    })
+    return redirect(f"{OTP_BASE}/session/start?{qs}", code=302)
+
+@app.route("/auth/callback")
+def auth_callback():
+    token = request.args.get("token", "").strip()
+    email = request.args.get("email", "").strip().lower()
+    purpose = request.args.get("purpose", "").strip()
+    exp = int(request.args.get("exp", "0") or 0)
+    sig = request.args.get("sig", "").strip().lower()
+
+    if exp < int(time.time()):
+        return jsonify({"error": "Verification link expired"}), 400
+    msg = f"verified:{token}:{email}:{purpose}:{exp}".encode("utf-8")
+    expected = hmac.new(OTP_KEY.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return jsonify({"error": "Invalid verification signature"}), 401
+
+    # ${afterVerifyComment}
+    return jsonify({"verified": True, "email": email, "purpose": purpose})`,
+
+                django: `# Python Django — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+# Works on PythonAnywhere Free & any host with zero outbound HTTP calls!
+import hashlib, hmac, os, time
+from urllib.parse import urlencode
+from django.http import JsonResponse
+from django.shortcuts import redirect
+
+OTP_BASE = "${base}"
+OTP_KEY = os.getenv("EMAIL_SENDER_OTP_KEY", "").strip()
+
+def start_verify(request):
+    email = (request.POST.get("email") or "").strip().lower()
+    redirect_url = "${callbackUrl}"
+    exp = int(time.time()) + 300
+    sig = hmac.new(OTP_KEY.encode(), f"start:{email}:${hp}:{redirect_url}:{exp}".encode(), hashlib.sha256).hexdigest()
+    qs = urlencode({"domain": "${cleanDomain}", "email": email, "purpose": "${hp}",
+                    "redirectUrl": redirect_url, "exp": str(exp), "sig": sig})
+    return redirect(f"{OTP_BASE}/session/start?{qs}")
+
+def auth_callback(request):
+    token = request.GET.get("token", "").strip()
+    email = request.GET.get("email", "").strip().lower()
+    purpose = request.GET.get("purpose", "").strip()
+    exp = int(request.GET.get("exp", "0") or 0)
+    sig = request.GET.get("sig", "").strip().lower()
+    if exp < int(time.time()):
+        return JsonResponse({"error": "Expired"}, status=400)
+    expected = hmac.new(OTP_KEY.encode(), f"verified:{token}:{email}:{purpose}:{exp}".encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return JsonResponse({"error": "Invalid signature"}, status=401)
+    # ${afterVerifyComment}
+    return JsonResponse({"verified": True, "email": email, "purpose": purpose})`,
+
+                php: `<?php
+// PHP — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+// Works on InfinityFree, 000webhost, shared cPanel & every PHP host (no cURL needed!)
+$OTP_BASE = "${base}";
+$OTP_KEY  = trim(getenv("EMAIL_SENDER_OTP_KEY"));
+
+function build_hosted_verify_url($email) {
+    global $OTP_BASE, $OTP_KEY;
+    $email = strtolower(trim($email));
+    $redirectUrl = "${callbackUrl}";
+    $exp = time() + 300;
+    $sig = hash_hmac("sha256", "start:{$email}:${hp}:{$redirectUrl}:{$exp}", $OTP_KEY);
+    return $OTP_BASE . "/session/start?" . http_build_query([
+        "domain" => "${cleanDomain}", "email" => $email, "purpose" => "${hp}",
+        "redirectUrl" => $redirectUrl, "exp" => $exp, "sig" => $sig
+    ]);
+}
+
+function verify_hosted_callback() {
+    global $OTP_KEY;
+    $token = $_GET["token"] ?? "";
+    $email = strtolower(trim($_GET["email"] ?? ""));
+    $purpose = $_GET["purpose"] ?? "";
+    $exp = intval($_GET["exp"] ?? 0);
+    $sig = strtolower(trim($_GET["sig"] ?? ""));
+    if ($exp < time()) return null;
+    $expected = hash_hmac("sha256", "verified:{$token}:{$email}:{$purpose}:{$exp}", $OTP_KEY);
+    if (!hash_equals($expected, $sig)) return null;
+    // ${afterVerifyComment}
+    return ["email" => $email, "purpose" => $purpose, "token" => $token];
+}`,
+
+                wordpress: `<?php
+// WordPress — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+// define('EMAIL_SENDER_OTP_KEY', 'your_es_otp_key'); in wp-config.php
+function es_build_hosted_verify_url($email) {
+    $email = strtolower(trim($email));
+    $redirect_url = home_url("/auth/callback");
+    $exp = time() + 300;
+    $sig = hash_hmac("sha256", "start:{$email}:${hp}:{$redirect_url}:{$exp}", EMAIL_SENDER_OTP_KEY);
+    return add_query_arg([
+        "domain" => "${cleanDomain}", "email" => $email, "purpose" => "${hp}",
+        "redirectUrl" => $redirect_url, "exp" => $exp, "sig" => $sig
+    ], "${base}/session/start");
+}
+
+function es_verify_hosted_callback() {
+    $token = sanitize_text_field($_GET["token"] ?? "");
+    $email = strtolower(sanitize_email($_GET["email"] ?? ""));
+    $purpose = sanitize_text_field($_GET["purpose"] ?? "");
+    $exp = intval($_GET["exp"] ?? 0);
+    $sig = strtolower(sanitize_text_field($_GET["sig"] ?? ""));
+    if ($exp < time()) return false;
+    $expected = hash_hmac("sha256", "verified:{$token}:{$email}:{$purpose}:{$exp}", EMAIL_SENDER_OTP_KEY);
+    return hash_equals($expected, $sig);
+}`,
+
+                go: `// Go — ${hTitle} (Hosted Verify · Zero-Proxy Signed Redirect)
+package otp
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+)
+
+func signHmac(msg string) string {
+	mac := hmac.New(sha256.New, []byte(strings.TrimSpace(os.Getenv("EMAIL_SENDER_OTP_KEY"))))
+	mac.Write([]byte(msg))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func BuildHostedVerifyURL(email string) string {
+	clean := strings.ToLower(strings.TrimSpace(email))
+	redirectURL := "${callbackUrl}"
+	exp := time.Now().Unix() + 300
+	sig := signHmac(fmt.Sprintf("start:%s:${hp}:%s:%d", clean, redirectURL, exp))
+	q := url.Values{
+		"domain": {"${cleanDomain}"}, "email": {clean}, "purpose": {"${hp}"},
+		"redirectUrl": {redirectURL}, "exp": {fmt.Sprint(exp)}, "sig": {sig},
+	}
+	return "${base}/session/start?" + q.Encode()
+}
+
+func VerifyCallback(token, email, purpose string, exp int64, sig string) bool {
+	if exp < time.Now().Unix() {
+		return false
+	}
+	expected := signHmac(fmt.Sprintf("verified:%s:%s:%s:%d", token, strings.ToLower(strings.TrimSpace(email)), purpose, exp))
+	return hmac.Equal([]byte(expected), []byte(strings.ToLower(strings.TrimSpace(sig))))
+}`,
+
+                curl: `# Terminal Test — Hosted Verify (Zero-Proxy Signed Redirect)
+# Generate a signed start URL locally (works on PythonAnywhere Free & any host):
+export EMAIL_SENDER_OTP_KEY="your_es_otp_key"
+EMAIL="user@example.com"
+REDIRECT="${callbackUrl}"
+EXP=$(( $(date +%s) + 300 ))
+SIG=$(printf "start:%s:${hp}:%s:%s" "$EMAIL" "$REDIRECT" "$EXP" | openssl dgst -sha256 -hmac "$EMAIL_SENDER_OTP_KEY" | awk '{print $2}')
+
+# Open this URL in any browser to test ${companyName} x Email Sender Hosted Page:
+echo "${base}/session/start?domain=${cleanDomain}&email=$EMAIL&purpose=${hp}&redirectUrl=$REDIRECT&exp=$EXP&sig=$SIG"`
+            };
+        }
+
+        // Hosted Verify — Standard Server-to-Server API (/session/create + /session/confirm)
+        return {
+            node: `// Node / Express — ${hTitle} (Hosted Verify · Standard Server API)
+// Best for Vercel, Render, Railway, AWS, VPS (hosts allowing outbound HTTPS)
+// .env -> EMAIL_SENDER_OTP_KEY=your_es_otp_key
+const OTP_BASE = "${base}";
+const OTP_KEY = process.env.EMAIL_SENDER_OTP_KEY;
+
+// Step 1: Create Hosted Verify session on your backend
+export async function startHostedSession(req, res) {
+  const r = await fetch(\`\${OTP_BASE}/session/create\`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": OTP_KEY },
+    body: JSON.stringify({
+      email: req.body.email,
+      purpose: "${hp}",
+      redirectUrl: "${callbackUrl}"
+    })
+  });
+  const json = await r.json();
+  if (!json.success) return res.status(r.status).json(json);
+  return res.json({ verifyUrl: json.data.verifyUrl });
+}
+
+// Step 2: Confirm one-time token on /auth/callback
+export async function confirmHostedCallback(req, res) {
+  const r = await fetch(\`\${OTP_BASE}/session/confirm\`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": OTP_KEY },
+    body: JSON.stringify({ token: req.query.token })
+  });
+  const json = await r.json();
+  if (!json.success || !json.data?.verified) return res.status(401).json(json);
+  // ${afterVerifyComment}
+  return res.json({ verified: true, email: json.data.email });
+}`,
+
+            next: `// Next.js App Router — ${hTitle} (Hosted Verify · Standard Server API)
+import { NextResponse } from "next/server";
+
+const OTP_BASE = "${base}";
+const OTP_KEY = process.env.EMAIL_SENDER_OTP_KEY;
+
+export async function POST(req) {
+  const { step, email, token } = await req.json();
+  const path = step === "confirm" ? "/session/confirm" : "/session/create";
+  const payload = step === "confirm"
+    ? { token }
+    : { email, purpose: "${hp}", redirectUrl: "${callbackUrl}" };
+
+  const r = await fetch(\`\${OTP_BASE}\${path}\`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": OTP_KEY },
+    body: JSON.stringify(payload)
+  });
+  return NextResponse.json(await r.json(), { status: r.status });
+}`,
+
+            nuxt: `// Nuxt 3 Server — ${hTitle} (Hosted Verify · Standard Server API)
+export default defineEventHandler(async event => {
+  const { step, email, token } = await readBody(event);
+  return await $fetch(\`${base}/\${step === "confirm" ? "session/confirm" : "session/create"}\`, {
+    method: "POST",
+    headers: { "x-api-key": process.env.EMAIL_SENDER_OTP_KEY! },
+    body: step === "confirm" ? { token } : { email, purpose: "${hp}", redirectUrl: "${callbackUrl}" }
+  });
+});`,
+
+            fastify: `// Fastify — ${hTitle} (Hosted Verify · Standard Server API)
+fastify.post("/auth/${routeSlug}", async (req, reply) => {
+  const r = await fetch("${base}/session/create", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": process.env.EMAIL_SENDER_OTP_KEY },
+    body: JSON.stringify({ email: req.body.email, purpose: "${hp}", redirectUrl: "${callbackUrl}" })
+  });
+  return reply.code(r.status).send(await r.json());
+});`,
+
+            bun: `// Bun — ${hTitle} (Hosted Verify · Standard Server API)
+export async function createHostedSession(email: string) {
+  const r = await fetch("${base}/session/create", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": Bun.env.EMAIL_SENDER_OTP_KEY! },
+    body: JSON.stringify({ email, purpose: "${hp}", redirectUrl: "${callbackUrl}" })
+  });
+  return r.json();
+}
+export async function confirmHostedToken(token: string) {
+  const r = await fetch("${base}/session/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": Bun.env.EMAIL_SENDER_OTP_KEY! },
+    body: JSON.stringify({ token })
+  });
+  return r.json();
+}`,
+
+            react: `// React Frontend — ${hTitle} (Hosted Verify · Standard)
+import { useState } from "react";
+
+export function HostedStandardButton() {
+  const [email, setEmail] = useState("");
+  async function start(e) {
+    e.preventDefault();
+    const res = await fetch("/api/auth/${routeSlug}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json();
+    if (data.verifyUrl) window.location.href = data.verifyUrl;
+  }
+  return (
+    <form onSubmit={start}>
+      <input type="email" value={email} onChange={e => setEmail(e.target.value)} required />
+      <button type="submit">Verify with Email Sender</button>
+    </form>
+  );
+}`,
+
+            fastapi: `# Python FastAPI — ${hTitle} (Hosted Verify · Standard Server API)
+# Note: On PythonAnywhere Free Plan, switch to "Zero-Proxy Signed Redirect" above!
+import os, httpx
+from fastapi import FastAPI
+
+app = FastAPI()
+HEADERS = {"x-api-key": os.getenv("EMAIL_SENDER_OTP_KEY", "")}
+
+@app.post("/auth/${routeSlug}")
+async def create_session(email: str):
+    async with httpx.AsyncClient() as client:
+        r = await client.post("${base}/session/create", headers=HEADERS,
+                              json={"email": email, "purpose": "${hp}", "redirectUrl": "${callbackUrl}"})
+        return r.json()
+
+@app.get("/auth/callback")
+async def confirm_session(token: str):
+    async with httpx.AsyncClient() as client:
+        r = await client.post("${base}/session/confirm", headers=HEADERS, json={"token": token})
+        return r.json()`,
+
+            flask: `# Python Flask — ${hTitle} (Hosted Verify · Standard Server API)
+# Note: On PythonAnywhere Free Plan, switch to "Zero-Proxy Signed Redirect" above!
+import os, requests
+from flask import Flask, request, redirect, jsonify
+
+app = Flask(__name__)
+HEADERS = {"x-api-key": os.getenv("EMAIL_SENDER_OTP_KEY", "")}
+
+@app.route("/auth/${routeSlug}", methods=["POST"])
+def create_session():
+    r = requests.post("${base}/session/create", headers=HEADERS,
+                      json={"email": request.form["email"], "purpose": "${hp}", "redirectUrl": "${callbackUrl}"}, timeout=15)
+    data = r.json()
+    return redirect(data["data"]["verifyUrl"]) if data.get("success") else (jsonify(data), r.status_code)
+
+@app.route("/auth/callback")
+def confirm_session():
+    r = requests.post("${base}/session/confirm", headers=HEADERS, json={"token": request.args["token"]}, timeout=15)
+    return jsonify(r.json()), r.status_code`,
+
+            django: `# Python Django — ${hTitle} (Hosted Verify · Standard Server API)
+# Note: On PythonAnywhere Free Plan, switch to "Zero-Proxy Signed Redirect" above!
+import os, requests
+from django.http import JsonResponse
+from django.shortcuts import redirect
+
+HEADERS = {"x-api-key": os.getenv("EMAIL_SENDER_OTP_KEY", "")}
+
+def create_session(request):
+    r = requests.post("${base}/session/create", headers=HEADERS,
+                      json={"email": request.POST["email"], "purpose": "${hp}", "redirectUrl": "${callbackUrl}"}, timeout=15)
+    data = r.json()
+    return redirect(data["data"]["verifyUrl"]) if data.get("success") else JsonResponse(data, status=r.status_code)
+
+def confirm_session(request):
+    r = requests.post("${base}/session/confirm", headers=HEADERS, json={"token": request.GET["token"]}, timeout=15)
+    return JsonResponse(r.json(), status=r.status_code)`,
+
+            php: `<?php
+// PHP — ${hTitle} (Hosted Verify · Standard Server API)
+// Note: On free shared PHP hosts blocking cURL, use "Zero-Proxy Signed Redirect" above!
+function es_post($path, $payload) {
+    $ch = curl_init("${base}" . $path);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ["Content-Type: application/json", "x-api-key: " . getenv("EMAIL_SENDER_OTP_KEY")],
+        CURLOPT_POSTFIELDS => json_encode($payload)
+    ]);
+    $res = curl_exec($ch);
+    curl_close($ch);
+    return json_decode($res, true);
+}
+// Step 1: $session = es_post("/session/create", ["email" => $email, "purpose" => "${hp}", "redirectUrl" => "${callbackUrl}"]);
+// Step 2: $check   = es_post("/session/confirm", ["token" => $_GET["token"]]);`,
+
+            wordpress: `<?php
+// WordPress — ${hTitle} (Hosted Verify · Standard Server API)
+function es_create_hosted_session($email) {
+    $res = wp_remote_post("${base}/session/create", [
+        "headers" => ["Content-Type" => "application/json", "x-api-key" => EMAIL_SENDER_OTP_KEY],
+        "body" => wp_json_encode(["email" => $email, "purpose" => "${hp}", "redirectUrl" => home_url("/auth/callback")])
+    ]);
+    return json_decode(wp_remote_retrieve_body($res), true);
+}`,
+
+            go: `// Go — ${hTitle} (Hosted Verify · Standard Server API)
+package otp
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"os"
+)
+
+func CreateHostedSession(email string) (*http.Response, error) {
+	body, _ := json.Marshal(map[string]string{
+		"email": email, "purpose": "${hp}", "redirectUrl": "${callbackUrl}",
+	})
+	req, _ := http.NewRequest("POST", "${base}/session/create", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", os.Getenv("EMAIL_SENDER_OTP_KEY"))
+	return http.DefaultClient.Do(req)
+}`,
+
+            curl: `# cURL — Hosted Verify (Standard Server API)
+export EMAIL_SENDER_OTP_KEY="your_es_otp_key"
+
+# 1. Create a Hosted Verify session:
+curl -X POST "${base}/session/create" \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: $EMAIL_SENDER_OTP_KEY" \\
+  -d '{"email":"user@example.com","purpose":"${hp}","redirectUrl":"${callbackUrl}"}'
+
+# 2. Confirm the callback token on your server:
+curl -X POST "${base}/session/confirm" \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: $EMAIL_SENDER_OTP_KEY" \\
+  -d '{"token":"es_tok_from_callback_query"}'`
+        };
+    }
 
     // =========================================================================
     // Special Resend OTP Flow (handles 429 + retryAfter cooldown cleanly)

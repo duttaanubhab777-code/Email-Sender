@@ -949,7 +949,8 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
 // 3. Code Snippets & Live Test Playground Tab
 // =========================================================================
 function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
-    const [mode, setMode] = useState("managed"); // managed | send_only
+    const [mode, setMode] = useState("hosted"); // hosted | managed | send_only
+    const [hostedTransport, setHostedTransport] = useState("zero_proxy"); // zero_proxy | standard
     const flows = useMemo(
         () => ({ ...DEFAULT_FLOWS, ...(app.enabledFlows || {}) }),
         [app.enabledFlows]
@@ -1009,10 +1010,12 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
             buildOtpSnippets({
                 endpoint,
                 companyName: app.companyName,
+                domain: app.domain,
                 mode,
+                hostedTransport,
                 flow
             }),
-        [endpoint, app.companyName, mode, flow]
+        [endpoint, app.companyName, app.domain, mode, hostedTransport, flow]
     );
 
     const activeLang = OTP_SNIPPET_TABS.find(l => l.id === lang) || OTP_SNIPPET_TABS[0];
@@ -1094,10 +1097,11 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                 <div className="otp-guide-step">
                     <span className="otp-step-n">1</span>
                     <div>
-                        <b>Pick your mode</b>
+                        <b>Pick your mode (3 options)</b>
                         <p>
-                            Use <b>Managed OTP</b> to let Email Sender generate & verify codes, or{" "}
-                            <b>Send-Only</b> if your backend already creates OTPs.
+                            <b>Hosted Verify (Zero-Proxy)</b> needs zero UI and works on free hosts
+                            like PythonAnywhere. Or use <b>Managed OTP</b> / <b>Send-Only</b> for
+                            custom UIs.
                         </p>
                     </div>
                 </div>
@@ -1126,7 +1130,25 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
             {/* Mode Switcher + Code Box */}
             <section className="adm-panel">
                 <div className="otp-mode-row">
-                    <div className="adm-choice-grid" style={{ flex: 1 }}>
+                    <div className="otp-mode-grid-3">
+                        <button
+                            type="button"
+                            className={`adm-choice-card ${mode === "hosted" ? "active" : ""}`}
+                            onClick={() => setMode("hosted")}
+                        >
+                            <span className="adm-kpi-ic tone-green">
+                                <Icon name="globe" size={17} />
+                            </span>
+                            <div className="adm-choice-txt">
+                                <div className="otp-mode-head">
+                                    <b>Hosted Verify Page</b>
+                                    <span className="otp-mode-badge">Free-Host Safe</span>
+                                </div>
+                                <small>
+                                    Zero UI to build · Works on PythonAnywhere Free & all hosts
+                                </small>
+                            </div>
+                        </button>
                         <button
                             type="button"
                             className={`adm-choice-card ${mode === "managed" ? "active" : ""}`}
@@ -1136,8 +1158,8 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                                 <Icon name="shieldCheck" size={17} />
                             </span>
                             <div className="adm-choice-txt">
-                                <b>Managed OTP (Generate + Verify)</b>
-                                <small>Email Sender creates, hashes & verifies codes</small>
+                                <b>Managed OTP API</b>
+                                <small>Custom UI · Email Sender generates & verifies codes</small>
                             </div>
                         </button>
                         <button
@@ -1149,12 +1171,62 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                                 <Icon name="send" size={17} />
                             </span>
                             <div className="adm-choice-txt">
-                                <b>Use My Own OTP (Send Only)</b>
-                                <small>Pass your own OTP — keep your existing verify logic</small>
+                                <b>Send-Only API</b>
+                                <small>Bring your own OTP · Keep your own DB & verify logic</small>
                             </div>
                         </button>
                     </div>
                 </div>
+
+                {mode === "hosted" && (
+                    <div className="otp-transport-bar">
+                        <span className="otp-transport-lbl">Connection Type:</span>
+                        <div className="otp-transport-pills">
+                            <button
+                                type="button"
+                                className={`otp-transport-btn ${hostedTransport === "zero_proxy" ? "active" : ""}`}
+                                onClick={() => setHostedTransport("zero_proxy")}
+                            >
+                                <Icon name="shieldCheck" size={13} /> Zero-Proxy Signed Redirect
+                                (PythonAnywhere Free & All Hosts)
+                            </button>
+                            <button
+                                type="button"
+                                className={`otp-transport-btn ${hostedTransport === "standard" ? "active" : ""}`}
+                                onClick={() => setHostedTransport("standard")}
+                            >
+                                <Icon name="terminal" size={13} /> Standard Server API (Vercel /
+                                Render / VPS)
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {(mode !== "hosted" || hostedTransport === "standard") && (
+                    <div style={{ marginBottom: 12 }}>
+                        <Callout tone="info" icon="info">
+                            <div className="row between" style={{ gap: 10, flexWrap: "wrap" }}>
+                                <p style={{ margin: 0 }}>
+                                    <b>Using PythonAnywhere Free or a restricted free host?</b> Free
+                                    servers often block outbound <code>POST</code> requests to{" "}
+                                    <code>*.vercel.app</code> (403 ProxyError). Switch to{" "}
+                                    <b>Hosted Verify (Zero-Proxy)</b> — works everywhere with zero
+                                    outbound calls.
+                                </p>
+                                <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => {
+                                        setMode("hosted");
+                                        setHostedTransport("zero_proxy");
+                                    }}
+                                >
+                                    Switch to Zero-Proxy
+                                </button>
+                            </div>
+                        </Callout>
+                    </div>
+                )}
 
                 <div className="otp-endpoint-row">
                     <label className="label" htmlFor="otp-ep" style={{ margin: 0 }}>
@@ -1290,10 +1362,11 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                         <div>
                             <h2>Hosted Co-Branded Verify Page (Ultra-Fast)</h2>
                             <p>
-                                Don't want to build an OTP UI? Call <code>POST /session/create</code>{" "}
-                                to get a ready-made <b>{app.companyName} × Email Sender</b> page
-                                hosted on Vercel CDN, then confirm the token via{" "}
-                                <code>POST /session/confirm</code>.
+                                Don't want to build an OTP UI? Redirect via{" "}
+                                <code>GET /session/start</code> (Zero-Proxy — works on
+                                PythonAnywhere Free & all hosts) or call{" "}
+                                <code>POST /session/create</code> for a ready-made{" "}
+                                <b>{app.companyName} × Email Sender</b> verify page on Vercel CDN.
                             </p>
                         </div>
                     </div>
