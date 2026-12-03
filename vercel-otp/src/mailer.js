@@ -27,6 +27,15 @@ function mailProvider() {
     return "smtp";
 }
 
+function relayUrl() {
+    const raw = (process.env.MAIL_RELAY_URL || "").trim();
+    const u = new URL(raw);
+    if (/pythonanywhere\.com$/i.test(u.hostname) && (u.pathname === "/" || u.pathname === "")) {
+        u.pathname = "/send";
+    }
+    return u.href;
+}
+
 export async function sendMail({ to, subject, html, fromName, replyTo }) {
     const cleanSubject = String(subject).replace(/[\r\n]+/g, " ");
     const senderName = cleanName(fromName);
@@ -59,20 +68,18 @@ export async function sendMail({ to, subject, html, fromName, replyTo }) {
     }
 
     if (provider === "relay") {
-        const res = await fetch(process.env.MAIL_RELAY_URL.trim(), {
+        const res = await fetch(relayUrl(), {
             method: "POST",
-            headers: {
-                "content-type": "application/json",
-                "x-relay-secret": process.env.MAIL_RELAY_SECRET.trim()
-            },
+            headers: { "content-type": "application/json" },
             body: JSON.stringify({
+                secret: (process.env.MAIL_RELAY_SECRET || "").trim(),
                 to,
                 subject: cleanSubject,
                 html,
                 fromName: senderName,
-                ...(replyTo?.email ? { replyTo: replyTo.email } : {})
+                replyTo: replyTo?.email || ""
             }),
-            signal: AbortSignal.timeout(20_000)
+            signal: AbortSignal.timeout(45_000)
         });
         const text = await res.text().catch(() => "");
         let data = null;
