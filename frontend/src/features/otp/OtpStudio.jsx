@@ -33,6 +33,7 @@ import { OTP_FLOW_OPTIONS, OTP_SNIPPET_TABS, buildOtpSnippets } from "../../lib/
 import { highlight } from "../../lib/highlight";
 import { fmtNum, maskKey, timeAgo } from "../../lib/format";
 import logoMark from "../../assets/logo-mark.png";
+import { FLOW_META, FROM_NAME_OPTIONS } from "../../lib/otpFlowMeta";
 import "../../styles/OtpStudio.css";
 
 const TABS = [
@@ -541,21 +542,38 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
     const t0 = app.template || {};
     const [theme, setTheme] = useState(t0.theme || "modern");
     const [accentColor, setAccentColor] = useState(t0.accentColor || "#1a6dff");
-    const [subject, setSubject] = useState(
-        t0.subject || "{{otp}} is your {{companyName}} verification code"
-    );
-    const [headline, setHeadline] = useState(t0.headline || "Verify your identity");
-    const [bodyText, setBodyText] = useState(
-        t0.bodyText || "Enter the verification code below to continue to {{companyName}}."
-    );
-    const [ctaLabel, setCtaLabel] = useState(t0.ctaLabel || "");
+    const dflt = {
+        subject: t0.subject || "{{otp}} is your {{companyName}} verification code",
+        headline: t0.headline || "Verify your identity",
+        bodyText:
+            t0.bodyText || "Enter the verification code below to continue to {{companyName}}.",
+        ctaLabel: t0.ctaLabel || ""
+    };
+    const savedCopies = t0.purposes || {};
+    // one editable copy per flow; null = not loaded yet (the server renders an auto preset for it)
+    const [copies, setCopies] = useState({
+        register: savedCopies.register || dflt,
+        login: savedCopies.login || null,
+        reset: savedCopies.reset || null,
+        verify: savedCopies.verify || null
+    });
+    const [purpose, setPurpose] = useState("register");
+    const [fromName, setFromName] = useState(t0.fromName || "{{companyName}} via Email Sender");
     const [supportEmail, setSupportEmail] = useState(t0.supportEmail || "");
     const [otpLength, setOtpLength] = useState(t0.otpLength || 6);
     const [expiryMinutes, setExpiryMinutes] = useState(t0.expiryMinutes || 5);
-    const [purpose, setPurpose] = useState("register");
     const [previewMode, setPreviewMode] = useState("email"); // email | sync
     const [saving, setSaving] = useState(false);
     const [genBusy, setGenBusy] = useState(false);
+    const genCount = useRef({ register: 0, login: 0, reset: 0, verify: 0 });
+
+    const cur = copies[purpose] || { subject: "", headline: "", bodyText: "", ctaLabel: "" };
+    const { subject, headline, bodyText, ctaLabel } = cur;
+    const setField = (field, value) =>
+        setCopies(c => ({ ...c, [purpose]: { ...(c[purpose] || cur), [field]: value } }));
+    const meta = FLOW_META[purpose];
+    const PRESET_FROM = FROM_NAME_OPTIONS.map(o => o.value);
+    const fromIsCustom = !PRESET_FROM.includes(fromName);
 
     const sampleOtp = otpLength === 4 ? "4829" : otpLength === 8 ? "48291053" : "482910";
     const vars = {
@@ -567,17 +585,39 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         email: "user@example.com"
     };
 
+    // fetch a fresh auto-generated copy for one flow
+    async function generateFor(key, variant) {
+        const gen = await autoGenerateOtpTemplate(app._id, { purpose: key, theme, variant });
+        return {
+            subject: gen.subject || "",
+            headline: gen.headline || "",
+            bodyText: gen.bodyText || "",
+            ctaLabel: gen.ctaLabel || ""
+        };
+    }
+
+    // pick a flow tab; flows that have no saved copy yet get an auto-generated one
+    async function selectPurpose(key) {
+        setPurpose(key);
+        if (copies[key]) return;
+        setGenBusy(true);
+        try {
+            const c = await generateFor(key, 0);
+            setCopies(prev => ({ ...prev, [key]: prev[key] || c }));
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setGenBusy(false);
+        }
+    }
+
     async function handleAutoGen() {
         setGenBusy(true);
         try {
-            const gen = await autoGenerateOtpTemplate(app._id, { purpose, theme });
-            if (gen.subject) setSubject(gen.subject);
-            if (gen.headline) setHeadline(gen.headline);
-            if (gen.bodyText) setBodyText(gen.bodyText);
-            if (gen.ctaLabel !== undefined) setCtaLabel(gen.ctaLabel);
-            if (gen.accentColor) setAccentColor(gen.accentColor);
-            if (gen.theme) setTheme(gen.theme);
-            toast.success("Template auto-generated! Review & click Save.");
+            genCount.current[purpose] += 1; // every click = different wording
+            const c = await generateFor(purpose, genCount.current[purpose]);
+            setCopies(prev => ({ ...prev, [purpose]: c }));
+            toast.success("New copy generated! Review & click Save.");
         } catch (err) {
             toast.error(err.message);
         } finally {
@@ -592,10 +632,13 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
             const updated = await updateOtpTemplate(app._id, {
                 theme,
                 accentColor,
-                subject,
-                headline,
-                bodyText,
-                ctaLabel,
+                // the Sign-up copy is also the base template (used for custom purposes)
+                subject: (copies.register || dflt).subject,
+                headline: (copies.register || dflt).headline,
+                bodyText: (copies.register || dflt).bodyText,
+                ctaLabel: (copies.register || dflt).ctaLabel,
+                purposes: Object.fromEntries(Object.entries(copies).filter(([, v]) => v)),
+                fromName,
                 supportEmail,
                 otpLength: Number(otpLength),
                 expiryMinutes: Number(expiryMinutes)
@@ -626,21 +669,27 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                 <div className="otp-autogen-bar">
                     <div className="otp-autogen-top">
                         <span className="otp-autogen-lbl">
-                            <Icon name="sparkles" size={15} /> Smart Auto-Generate
+                            <Icon name="sparkles" size={15} /> Email copy for each flow
                         </span>
-                        <div className="otp-purpose-pills">
+                        <div className="otp-purpose-pills" role="tablist" aria-label="Email flow">
                             {PURPOSES.map(p => (
                                 <button
                                     key={p.id}
                                     type="button"
+                                    role="tab"
+                                    aria-selected={purpose === p.id}
                                     className={purpose === p.id ? "active" : ""}
-                                    onClick={() => setPurpose(p.id)}
+                                    onClick={() => selectPurpose(p.id)}
                                 >
                                     {p.label}
                                 </button>
                             ))}
                         </div>
                     </div>
+                    <p className="otp-autogen-hint">
+                        Sign-up, login, password reset and security emails each keep their own subject,
+                        headline and message. Press <b>Auto-Generate</b> again for new wording.
+                    </p>
                     <button
                         type="button"
                         className="btn btn-primary btn-sm"
@@ -651,7 +700,8 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                             <span className="spin" />
                         ) : (
                             <>
-                                <Icon name="sparkles" size={14} /> Auto-Generate Copy
+                                <Icon name="sparkles" size={14} /> Auto-Generate{" "}
+                                {PURPOSES.find(p => p.id === purpose)?.label} copy
                             </>
                         )}
                     </button>
@@ -705,7 +755,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                         id="tpl-subj"
                         className="input"
                         value={subject}
-                        onChange={e => setSubject(e.target.value)}
+                        onChange={e => setField("subject", e.target.value)}
                         maxLength={140}
                     />
                     <div className="otp-var-chips">
@@ -713,7 +763,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                             <button
                                 key={v}
                                 type="button"
-                                onClick={() => setSubject(s => `${s} ${v}`.trim())}
+                                onClick={() => setField("subject", `${subject} ${v}`.trim())}
                             >
                                 + {v}
                             </button>
@@ -729,7 +779,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                         id="tpl-head"
                         className="input"
                         value={headline}
-                        onChange={e => setHeadline(e.target.value)}
+                        onChange={e => setField("headline", e.target.value)}
                         maxLength={100}
                     />
                 </div>
@@ -742,9 +792,44 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                         id="tpl-body"
                         className="textarea"
                         value={bodyText}
-                        onChange={e => setBodyText(e.target.value)}
+                        onChange={e => setField("bodyText", e.target.value)}
                         maxLength={500}
                     />
+                </div>
+
+                <div className="field">
+                    <label className="label" htmlFor="tpl-from">
+                        Sender Name (From)
+                    </label>
+                    <div className="otp-from-grid" role="radiogroup" aria-label="Sender name">
+                        {FROM_NAME_OPTIONS.map(o => (
+                            <button
+                                key={o.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={fromName === o.value}
+                                className={`otp-from-opt ${fromName === o.value ? "active" : ""}`}
+                                onClick={() => setFromName(o.value)}
+                            >
+                                <b>{interp(o.value, vars)}</b>
+                                <small>{o.hint}</small>
+                            </button>
+                        ))}
+                    </div>
+                    <input
+                        id="tpl-from"
+                        className="input"
+                        style={{ marginTop: 8 }}
+                        value={fromIsCustom ? fromName : ""}
+                        onChange={e => setFromName(e.target.value.slice(0, 60))}
+                        placeholder="…or type your own, e.g. {{companyName}} Support"
+                        maxLength={60}
+                    />
+                    <div className="otp-var-chips">
+                        <button type="button" onClick={() => setFromName(f => `${f} {{companyName}}`.trim().slice(0, 60))}>
+                            + {"{{companyName}}"}
+                        </button>
+                    </div>
                 </div>
 
                 <div className="two">
@@ -788,7 +873,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                             id="tpl-cta"
                             className="input"
                             value={ctaLabel}
-                            onChange={e => setCtaLabel(e.target.value)}
+                            onChange={e => setField("ctaLabel", e.target.value)}
                             placeholder="e.g. Open Dashboard"
                             maxLength={40}
                         />
@@ -851,7 +936,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                                 <b>Subject:</b> {interp(subject, vars)}
                             </span>
                             <span>
-                                <b>From:</b> {app.companyName} via Email Sender
+                                <b>From:</b> {interp(fromName, vars) || `${app.companyName} via Email Sender`}
                             </span>
                         </div>
 
@@ -863,17 +948,20 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                                 </span>
                                 <div className="otp-collab-logos">
                                     <img src={app.logoUrl} alt={app.companyName} />
-                                    <span>×</span>
+                                    <span className="otp-handshake" title="Partnership">
+                                        <Icon name="handshake" size={19} />
+                                    </span>
                                     <img src={logoMark} alt="Email Sender" />
                                 </div>
                                 <div className="otp-em-brand">
-                                    <b>{app.companyName}</b> <span>× Email Sender</span>
+                                    <b>{app.companyName}</b> <span>&amp; Email Sender</span>
                                 </div>
                                 <small>Verified domain: {app.domain}</small>
                             </div>
 
                             {/* Customizable Body */}
                             <div className="otp-em-body">
+                                {meta && <span className="otp-em-badge">{meta.badge}</span>}
                                 <h3>{interp(headline, vars)}</h3>
                                 <p>{interp(bodyText, vars)}</p>
 
@@ -885,7 +973,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                                     <span className="otp-lock-tag subtle">
                                         <Icon name="lock" size={11} /> Default OTP Box
                                     </span>
-                                    <small>ONE-TIME VERIFICATION CODE</small>
+                                    <small>{(meta?.codeLabel || "One-time verification code").toUpperCase()}</small>
                                     <div
                                         className="otp-em-digits"
                                         style={{ color: accentColor }}
@@ -911,6 +999,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                                     <b>Security notice:</b> Never share this code with anyone.
                                     Neither <b>{app.companyName}</b> nor <b>Email Sender</b> will
                                     ever ask for it.
+                                    {meta && <span className="otp-em-note">{meta.note}</span>}
                                 </div>
                             </div>
 

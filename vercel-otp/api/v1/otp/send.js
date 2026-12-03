@@ -12,7 +12,7 @@ import {
 import { ExternalOtp, OtpApp, OtpLog } from "../../../src/models.js";
 import { sendMail } from "../../../src/mailer.js";
 import { checkSyncRecipient, isSyncConfigured, sendSyncOtp } from "../../../src/sync.js";
-import { renderCoBrandedOtpEmail } from "../../../src/template.js";
+import { renderCoBrandedOtpEmail, resolveFromName } from "../../../src/template.js";
 
 const RESEND_COOLDOWN_MS = 30_000;
 
@@ -115,13 +115,14 @@ export default async function handler(req, res) {
                     app,
                     otp: code,
                     email: cleanEmail,
-                    expiryMinutes: mins
+                    expiryMinutes: mins,
+                    purpose: cleanPurpose
                 });
                 await sendMail({
                     to: cleanEmail,
                     subject: rendered.subject,
                     html: rendered.html,
-                    fromName: `${app.companyName} via Email Sender`,
+                    fromName: resolveFromName(app),
                     replyTo: app.template?.supportEmail
                         ? { email: app.template.supportEmail, name: app.companyName }
                         : undefined

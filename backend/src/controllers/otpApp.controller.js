@@ -22,6 +22,9 @@ import {
 } from "../services/sync.service.js";
 import {
     autoGenerateTemplate,
+    resolveFromName,
+    cleanFromName,
+    COPY_KEYS,
     renderCoBrandedOtpEmail
 } from "../services/otpTemplate.service.js";
 
@@ -247,6 +250,28 @@ const updateOtpApp = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, app, "OTP app updated successfully"));
 });
 
+// per-flow copy: keep only the 4 known flows and trim every field to its limit
+const cleanPurposeCopies = (incoming, current) => {
+    const out = {};
+    const base = current && typeof current === "object" ? current : {};
+    const inc = incoming && typeof incoming === "object" ? incoming : {};
+    for (const key of COPY_KEYS) {
+        const src = inc[key] && typeof inc[key] === "object" ? inc[key] : base[key];
+        if (!src || typeof src !== "object") continue;
+        const subject = String(src.subject || "").trim().slice(0, 140);
+        const headline = String(src.headline || "").trim().slice(0, 100);
+        const bodyText = String(src.bodyText || "").trim().slice(0, 500);
+        if (!subject || !headline || !bodyText) continue;
+        out[key] = {
+            subject,
+            headline,
+            bodyText,
+            ctaLabel: String(src.ctaLabel || "").trim().slice(0, 40)
+        };
+    }
+    return out;
+};
+
 // 4. Update Template Studio Settings
 const updateOtpTemplate = asyncHandler(async (req, res) => {
     const { id } = req.params;
@@ -291,7 +316,12 @@ const updateOtpTemplate = asyncHandler(async (req, res) => {
         expiryMinutes: Math.min(
             15,
             Math.max(2, Number(t.expiryMinutes) || cur.expiryMinutes || 5)
-        )
+        ),
+        fromName:
+            typeof t.fromName === "string"
+                ? cleanFromName(t.fromName) || "{{companyName}} via Email Sender"
+                : cur.fromName || "{{companyName}} via Email Sender",
+        purposes: cleanPurposeCopies(t.purposes, cur.purposes)
     };
 
     await app.save();
@@ -312,7 +342,8 @@ const generateOtpTemplate = asyncHandler(async (req, res) => {
         companyName: app.companyName,
         description: app.description,
         purpose: req.body?.purpose || "register",
-        theme: req.body?.theme || app.template?.theme || "modern"
+        theme: req.body?.theme || app.template?.theme || "modern",
+        variant: req.body?.variant
     });
 
     return res
@@ -489,13 +520,14 @@ async function dispatchOtpCore({
                 app,
                 otp: code,
                 email: cleanEmail,
-                expiryMinutes: mins
+                expiryMinutes: mins,
+                purpose: cleanPurpose
             });
             await sendMail({
                 to: cleanEmail,
                 subject: rendered.subject,
                 html: rendered.html,
-                fromName: `${app.companyName} via Email Sender`,
+                fromName: resolveFromName(app),
                 replyTo: app.template?.supportEmail
                     ? { email: app.template.supportEmail, name: app.companyName }
                     : undefined

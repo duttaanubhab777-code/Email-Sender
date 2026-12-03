@@ -113,6 +113,17 @@ const otpAppSchema = new mongoose.Schema(
                 default: "",
                 maxlength: 120
             },
+            // Sender display name, e.g. "{{companyName}} Security" (see FROM_NAME_OPTIONS)
+            fromName: {
+                type: String,
+                default: "{{companyName}} via Email Sender",
+                maxlength: 60
+            },
+            // Own copy per flow: { register, login, reset, verify } -> { subject, headline, bodyText, ctaLabel }
+            purposes: {
+                type: mongoose.Schema.Types.Mixed,
+                default: {}
+            },
             otpLength: {
                 type: Number,
                 enum: [4, 6, 8],
