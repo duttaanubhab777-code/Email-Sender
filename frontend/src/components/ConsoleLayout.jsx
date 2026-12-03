@@ -11,6 +11,7 @@ import ThemeToggle from "./ThemeToggle";
 import NotificationBell from "./NotificationBell";
 import CommandPalette from "./CommandPalette";
 import MoreSheet from "./MoreSheet";
+import MenuPopup from "./MenuPopup";
 import Watermark from "./Watermark";
 import {
     NotificationProvider,
@@ -92,6 +93,8 @@ function ConsoleShell() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [sheetOpen, setSheetOpen] = useState(false);
     const [paletteOpen, setPaletteOpen] = useState(false);
+    const [navOpen, setNavOpen] = useState(false);
+    const navBtnRef = useRef(null);
     const menuRef = useRef(null);
     const gTimer = useRef(0);
 
@@ -115,6 +118,7 @@ function ConsoleShell() {
     useEffect(() => {
         setMenuOpen(false);
         setSheetOpen(false);
+        setNavOpen(false);
         pushRecent(pathname);
         requestAnimationFrame(() =>
             document
@@ -291,6 +295,21 @@ function ConsoleShell() {
 
                     <button
                         type="button"
+                        ref={navBtnRef}
+                        className={`menu-pill ${navOpen ? "open" : ""}`}
+                        onClick={() => setNavOpen(o => !o)}
+                        aria-haspopup="dialog"
+                        aria-expanded={navOpen}
+                        aria-label="Open menu"
+                        title="Menu"
+                    >
+                        <Icon name="grid" size={17} />
+                        <span className="mp-label">Menu</span>
+                        {unread + pending > 0 && <i className="mp-dot" />}
+                    </button>
+
+                    <button
+                        type="button"
                         className="search-pill"
                         onClick={openPalette}
                         aria-label="Search pages and actions"
@@ -435,6 +454,17 @@ function ConsoleShell() {
                 onLogout={handleLogout}
                 canInstall={install.canInstall && !install.installed}
                 onInstall={install.install}
+            />
+
+            <MenuPopup
+                open={navOpen}
+                onClose={() => setNavOpen(false)}
+                anchorRef={navBtnRef}
+                isAdmin={isAdmin}
+                pending={pending}
+                unread={unread}
+                pathname={pathname}
+                onSearch={openPalette}
             />
 
             <CommandPalette
