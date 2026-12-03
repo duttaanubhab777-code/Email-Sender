@@ -3,12 +3,15 @@
 // High-Contrast OTP Box, Mandatory Security Warning, and Verified Collaboration Footer.
 // Each flow (sign-up / login / password reset / security verify) gets its OWN copy.
 
+// Images in emails must NOT come from the Render app (it sleeps, and then the picture breaks).
+// Defaults: Cloudinary (the same CDN emailTheme.js already uses) and GitHub raw. Both are always on.
 const EMAIL_SENDER_LOGO =
     process.env.EMAIL_SENDER_LOGO_URL ||
-    "https://raw.githubusercontent.com/anubhabdutta/Email-Sender/main/frontend/public/icon-192.png";
+    "https://res.cloudinary.com/khvkgpxq/image/upload/v1791965885/badge-logo-320.png";
 
 // Handshake badge shown between the two logos. Email clients (Gmail, Outlook) strip inline SVG,
-// so this is a hosted PNG (frontend/public/handshake-badge.png). Override with EMAIL_HANDSHAKE_ICON_URL.
+// so this is a hosted PNG (frontend/public/handshake-badge.png). Best: upload it to Cloudinary and set
+// EMAIL_HANDSHAKE_ICON_URL to that link. If the image is blocked/unreachable, a gradient "&" badge shows instead.
 const HANDSHAKE_ICON =
     process.env.EMAIL_HANDSHAKE_ICON_URL ||
     "https://raw.githubusercontent.com/duttaanubhab777-code/Email-Sender/main/frontend/public/handshake-badge.png";
@@ -367,7 +370,11 @@ export function renderCoBrandedOtpEmail({
                     <img src="${esc(app.logoUrl)}" alt="${esc(app.companyName)}" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:12px;object-fit:cover;background:#ffffff;border:2px solid rgba(255,255,255,0.85);" />
                   </td>
                   <td style="vertical-align:middle;padding:0 10px;">
-                    <img src="${esc(HANDSHAKE_ICON)}" alt="&amp;" width="38" height="38" style="display:block;width:38px;height:38px;border:0;outline:none;border-radius:19px;" />
+                    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0;"><tr>
+                      <td width="38" height="38" align="center" valign="middle" bgcolor="#1a6dff" style="width:38px;height:38px;border-radius:19px;background:#1a6dff;background-image:linear-gradient(135deg,#1a6dff 0%,#19b4ff 55%,#ff7a1a 100%);border:2px solid #ffffff;font-size:18px;line-height:34px;font-weight:800;color:#ffffff;text-align:center;overflow:hidden;">
+                        <img src="${esc(HANDSHAKE_ICON)}" alt="&amp;" width="38" height="38" style="display:block;width:38px;height:38px;border:0;outline:none;border-radius:19px;color:#ffffff;font-size:18px;font-weight:800;text-align:center;" />
+                      </td>
+                    </tr></table>
                   </td>
                   <td style="vertical-align:middle;">
                     <img src="${esc(EMAIL_SENDER_LOGO)}" alt="Email Sender" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:12px;object-fit:cover;background:#ffffff;border:2px solid rgba(255,255,255,0.85);" />
