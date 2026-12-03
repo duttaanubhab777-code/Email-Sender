@@ -5,11 +5,14 @@ import {
     checkFlowEnabled,
     fail,
     hashOtp,
+    isOriginAllowed,
     ok,
     parseBody,
-    setCors
+    resolveAppsForPublicVerify,
+    setCors,
+    signVerifiedProof
 } from "../../../src/auth.js";
-import { ExternalOtp, OtpApp, OtpLog } from "../../../src/models.js";
+import { ExternalOtp, OtpApp, OtpLog, User } from "../../../src/models.js";
 
 export default async function handler(req, res) {
     setCors(req, res, "POST, OPTIONS");
@@ -18,9 +21,6 @@ export default async function handler(req, res) {
 
     try {
         const body = parseBody(req);
-        const auth = await authenticateOtpKey(req, body);
-        if (auth.error) return fail(res, auth.error[0], auth.error[1]);
-        const { app } = auth;
 
         const cleanEmail = String(body.email || "").trim().toLowerCase();
         const cleanCode = String(body.otp || "").trim();
@@ -34,14 +34,53 @@ export default async function handler(req, res) {
         if (!EMAIL_RE.test(cleanEmail) || !cleanCode) {
             return fail(res, 400, "Email and otp are required");
         }
-        const flowErr = checkFlowEnabled(app, cleanPurpose);
-        if (flowErr) return fail(res, 403, flowErr);
 
-        const doc = await ExternalOtp.findOne({
-            otpApp: app._id,
-            email: cleanEmail,
-            purpose: cleanPurpose
-        }).sort({ createdAt: -1 });
+        const hasApiKey = Boolean(req.headers["x-api-key"] || body.access_key || req.query?.apiKey);
+        let app = null;
+        let doc = null;
+        let transport = "standard";
+
+        if (hasApiKey) {
+            const auth = await authenticateOtpKey(req, body);
+            if (auth.error) return fail(res, auth.error[0], auth.error[1]);
+            app = auth.app;
+
+            const flowErr = checkFlowEnabled(app, cleanPurpose);
+            if (flowErr) return fail(res, 403, flowErr);
+
+            doc = await ExternalOtp.findOne({
+                otpApp: app._id,
+                email: cleanEmail,
+                purpose: cleanPurpose
+            }).sort({ createdAt: -1 });
+        } else {
+            // Zero-Proxy Browser Verify: resolve active app(s) by domain, then match active OTP
+            transport = "zero_proxy";
+            const pub = await resolveAppsForPublicVerify(req, body);
+            if (pub.error) return fail(res, pub.error[0], pub.error[1]);
+
+            const appIds = pub.apps.map(a => a._id);
+            doc = await ExternalOtp.findOne({
+                otpApp: { $in: appIds },
+                email: cleanEmail,
+                purpose: cleanPurpose
+            }).sort({ createdAt: -1 });
+
+            app = doc
+                ? pub.apps.find(a => String(a._id) === String(doc.otpApp)) || pub.apps[0]
+                : pub.apps[0];
+
+            const owner = await User.findById(app.user).select("isBlocked").lean();
+            if (!owner || owner.isBlocked) {
+                return fail(res, 403, "API key owner is not allowed to verify OTPs");
+            }
+            if (!isOriginAllowed(req, app)) {
+                return fail(res, 403, `Origin not allowed for domain ${app.domain}`);
+            }
+
+            const flowErr = checkFlowEnabled(app, cleanPurpose);
+            if (flowErr) return fail(res, 403, flowErr);
+        }
 
         if (!doc) return fail(res, 400, "No active OTP found or it has expired");
         if (doc.expiresAt <= new Date()) {
@@ -82,13 +121,27 @@ export default async function handler(req, res) {
             )
         ]);
 
+        // Sign a cryptographic proof token so Zero-Proxy backends can verify locally (0 outbound calls)
+        const token = `es_tok_${crypto.randomBytes(16).toString("hex")}`;
+        const exp = Math.floor(Date.now() / 1000) + 600; // valid 10 minutes
+        const sig = signVerifiedProof(app.apiKey, {
+            token,
+            email: cleanEmail,
+            purpose: cleanPurpose,
+            exp
+        });
+
         return ok(
             res,
             {
                 verified: true,
                 email: cleanEmail,
                 purpose: cleanPurpose,
-                appName: app.companyName
+                appName: app.companyName,
+                transport,
+                token,
+                exp,
+                sig
             },
             "OTP verified successfully"
         );

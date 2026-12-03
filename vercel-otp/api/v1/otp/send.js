@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import {
     EMAIL_RE,
-    authenticateOtpKey,
+    authenticateSendRequest,
     checkFlowEnabled,
     fail,
     hashOtp,
@@ -9,7 +9,7 @@ import {
     parseBody,
     setCors
 } from "../../../src/auth.js";
-import { ExternalOtp, OtpApp, OtpLog } from "../../../src/models.js";
+import { ExternalOtp, OtpApp, OtpLog, OtpNonce } from "../../../src/models.js";
 import { sendMail } from "../../../src/mailer.js";
 import { checkSyncRecipient, isSyncConfigured, sendSyncOtp } from "../../../src/sync.js";
 import { renderCoBrandedOtpEmail, resolveFromName } from "../../../src/template.js";
@@ -28,9 +28,6 @@ export default async function handler(req, res) {
 
     try {
         const body = parseBody(req);
-        const auth = await authenticateOtpKey(req, body);
-        if (auth.error) return fail(res, auth.error[0], auth.error[1]);
-        const { app, owner } = auth;
 
         const cleanEmail = String(body.email || "").trim().toLowerCase();
         if (!EMAIL_RE.test(cleanEmail)) {
@@ -44,17 +41,29 @@ export default async function handler(req, res) {
                 .replace(/[^a-z0-9_-]/g, "")
                 .slice(0, 32) || "verify";
 
+        const requestedChannel = String(body.channel || "auto").toLowerCase();
+
+        const auth = await authenticateSendRequest(req, body, {
+            cleanEmail,
+            cleanPurpose,
+            requestedChannel
+        });
+        if (auth.error) return fail(res, auth.error[0], auth.error[1]);
+        const { app, owner, transport, unmaskedOtp, nonce, ticketExp } = auth;
+
         const flowErr = checkFlowEnabled(app, cleanPurpose);
         if (flowErr) return fail(res, 403, flowErr);
 
         const isSendOnly =
-            body.otp !== undefined &&
-            body.otp !== null &&
-            String(body.otp).trim() !== "";
+            transport === "zero_proxy"
+                ? unmaskedOtp !== null && unmaskedOtp !== undefined
+                : body.otp !== undefined &&
+                  body.otp !== null &&
+                  String(body.otp).trim() !== "";
 
         let code;
         if (isSendOnly) {
-            code = String(body.otp).trim();
+            code = String(transport === "zero_proxy" ? unmaskedOtp : body.otp).trim();
             if (!/^[a-zA-Z0-9-]{4,12}$/.test(code)) {
                 return fail(res, 400, "Custom otp must be 4–12 alphanumeric characters");
             }
@@ -68,6 +77,26 @@ export default async function handler(req, res) {
         );
         const now = new Date();
         const ip = String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim() || null;
+
+        // Atomic one-time nonce check for Zero-Proxy Send-Only (prevents ticket replay)
+        if (transport === "zero_proxy" && isSendOnly && nonce) {
+            try {
+                await OtpNonce.create({
+                    otpApp: app._id,
+                    nonce,
+                    expiresAt: new Date(Math.max(Date.now() + 60_000, ticketExp * 1000))
+                });
+            } catch (nonceErr) {
+                if (nonceErr?.code === 11000) {
+                    return fail(
+                        res,
+                        409,
+                        "This signed OTP ticket has already been used. Please request a new code."
+                    );
+                }
+                throw nonceErr;
+            }
+        }
 
         if (!isSendOnly) {
             const recent = await ExternalOtp.findOne({
@@ -85,7 +114,6 @@ export default async function handler(req, res) {
             }
         }
 
-        const requestedChannel = String(body.channel || "auto").toLowerCase();
         const allowSync = app.deliveryPolicy !== "email_only" && isSyncConfigured();
         let finalChannel = "email";
         let fallback = false;
@@ -193,6 +221,7 @@ export default async function handler(req, res) {
             {
                 sent: true,
                 mode: isSendOnly ? "send_only" : "managed",
+                transport,
                 channel: finalChannel,
                 fallback,
                 deliveredBy: "Email Sender",

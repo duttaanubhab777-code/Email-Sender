@@ -54,7 +54,7 @@ Not every app is built the same way. Look at the diagram below to pick your mode
 | :--- | :--- | :--- | :--- |
 | **Do I need to build an OTP UI?** | **No!** Ready-made Dark/Light page on Vercel CDN | Yes (your own input box) | Yes (your own input box) |
 | **Do I store OTPs in my DB?** | **No** — Email Sender handles everything | **No** — Email Sender hashes & verifies | Yes (you generate & verify) |
-| **Works on PythonAnywhere Free?** | **YES** (with Zero-Proxy Signed Redirect) | Blocked by free-tier firewall (`403`) | Blocked by free-tier firewall (`403`) |
+| **Works on PythonAnywhere Free?** | **YES** (Zero-Proxy Signed Redirect) | **YES** (Zero-Proxy Signed Browser API) | **YES** (Zero-Proxy Masked OTP) |
 | **Works on Vercel / Render / VPS?** | **YES** (Zero-Proxy OR Standard API) | **YES** | **YES** |
 | **Sync DM + Gmail Auto-Fallback?** | **YES** (user can even choose Sync vs Gmail!) | **YES** (`channel: "auto"`) | **YES** (`channel: "auto"`) |
 | **Built-in 30s Resend Cooldown?** | **YES** | **YES** | **YES** |
@@ -253,6 +253,21 @@ x-api-key: <YOUR_EMAIL_SENDER_OTP_KEY>
 ```
 
 ---
+
+
+### Zero-Proxy Mode for Managed OTP & Send-Only (Free-Host Safe · 0 Outbound Calls)
+
+Both **Managed OTP** and **Send-Only** now support **Dual-Auth**:
+- **Standard Server API (`x-api-key` header):** Continues working identically for all existing integrations on Vercel, Render, or VPS.
+- **Zero-Proxy Browser API (`domain` + `exp` + `sig`):** Your server signs a short-lived HMAC-SHA256 ticket locally (**0 outbound HTTP calls**) and your frontend browser sends it directly to `POST /api/v1/otp/send` via CORS `fetch()`.
+
+1. **Managed OTP (Zero-Proxy):**
+   - **Send:** Sign `send:{email}:{purpose}:{channel}:{exp}` with `EMAIL_SENDER_OTP_KEY` (valid 3 min). Browser POSTs `{ domain, email, purpose, channel, exp, sig }` to `/api/v1/otp/send`.
+   - **Verify:** Browser POSTs `{ domain, email, purpose, otp }` to `/api/v1/otp/verify`. On success, Email Sender returns a signed proof `{ verified: true, token, email, purpose, exp, sig }` signed on `verified:{token}:{email}:{purpose}:{exp}`. Your backend verifies `sig` locally with `hmac.compare_digest` / `crypto.timingSafeEqual`!
+2. **Send-Only (Zero-Proxy Masked OTP — Hidden from DevTools):**
+   - Generate a random 16-byte hex `nonce` and compute `keystream = HMAC-SHA256(EMAIL_SENDER_OTP_KEY, "mask:{nonce}:{email}:{exp}")`.
+   - XOR your OTP bytes with `keystream` → `maskedOtp` (hex), then sign `sendonly:{email}:{purpose}:{channel}:{maskedOtp}:{nonce}:{exp}`.
+   - Browser POSTs `{ domain, email, purpose, channel, maskedOtp, nonce, exp, sig }` to `/api/v1/otp/send`. Even in Browser DevTools, the user only sees encrypted hex — never the real OTP. Each `nonce` is one-time-use (atomic replay protection).
 
 ## Co-Branding, Sync DM & Optional Login OTP
 

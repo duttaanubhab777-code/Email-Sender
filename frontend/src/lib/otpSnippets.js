@@ -732,6 +732,842 @@ curl -X POST "${base}/session/confirm" \\
     }
 
     // =========================================================================
+    // MODE 2 & 3 (ZERO-PROXY): Browser-Relayed Signed API (Works on ALL hosts!)
+    // Zero outbound HTTP calls from your server — 100% PythonAnywhere Free safe.
+    // =========================================================================
+    if (hostedTransport === "zero_proxy") {
+        const zpPurpose = flow === "resend" ? "register" : p;
+        const zpTitle = flow === "resend" ? "Resend OTP (Zero-Proxy · 30s Cooldown)" : meta.title;
+
+        if (mode === "send_only") {
+            return {
+                node: `// Node / Express — ${zpTitle} (Send-Only · Zero-Proxy Masked OTP)
+// 100% PythonAnywhere Free / Shared-Host safe — ZERO outbound HTTP calls from your server!
+// OTP is HMAC-XOR masked before reaching the browser, so users CANNOT see it in DevTools.
+// .env -> EMAIL_SENDER_OTP_KEY=your_es_otp_key
+import crypto from "crypto";
+
+const DOMAIN = "${cleanDomain}";
+const OTP_BASE = "${base}";
+
+function buildMaskedOtpTicket(email, otp, purpose = "${zpPurpose}", channel = "auto") {
+  const key = process.env.EMAIL_SENDER_OTP_KEY;
+  const cleanEmail = email.trim().toLowerCase();
+  const exp = Math.floor(Date.now() / 1000) + 180; // valid 3 minutes
+  const nonce = crypto.randomBytes(16).toString("hex");
+
+  // Mask OTP with HMAC-SHA256 keystream (hidden from browser DevTools)
+  const keystream = crypto.createHmac("sha256", key).update(\`mask:\${nonce}:\${cleanEmail}:\${exp}\`).digest();
+  const otpBuf = Buffer.from(String(otp), "utf8");
+  const maskedBuf = Buffer.alloc(otpBuf.length);
+  for (let i = 0; i < otpBuf.length; i++) maskedBuf[i] = otpBuf[i] ^ keystream[i];
+  const maskedOtp = maskedBuf.toString("hex");
+
+  const sig = crypto
+    .createHmac("sha256", key)
+    .update(\`sendonly:\${cleanEmail}:\${purpose}:\${channel}:\${maskedOtp}:\${nonce}:\${exp}\`)
+    .digest("hex");
+
+  return { domain: DOMAIN, email: cleanEmail, purpose, channel, maskedOtp, nonce, exp, sig };
+}
+
+// 1) Your backend generates & stores its own OTP, then returns ONLY the signed masked ticket
+app.post("/api/auth/${routeSlug}/ticket", async (req, res) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const myOtp = String(crypto.randomInt(100000, 1000000));
+  // TODO: Hash & save myOtp in your own database with 5-minute expiry
+
+  const ticket = buildMaskedOtpTicket(email, myOtp);
+  res.json({ endpoint: \`\${OTP_BASE}/send\`, ticket });
+});
+
+// 2) Browser JS calls Email Sender directly (NO API key in frontend, OTP is masked!):
+// const { endpoint, ticket } = await fetch("/api/auth/${routeSlug}/ticket", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }).then(r => r.json());
+// const delivery = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ticket) }).then(r => r.json());
+// // Then verify user's entered OTP against your own DB!`,
+
+                next: `// Next.js App Router — app/api/otp/send-only-ticket/route.js (Zero-Proxy Masked OTP)
+// ZERO outbound server calls · OTP is encrypted so DevTools cannot read it
+import crypto from "crypto";
+import { NextResponse } from "next/server";
+
+const DOMAIN = "${cleanDomain}";
+
+export async function POST(req) {
+  const { email, channel = "auto" } = await req.json();
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const myOtp = String(crypto.randomInt(100000, 1000000));
+  // TODO: Hash & store myOtp in your DB for cleanEmail
+
+  const key = process.env.EMAIL_SENDER_OTP_KEY;
+  const exp = Math.floor(Date.now() / 1000) + 180;
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const ks = crypto.createHmac("sha256", key).update(\`mask:\${nonce}:\${cleanEmail}:\${exp}\`).digest();
+  const maskedOtp = Buffer.from(Buffer.from(myOtp).map((b, i) => b ^ ks[i])).toString("hex");
+  const sig = crypto
+    .createHmac("sha256", key)
+    .update(\`sendonly:\${cleanEmail}:${zpPurpose}:\${channel}:\${maskedOtp}:\${nonce}:\${exp}\`)
+    .digest("hex");
+
+  return NextResponse.json({
+    endpoint: "${base}/send",
+    ticket: { domain: DOMAIN, email: cleanEmail, purpose: "${zpPurpose}", channel, maskedOtp, nonce, exp, sig }
+  });
+}
+// Frontend: POST the returned ticket directly to endpoint with fetch()!`,
+
+                nuxt: `// Nuxt 3 — server/api/otp-ticket.post.ts (Send-Only · Zero-Proxy Masked OTP)
+import crypto from "crypto";
+
+export default defineEventHandler(async (event) => {
+  const { email, channel = "auto" } = await readBody(event);
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const myOtp = String(crypto.randomInt(100000, 1000000));
+  // TODO: Save hashed myOtp in your DB
+
+  const key = process.env.EMAIL_SENDER_OTP_KEY!;
+  const exp = Math.floor(Date.now() / 1000) + 180;
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const ks = crypto.createHmac("sha256", key).update(\`mask:\${nonce}:\${cleanEmail}:\${exp}\`).digest();
+  const maskedOtp = Buffer.from(Buffer.from(myOtp).map((b, i) => b ^ ks[i])).toString("hex");
+  const sig = crypto.createHmac("sha256", key).update(\`sendonly:\${cleanEmail}:${zpPurpose}:\${channel}:\${maskedOtp}:\${nonce}:\${exp}\`).digest("hex");
+
+  return { endpoint: "${base}/send", ticket: { domain: "${cleanDomain}", email: cleanEmail, purpose: "${zpPurpose}", channel, maskedOtp, nonce, exp, sig } };
+});`,
+
+                fastify: `// Fastify — ${zpTitle} (Send-Only · Zero-Proxy Masked OTP)
+import crypto from "crypto";
+
+fastify.post("/api/auth/${routeSlug}/ticket", async (req, reply) => {
+  const cleanEmail = String(req.body.email || "").trim().toLowerCase();
+  const channel = req.body.channel || "auto";
+  const myOtp = String(crypto.randomInt(100000, 1000000));
+  // TODO: Save hashed myOtp in your DB
+
+  const key = process.env.EMAIL_SENDER_OTP_KEY;
+  const exp = Math.floor(Date.now() / 1000) + 180;
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const ks = crypto.createHmac("sha256", key).update(\`mask:\${nonce}:\${cleanEmail}:\${exp}\`).digest();
+  const maskedOtp = Buffer.from(Buffer.from(myOtp).map((b, i) => b ^ ks[i])).toString("hex");
+  const sig = crypto.createHmac("sha256", key).update(\`sendonly:\${cleanEmail}:${zpPurpose}:\${channel}:\${maskedOtp}:\${nonce}:\${exp}\`).digest("hex");
+
+  return reply.send({ endpoint: "${base}/send", ticket: { domain: "${cleanDomain}", email: cleanEmail, purpose: "${zpPurpose}", channel, maskedOtp, nonce, exp, sig } });
+});`,
+
+                bun: `// Bun — ${zpTitle} (Send-Only · Zero-Proxy Masked OTP)
+import crypto from "crypto";
+
+export function createMaskedSendOnlyTicket(email: string, myOtp: string, channel = "auto") {
+  const key = process.env.EMAIL_SENDER_OTP_KEY!;
+  const cleanEmail = email.trim().toLowerCase();
+  const exp = Math.floor(Date.now() / 1000) + 180;
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const ks = crypto.createHmac("sha256", key).update(\`mask:\${nonce}:\${cleanEmail}:\${exp}\`).digest();
+  const maskedOtp = Buffer.from(Buffer.from(myOtp).map((b, i) => b ^ ks[i])).toString("hex");
+  const sig = crypto.createHmac("sha256", key).update(\`sendonly:\${cleanEmail}:${zpPurpose}:\${channel}:\${maskedOtp}:\${nonce}:\${exp}\`).digest("hex");
+  return { endpoint: "${base}/send", ticket: { domain: "${cleanDomain}", email: cleanEmail, purpose: "${zpPurpose}", channel, maskedOtp, nonce, exp, sig } };
+}`,
+
+                react: `// React — Custom UI for Zero-Proxy Send-Only OTP (works with Flask / Express / PHP backend)
+import { useState } from "react";
+
+export default function SendOnlyOtpForm() {
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [channel, setChannel] = useState("");
+  const [status, setStatus] = useState("");
+
+  async function handleSend(e) {
+    e.preventDefault();
+    setStatus("Preparing encrypted OTP...");
+    // 1) Ask YOUR server for a signed maskedOtp ticket (0 outbound calls on your server!)
+    const tRes = await fetch("/api/auth/${routeSlug}/ticket", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    }).then(r => r.json());
+
+    // 2) Browser delivers the masked ticket directly to Email Sender (OTP hidden from DevTools!)
+    const dRes = await fetch(tRes.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(tRes.ticket)
+    }).then(r => r.json());
+
+    if (!dRes.success) return setStatus(dRes.message || "Delivery failed");
+    setChannel(dRes.data.channel);
+    setStatus(dRes.data.channel === "sync" ? "Sent via Sync DM!" : "Sent via Email!");
+  }
+
+  async function handleVerify(e) {
+    e.preventDefault();
+    // 3) Verify against YOUR own backend DB
+    const vRes = await fetch("/api/auth/${routeSlug}/verify-local", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, otp })
+    }).then(r => r.json());
+    setStatus(vRes.ok ? "Verified!" : vRes.error || "Invalid OTP");
+  }
+
+  return (
+    <div>
+      <form onSubmit={handleSend}>
+        <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" required />
+        <button type="submit">Send OTP</button>
+      </form>
+      {channel && (
+        <form onSubmit={handleVerify}>
+          <input value={otp} onChange={e => setOtp(e.target.value)} placeholder="6-digit code" required />
+          <button type="submit">Verify</button>
+        </form>
+      )}
+      {status && <p>{status}</p>}
+    </div>
+  );
+}`,
+
+                fastapi: `# Python FastAPI — ${zpTitle} (Send-Only · Zero-Proxy Masked OTP)
+# 100% PythonAnywhere Free compatible — ZERO outbound requests, stdlib crypto only!
+import hashlib, hmac, os, secrets, time
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+OTP_KEY = os.environ["EMAIL_SENDER_OTP_KEY"]
+DOMAIN = "${cleanDomain}"
+
+class Req(BaseModel):
+    email: str
+    channel: str = "auto"
+
+@app.post("/api/auth/${routeSlug}/ticket")
+def create_send_only_ticket(body: Req):
+    email = body.email.strip().lower()
+    my_otp = f"{secrets.randbelow(900000) + 100000}"
+    # TODO: Hash & save my_otp in your DB with 5-minute expiry
+
+    exp = int(time.time()) + 180
+    nonce = secrets.token_hex(16)
+    ks = hmac.new(OTP_KEY.encode(), f"mask:{nonce}:{email}:{exp}".encode(), hashlib.sha256).digest()
+    masked_otp = bytes(b ^ ks[i] for i, b in enumerate(my_otp.encode())).hex()
+    sig = hmac.new(
+        OTP_KEY.encode(),
+        f"sendonly:{email}:${zpPurpose}:{body.channel}:{masked_otp}:{nonce}:{exp}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+
+    return {
+        "endpoint": "${base}/send",
+        "ticket": {
+            "domain": DOMAIN, "email": email, "purpose": "${zpPurpose}",
+            "channel": body.channel, "maskedOtp": masked_otp, "nonce": nonce, "exp": exp, "sig": sig,
+        },
+    }
+# Browser JS: fetch(data.endpoint, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data.ticket) })`,
+
+                flask: `# Python Flask — ${zpTitle} (Send-Only · Zero-Proxy Masked OTP)
+# 100% PythonAnywhere Free compatible! ZERO requests.post() calls, stdlib only (no extra packages).
+import hashlib, hmac, os, secrets, time
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+OTP_KEY = os.environ["EMAIL_SENDER_OTP_KEY"]
+DOMAIN = "${cleanDomain}"
+
+@app.post("/api/auth/${routeSlug}/ticket")
+def send_only_ticket():
+    data = request.get_json(force=True)
+    email = str(data.get("email", "")).strip().lower()
+    channel = str(data.get("channel", "auto")).lower()
+    my_otp = f"{secrets.randbelow(900000) + 100000}"
+    # TODO: Save hashed my_otp in your SQLite/DB with 5-min expiry
+
+    exp = int(time.time()) + 180
+    nonce = secrets.token_hex(16)
+    ks = hmac.new(OTP_KEY.encode(), f"mask:{nonce}:{email}:{exp}".encode(), hashlib.sha256).digest()
+    masked_otp = bytes(b ^ ks[i] for i, b in enumerate(my_otp.encode())).hex()
+    sig = hmac.new(
+        OTP_KEY.encode(),
+        f"sendonly:{email}:${zpPurpose}:{channel}:{masked_otp}:{nonce}:{exp}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+
+    return jsonify({
+        "endpoint": "${base}/send",
+        "ticket": {
+            "domain": DOMAIN, "email": email, "purpose": "${zpPurpose}",
+            "channel": channel, "maskedOtp": masked_otp, "nonce": nonce, "exp": exp, "sig": sig,
+        },
+    })
+
+# Frontend JS calls fetch(res.endpoint, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(res.ticket) })
+# Then user submits OTP to your Flask route to verify against your own DB!`,
+
+                django: `# Django — ${zpTitle} (Send-Only · Zero-Proxy Masked OTP)
+# Works on PythonAnywhere Free with ZERO outbound calls!
+import hashlib, hmac, json, os, secrets, time
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+
+@require_POST
+def send_only_ticket(request):
+    body = json.loads(request.body)
+    email = str(body.get("email", "")).strip().lower()
+    channel = str(body.get("channel", "auto")).lower()
+    my_otp = f"{secrets.randbelow(900000) + 100000}"
+    # TODO: Save hashed my_otp in your Django model / cache
+
+    key = os.environ["EMAIL_SENDER_OTP_KEY"].encode()
+    exp = int(time.time()) + 180
+    nonce = secrets.token_hex(16)
+    ks = hmac.new(key, f"mask:{nonce}:{email}:{exp}".encode(), hashlib.sha256).digest()
+    masked_otp = bytes(b ^ ks[i] for i, b in enumerate(my_otp.encode())).hex()
+    sig = hmac.new(key, f"sendonly:{email}:${zpPurpose}:{channel}:{masked_otp}:{nonce}:{exp}".encode(), hashlib.sha256).hexdigest()
+
+    return JsonResponse({
+        "endpoint": "${base}/send",
+        "ticket": {
+            "domain": "${cleanDomain}", "email": email, "purpose": "${zpPurpose}",
+            "channel": channel, "maskedOtp": masked_otp, "nonce": nonce, "exp": exp, "sig": sig,
+        },
+    })`,
+
+                php: `<?php
+// PHP — ${zpTitle} (Send-Only · Zero-Proxy Masked OTP)
+// Works on InfinityFree & all shared PHP hosts (ZERO curl outbound calls!)
+function build_masked_send_only_ticket($email, $myOtp, $channel = "auto") {
+    $key = getenv("EMAIL_SENDER_OTP_KEY");
+    $cleanEmail = strtolower(trim($email));
+    $exp = time() + 180;
+    $nonce = bin2hex(random_bytes(16));
+
+    $ks = hash_hmac("sha256", "mask:$nonce:$cleanEmail:$exp", $key, true);
+    $masked = "";
+    for ($i = 0; $i < strlen($myOtp); $i++) {
+        $masked .= chr(ord($myOtp[$i]) ^ ord($ks[$i]));
+    }
+    $maskedOtp = bin2hex($masked);
+    $sig = hash_hmac("sha256", "sendonly:$cleanEmail:${zpPurpose}:$channel:$maskedOtp:$nonce:$exp", $key);
+
+    return [
+        "endpoint" => "${base}/send",
+        "ticket" => [
+            "domain" => "${cleanDomain}", "email" => $cleanEmail, "purpose" => "${zpPurpose}",
+            "channel" => $channel, "maskedOtp" => $maskedOtp, "nonce" => $nonce, "exp" => $exp, "sig" => $sig
+        ]
+    ];
+}
+// Return JSON to frontend -> browser fetch(res.endpoint, { method: "POST", body: JSON.stringify(res.ticket) })`,
+
+                wordpress: `<?php
+// WordPress — ${zpTitle} (Send-Only · Zero-Proxy Masked OTP, zero wp_remote_post!)
+function es_build_masked_otp_ticket($email, $myOtp, $channel = "auto") {
+    $key = defined("EMAIL_SENDER_OTP_KEY") ? EMAIL_SENDER_OTP_KEY : getenv("EMAIL_SENDER_OTP_KEY");
+    $cleanEmail = strtolower(trim($email));
+    $exp = time() + 180;
+    $nonce = bin2hex(random_bytes(16));
+    $ks = hash_hmac("sha256", "mask:$nonce:$cleanEmail:$exp", $key, true);
+    $masked = "";
+    for ($i = 0; $i < strlen($myOtp); $i++) $masked .= chr(ord($myOtp[$i]) ^ ord($ks[$i]));
+    $maskedOtp = bin2hex($masked);
+    $sig = hash_hmac("sha256", "sendonly:$cleanEmail:${zpPurpose}:$channel:$maskedOtp:$nonce:$exp", $key);
+    return [
+        "endpoint" => "${base}/send",
+        "ticket" => [
+            "domain" => "${cleanDomain}", "email" => $cleanEmail, "purpose" => "${zpPurpose}",
+            "channel" => $channel, "maskedOtp" => $maskedOtp, "nonce" => $nonce, "exp" => $exp, "sig" => $sig
+        ]
+    ];
+}`,
+
+                go: `// Go — ${zpTitle} (Send-Only · Zero-Proxy Masked OTP)
+package otp
+
+import (
+\t"crypto/hmac"
+\t"crypto/rand"
+\t"crypto/sha256"
+\t"encoding/hex"
+\t"fmt"
+\t"os"
+\t"strings"
+\t"time"
+)
+
+func BuildMaskedSendOnlyTicket(email, myOtp, channel string) map[string]any {
+\tkey := []byte(os.Getenv("EMAIL_SENDER_OTP_KEY"))
+\tcleanEmail := strings.ToLower(strings.TrimSpace(email))
+\texp := time.Now().Unix() + 180
+\tnb := make([]byte, 16)
+\trand.Read(nb)
+\tnonce := hex.EncodeToString(nb)
+
+\tm1 := hmac.New(sha256.New, key)
+\tm1.Write([]byte(fmt.Sprintf("mask:%s:%s:%d", nonce, cleanEmail, exp)))
+\tks := m1.Sum(nil)
+
+\tmasked := make([]byte, len(myOtp))
+\tfor i := 0; i < len(myOtp); i++ { masked[i] = myOtp[i] ^ ks[i] }
+\tmaskedOtp := hex.EncodeToString(masked)
+
+\tm2 := hmac.New(sha256.New, key)
+\tm2.Write([]byte(fmt.Sprintf("sendonly:%s:${zpPurpose}:%s:%s:%s:%d", cleanEmail, channel, maskedOtp, nonce, exp)))
+\tsig := hex.EncodeToString(m2.Sum(nil))
+
+\treturn map[string]any{
+\t\t"domain": "${cleanDomain}", "email": cleanEmail, "purpose": "${zpPurpose}",
+\t\t"channel": channel, "maskedOtp": maskedOtp, "nonce": nonce, "exp": exp, "sig": sig,
+\t}
+}`,
+
+                curl: `# Zero-Proxy Send-Only (Masked OTP) — Test from Terminal
+# 1. Your backend computes maskedOtp + nonce + sig locally (zero outbound calls)
+# 2. Browser sends ONLY the masked ticket (NO x-api-key header, OTP hidden!):
+curl -X POST "${base}/send" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "domain": "${cleanDomain}",
+    "email": "user@gmail.com",
+    "purpose": "${zpPurpose}",
+    "channel": "auto",
+    "maskedOtp": "<hex_xor_masked_otp>",
+    "nonce": "<32_char_random_hex>",
+    "exp": 1760000300,
+    "sig": "<hmac_sha256_sendonly_sig>"
+  }'`
+            };
+        }
+
+        // MODE 2 (ZERO-PROXY): MANAGED OTP API (Custom UI + 0 Outbound Calls)
+        return {
+            node: `// Node / Express — ${zpTitle} (Managed OTP · Zero-Proxy Signed Browser API)
+// Works on ALL hosts (PythonAnywhere Free, InfinityFree, Shared, VPS) — ZERO outbound HTTP calls!
+// .env -> EMAIL_SENDER_OTP_KEY=your_es_otp_key
+import crypto from "crypto";
+
+const DOMAIN = "${cleanDomain}";
+const OTP_BASE = "${base}";
+
+// Step 1: Sign a short-lived Send Ticket locally (0 outbound calls)
+app.post("/api/auth/${routeSlug}/ticket", (req, res) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const channel = String(req.body.channel || "auto").toLowerCase();
+  const exp = Math.floor(Date.now() / 1000) + 180; // valid 3 min
+  const sig = crypto
+    .createHmac("sha256", process.env.EMAIL_SENDER_OTP_KEY)
+    .update(\`send:\${email}:${zpPurpose}:\${channel}:\${exp}\`)
+    .digest("hex");
+
+  res.json({
+    sendUrl: \`\${OTP_BASE}/send\`,
+    verifyUrl: \`\${OTP_BASE}/verify\`,
+    ticket: { domain: DOMAIN, email, purpose: "${zpPurpose}", channel, exp, sig }
+  });
+});
+
+// Step 2: Verify the signed proof returned by Email Sender /verify (0 outbound calls!)
+app.post("/api/auth/${routeSlug}/complete", async (req, res) => {
+  const { token, email, purpose, exp, sig } = req.body;
+  if (!token || !sig || Number(exp) < Math.floor(Date.now() / 1000)) {
+    return res.status(401).json({ error: "Verification proof expired" });
+  }
+  const expected = crypto
+    .createHmac("sha256", process.env.EMAIL_SENDER_OTP_KEY)
+    .update(\`verified:\${token}:\${String(email).toLowerCase()}:\${purpose}:\${exp}\`)
+    .digest("hex");
+  const valid =
+    expected.length === String(sig).length &&
+    crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(String(sig)));
+  if (!valid) return res.status(401).json({ error: "Invalid verification proof" });
+
+  // TODO: Mark token as used in your DB to prevent replay, then:
+  // ${afterVerifyComment}
+  res.json({ ok: true, email });
+});`,
+
+            next: `// Next.js App Router — app/api/otp/zero-proxy/route.js (Managed OTP · Zero-Proxy)
+import crypto from "crypto";
+import { NextResponse } from "next/server";
+
+const DOMAIN = "${cleanDomain}";
+
+// POST: issue signed send ticket (action: "ticket") OR verify proof (action: "complete")
+export async function POST(req) {
+  const body = await req.json();
+  const key = process.env.EMAIL_SENDER_OTP_KEY;
+
+  if (body.action === "complete") {
+    const { token, email, purpose, exp, sig } = body;
+    if (!token || Number(exp) < Math.floor(Date.now() / 1000)) {
+      return NextResponse.json({ error: "Expired proof" }, { status: 401 });
+    }
+    const expected = crypto
+      .createHmac("sha256", key)
+      .update(\`verified:\${token}:\${String(email).toLowerCase()}:\${purpose}:\${exp}\`)
+      .digest("hex");
+    const ok = expected.length === String(sig).length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(String(sig)));
+    if (!ok) return NextResponse.json({ error: "Invalid proof" }, { status: 401 });
+    // ${afterVerifyComment}
+    return NextResponse.json({ ok: true, email });
+  }
+
+  const email = String(body.email || "").trim().toLowerCase();
+  const channel = String(body.channel || "auto").toLowerCase();
+  const exp = Math.floor(Date.now() / 1000) + 180;
+  const sig = crypto.createHmac("sha256", key).update(\`send:\${email}:${zpPurpose}:\${channel}:\${exp}\`).digest("hex");
+  return NextResponse.json({
+    sendUrl: "${base}/send",
+    verifyUrl: "${base}/verify",
+    ticket: { domain: DOMAIN, email, purpose: "${zpPurpose}", channel, exp, sig }
+  });
+}`,
+
+            nuxt: `// Nuxt 3 — server/api/otp-zero-proxy.post.ts (Managed OTP · Zero-Proxy)
+import crypto from "crypto";
+
+export default defineEventHandler(async (event) => {
+  const body = await readBody(event);
+  const key = process.env.EMAIL_SENDER_OTP_KEY!;
+
+  if (body.action === "complete") {
+    const { token, email, purpose, exp, sig } = body;
+    const expected = crypto.createHmac("sha256", key).update(\`verified:\${token}:\${String(email).toLowerCase()}:\${purpose}:\${exp}\`).digest("hex");
+    if (Number(exp) < Math.floor(Date.now() / 1000) || expected !== sig) {
+      throw createError({ statusCode: 401, statusMessage: "Invalid or expired proof" });
+    }
+    // ${afterVerifyComment}
+    return { ok: true, email };
+  }
+
+  const email = String(body.email || "").trim().toLowerCase();
+  const channel = body.channel || "auto";
+  const exp = Math.floor(Date.now() / 1000) + 180;
+  const sig = crypto.createHmac("sha256", key).update(\`send:\${email}:${zpPurpose}:\${channel}:\${exp}\`).digest("hex");
+  return { sendUrl: "${base}/send", verifyUrl: "${base}/verify", ticket: { domain: "${cleanDomain}", email, purpose: "${zpPurpose}", channel, exp, sig } };
+});`,
+
+            fastify: `// Fastify — ${zpTitle} (Managed OTP · Zero-Proxy)
+import crypto from "crypto";
+
+fastify.post("/api/auth/${routeSlug}/ticket", async (req, reply) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const channel = req.body.channel || "auto";
+  const exp = Math.floor(Date.now() / 1000) + 180;
+  const sig = crypto.createHmac("sha256", process.env.EMAIL_SENDER_OTP_KEY).update(\`send:\${email}:${zpPurpose}:\${channel}:\${exp}\`).digest("hex");
+  return reply.send({ sendUrl: "${base}/send", verifyUrl: "${base}/verify", ticket: { domain: "${cleanDomain}", email, purpose: "${zpPurpose}", channel, exp, sig } });
+});
+
+fastify.post("/api/auth/${routeSlug}/complete", async (req, reply) => {
+  const { token, email, purpose, exp, sig } = req.body;
+  const expected = crypto.createHmac("sha256", process.env.EMAIL_SENDER_OTP_KEY).update(\`verified:\${token}:\${String(email).toLowerCase()}:\${purpose}:\${exp}\`).digest("hex");
+  if (Number(exp) < Math.floor(Date.now() / 1000) || expected.length !== String(sig).length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(String(sig)))) {
+    return reply.code(401).send({ error: "Invalid verification proof" });
+  }
+  // ${afterVerifyComment}
+  return reply.send({ ok: true, email });
+});`,
+
+            bun: `// Bun — ${zpTitle} (Managed OTP · Zero-Proxy)
+import crypto from "crypto";
+
+export function signManagedSendTicket(email: string, channel = "auto") {
+  const cleanEmail = email.trim().toLowerCase();
+  const exp = Math.floor(Date.now() / 1000) + 180;
+  const sig = crypto.createHmac("sha256", process.env.EMAIL_SENDER_OTP_KEY!).update(\`send:\${cleanEmail}:${zpPurpose}:\${channel}:\${exp}\`).digest("hex");
+  return { sendUrl: "${base}/send", verifyUrl: "${base}/verify", ticket: { domain: "${cleanDomain}", email: cleanEmail, purpose: "${zpPurpose}", channel, exp, sig } };
+}
+
+export function verifyProofLocally(p: { token: string; email: string; purpose: string; exp: number; sig: string }) {
+  if (Number(p.exp) < Math.floor(Date.now() / 1000)) return false;
+  const expected = crypto.createHmac("sha256", process.env.EMAIL_SENDER_OTP_KEY!).update(\`verified:\${p.token}:\${p.email.toLowerCase()}:\${p.purpose}:\${p.exp}\`).digest("hex");
+  return expected.length === p.sig.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(p.sig));
+}`,
+
+            react: `// React — Custom OTP UI for Zero-Proxy Managed Mode (works with PythonAnywhere Free / Flask / Express / PHP!)
+import { useState } from "react";
+
+export default function ZeroProxyManagedOtp() {
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [step, setStep] = useState("email");
+  const [channel, setChannel] = useState("");
+  const [msg, setMsg] = useState("");
+
+  async function handleSend(e) {
+    e.preventDefault();
+    // 1) Get signed ticket from YOUR backend (0 outbound calls!)
+    const { sendUrl, ticket } = await fetch("/api/auth/${routeSlug}/ticket", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, channel: "auto" })
+    }).then(r => r.json());
+
+    // 2) Browser calls Email Sender directly (never blocked by free hosting!)
+    const res = await fetch(sendUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(ticket)
+    }).then(r => r.json());
+
+    if (!res.success) return setMsg(res.message);
+    setChannel(res.data.channel);
+    setStep("otp");
+    setMsg(res.data.channel === "sync" ? "Code sent to Sync DM!" : "Code sent to Email!");
+  }
+
+  async function handleVerify(e) {
+    e.preventDefault();
+    // 3) Browser verifies OTP directly on Email Sender -> receives HMAC-signed proof
+    const vRes = await fetch("${base}/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ domain: "${cleanDomain}", email, purpose: "${zpPurpose}", otp })
+    }).then(r => r.json());
+
+    if (!vRes.success) return setMsg(vRes.message);
+
+    // 4) Send cryptographic proof { token, email, purpose, exp, sig } to YOUR backend
+    const done = await fetch("/api/auth/${routeSlug}/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(vRes.data)
+    }).then(r => r.json());
+
+    setMsg(done.ok ? "Verified & completed!" : done.error);
+  }
+
+  return (
+    <div>
+      {step === "email" ? (
+        <form onSubmit={handleSend}>
+          <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" required />
+          <button type="submit">Send OTP</button>
+        </form>
+      ) : (
+        <form onSubmit={handleVerify}>
+          <p>Sent via {channel.toUpperCase()}</p>
+          <input value={otp} onChange={e => setOtp(e.target.value)} placeholder="6-digit OTP" required />
+          <button type="submit">Verify OTP</button>
+        </form>
+      )}
+      {msg && <p>{msg}</p>}
+    </div>
+  );
+}`,
+
+            fastapi: `# Python FastAPI — ${zpTitle} (Managed OTP · Zero-Proxy Signed Browser API)
+# 100% PythonAnywhere Free compatible — ZERO outbound requests!
+import hashlib, hmac, os, time
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI()
+OTP_KEY = os.environ["EMAIL_SENDER_OTP_KEY"]
+DOMAIN = "${cleanDomain}"
+
+class TicketReq(BaseModel):
+    email: str
+    channel: str = "auto"
+
+class ProofReq(BaseModel):
+    token: str
+    email: str
+    purpose: str
+    exp: int
+    sig: str
+
+@app.post("/api/auth/${routeSlug}/ticket")
+def issue_send_ticket(body: TicketReq):
+    email = body.email.strip().lower()
+    exp = int(time.time()) + 180
+    sig = hmac.new(OTP_KEY.encode(), f"send:{email}:${zpPurpose}:{body.channel}:{exp}".encode(), hashlib.sha256).hexdigest()
+    return {
+        "sendUrl": "${base}/send",
+        "verifyUrl": "${base}/verify",
+        "ticket": {"domain": DOMAIN, "email": email, "purpose": "${zpPurpose}", "channel": body.channel, "exp": exp, "sig": sig},
+    }
+
+@app.post("/api/auth/${routeSlug}/complete")
+def verify_proof(body: ProofReq):
+    if body.exp < int(time.time()):
+        raise HTTPException(401, "Verification proof expired")
+    expected = hmac.new(OTP_KEY.encode(), f"verified:{body.token}:{body.email.lower()}:{body.purpose}:{body.exp}".encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, body.sig):
+        raise HTTPException(401, "Invalid verification proof")
+    # ${afterVerifyComment}
+    return {"ok": True, "email": body.email.lower()}`,
+
+            flask: `# Python Flask — ${zpTitle} (Managed OTP · Zero-Proxy Signed Browser API)
+# 100% PythonAnywhere Free compatible! ZERO requests.post() calls, no 403 ProxyError!
+import hashlib, hmac, os, time
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+OTP_KEY = os.environ["EMAIL_SENDER_OTP_KEY"]
+DOMAIN = "${cleanDomain}"
+
+@app.post("/api/auth/${routeSlug}/ticket")
+def issue_send_ticket():
+    data = request.get_json(force=True)
+    email = str(data.get("email", "")).strip().lower()
+    channel = str(data.get("channel", "auto")).lower()
+    exp = int(time.time()) + 180
+    sig = hmac.new(OTP_KEY.encode(), f"send:{email}:${zpPurpose}:{channel}:{exp}".encode(), hashlib.sha256).hexdigest()
+    return jsonify({
+        "sendUrl": "${base}/send",
+        "verifyUrl": "${base}/verify",
+        "ticket": {"domain": DOMAIN, "email": email, "purpose": "${zpPurpose}", "channel": channel, "exp": exp, "sig": sig},
+    })
+
+@app.post("/api/auth/${routeSlug}/complete")
+def complete_verified():
+    p = request.get_json(force=True)
+    if int(p.get("exp", 0)) < int(time.time()):
+        return jsonify({"error": "Verification proof expired"}), 401
+    expected = hmac.new(
+        OTP_KEY.encode(),
+        f"verified:{p['token']}:{str(p['email']).lower()}:{p['purpose']}:{p['exp']}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected, str(p.get("sig", ""))):
+        return jsonify({"error": "Invalid verification proof"}), 401
+    # TODO: Mark p['token'] as used in DB, then:
+    # ${afterVerifyComment}
+    return jsonify({"ok": True, "email": str(p["email"]).lower()})`,
+
+            django: `# Django — ${zpTitle} (Managed OTP · Zero-Proxy Signed Browser API)
+# Works on PythonAnywhere Free & any host with ZERO outbound HTTP calls!
+import hashlib, hmac, json, os, time
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+
+@require_POST
+def issue_send_ticket(request):
+    body = json.loads(request.body)
+    email = str(body.get("email", "")).strip().lower()
+    channel = str(body.get("channel", "auto")).lower()
+    exp = int(time.time()) + 180
+    sig = hmac.new(os.environ["EMAIL_SENDER_OTP_KEY"].encode(), f"send:{email}:${zpPurpose}:{channel}:{exp}".encode(), hashlib.sha256).hexdigest()
+    return JsonResponse({
+        "sendUrl": "${base}/send",
+        "verifyUrl": "${base}/verify",
+        "ticket": {"domain": "${cleanDomain}", "email": email, "purpose": "${zpPurpose}", "channel": channel, "exp": exp, "sig": sig},
+    })
+
+@require_POST
+def complete_verified(request):
+    p = json.loads(request.body)
+    if int(p.get("exp", 0)) < int(time.time()):
+        return JsonResponse({"error": "Expired proof"}, status=401)
+    expected = hmac.new(
+        os.environ["EMAIL_SENDER_OTP_KEY"].encode(),
+        f"verified:{p['token']}:{str(p['email']).lower()}:{p['purpose']}:{p['exp']}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected, str(p.get("sig", ""))):
+        return JsonResponse({"error": "Invalid proof"}, status=401)
+    # ${afterVerifyComment}
+    return JsonResponse({"ok": True, "email": str(p["email"]).lower()})`,
+
+            php: `<?php
+// PHP — ${zpTitle} (Managed OTP · Zero-Proxy Signed Browser API)
+// Works on InfinityFree & all shared PHP hosts (ZERO curl calls!)
+function es_sign_managed_send($email, $channel = "auto") {
+    $cleanEmail = strtolower(trim($email));
+    $exp = time() + 180;
+    $sig = hash_hmac("sha256", "send:$cleanEmail:${zpPurpose}:$channel:$exp", getenv("EMAIL_SENDER_OTP_KEY"));
+    return [
+        "sendUrl" => "${base}/send",
+        "verifyUrl" => "${base}/verify",
+        "ticket" => ["domain" => "${cleanDomain}", "email" => $cleanEmail, "purpose" => "${zpPurpose}", "channel" => $channel, "exp" => $exp, "sig" => $sig]
+    ];
+}
+
+function es_verify_proof($p) {
+    if ((int)($p["exp"] ?? 0) < time()) return false;
+    $expected = hash_hmac("sha256", "verified:{$p['token']}:" . strtolower($p["email"]) . ":{$p['purpose']}:{$p['exp']}", getenv("EMAIL_SENDER_OTP_KEY"));
+    return hash_equals($expected, (string)($p["sig"] ?? ""));
+}`,
+
+            wordpress: `<?php
+// WordPress — ${zpTitle} (Managed OTP · Zero-Proxy, zero wp_remote_post!)
+function es_wp_sign_send_ticket($email, $channel = "auto") {
+    $key = defined("EMAIL_SENDER_OTP_KEY") ? EMAIL_SENDER_OTP_KEY : getenv("EMAIL_SENDER_OTP_KEY");
+    $cleanEmail = strtolower(trim($email));
+    $exp = time() + 180;
+    $sig = hash_hmac("sha256", "send:$cleanEmail:${zpPurpose}:$channel:$exp", $key);
+    return [
+        "sendUrl" => "${base}/send",
+        "verifyUrl" => "${base}/verify",
+        "ticket" => ["domain" => "${cleanDomain}", "email" => $cleanEmail, "purpose" => "${zpPurpose}", "channel" => $channel, "exp" => $exp, "sig" => $sig]
+    ];
+}
+
+function es_wp_verify_proof($p) {
+    $key = defined("EMAIL_SENDER_OTP_KEY") ? EMAIL_SENDER_OTP_KEY : getenv("EMAIL_SENDER_OTP_KEY");
+    if ((int)($p["exp"] ?? 0) < time()) return false;
+    $expected = hash_hmac("sha256", "verified:{$p['token']}:" . strtolower($p["email"]) . ":{$p['purpose']}:{$p['exp']}", $key);
+    return hash_equals($expected, (string)($p["sig"] ?? ""));
+}`,
+
+            go: `// Go — ${zpTitle} (Managed OTP · Zero-Proxy Signed Browser API)
+package otp
+
+import (
+\t"crypto/hmac"
+\t"crypto/sha256"
+\t"encoding/hex"
+\t"fmt"
+\t"os"
+\t"strings"
+\t"time"
+)
+
+func SignManagedSend(email, channel string) map[string]any {
+\tcleanEmail := strings.ToLower(strings.TrimSpace(email))
+\texp := time.Now().Unix() + 180
+\tm := hmac.New(sha256.New, []byte(os.Getenv("EMAIL_SENDER_OTP_KEY")))
+\tm.Write([]byte(fmt.Sprintf("send:%s:${zpPurpose}:%s:%d", cleanEmail, channel, exp)))
+\treturn map[string]any{
+\t\t"domain": "${cleanDomain}", "email": cleanEmail, "purpose": "${zpPurpose}",
+\t\t"channel": channel, "exp": exp, "sig": hex.EncodeToString(m.Sum(nil)),
+\t}
+}
+
+func VerifyProof(token, email, purpose string, exp int64, sig string) bool {
+\tif exp < time.Now().Unix() { return false }
+\tm := hmac.New(sha256.New, []byte(os.Getenv("EMAIL_SENDER_OTP_KEY")))
+\tm.Write([]byte(fmt.Sprintf("verified:%s:%s:%s:%d", token, strings.ToLower(email), purpose, exp)))
+\treturn hmac.Equal([]byte(hex.EncodeToString(m.Sum(nil))), []byte(sig))
+}`,
+
+            curl: `# Zero-Proxy Managed OTP — Test from Terminal (NO x-api-key header!)
+# 1. Browser sends signed ticket to /send:
+curl -X POST "${base}/send" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "domain": "${cleanDomain}",
+    "email": "user@gmail.com",
+    "purpose": "${zpPurpose}",
+    "channel": "auto",
+    "exp": 1760000300,
+    "sig": "<hmac_sha256_send_sig>"
+  }'
+
+# 2. Browser verifies OTP directly on /verify -> returns { verified, token, exp, sig }:
+curl -X POST "${base}/verify" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "domain": "${cleanDomain}",
+    "email": "user@gmail.com",
+    "purpose": "${zpPurpose}",
+    "otp": "482910"
+  }'`
+        };
+    }
+
+    // =========================================================================
     // Special Resend OTP Flow (handles 429 + retryAfter cooldown cleanly)
     // =========================================================================
     if (isResend) {
