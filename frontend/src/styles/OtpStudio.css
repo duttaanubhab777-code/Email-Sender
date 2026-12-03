@@ -662,3 +662,111 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* Safe .env Bar & VS Code Dark+/Light+ Code Window */
+.otp-env-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    border-radius: 11px;
+    background: var(--panel-2);
+    border: 1px dashed var(--brand-line);
+    font-size: 12.5px;
+}
+.otp-env-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--brand-text);
+    font-weight: 600;
+}
+:root[data-theme="dark"] .otp-env-left {
+    color: var(--accent);
+}
+
+.otp-lang-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.otp-lang-strip::-webkit-scrollbar {
+    display: none;
+}
+.otp-lang-pill {
+    flex: none;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.otp-lang-pill:hover {
+    color: var(--ink);
+    border-color: var(--line-strong);
+}
+.otp-lang-pill.active {
+    background: var(--grad-blue);
+    color: #fff;
+    border-color: transparent;
+}
+
+.otp-vscode-box {
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+}
+.otp-vscode-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+}
+.otp-vscode-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+.otp-dots {
+    display: inline-flex;
+    gap: 5px;
+}
+.otp-dots i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: block;
+}
+.otp-dots i:nth-child(1) { background: #ff5f56; }
+.otp-dots i:nth-child(2) { background: #ffbd2e; }
+.otp-dots i:nth-child(3) { background: #27c93f; }
+.otp-lang-tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--brand-soft);
+    color: var(--brand-text);
+}
+:root[data-theme="dark"] .otp-lang-tag {
+    color: var(--accent);
+}

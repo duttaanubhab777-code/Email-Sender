@@ -26,7 +26,8 @@ import {
     ErrorState,
     Skeleton
 } from "../../components/ui/Bits";
-import { buildOtpSnippets } from "../../lib/otpSnippets";
+import { OTP_SNIPPET_TABS, buildOtpSnippets } from "../../lib/otpSnippets";
+import { highlight } from "../../lib/highlight";
 import { fmtNum, maskKey, timeAgo } from "../../lib/format";
 import logoMark from "../../assets/logo-mark.png";
 import "../../styles/OtpStudio.css";
@@ -54,12 +55,7 @@ const PURPOSES = [
 
 const SWATCHES = ["#1a6dff", "#0ea5e9", "#10b981", "#f97316", "#6366f1", "#e11d48"];
 
-const LANGS = [
-    { id: "node", label: "Node.js / Express" },
-    { id: "react", label: "React + Sync Picker" },
-    { id: "python", label: "Python" },
-    { id: "curl", label: "cURL" }
-];
+
 
 const interp = (str, vars) =>
     String(str || "").replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) =>
@@ -914,15 +910,23 @@ function CodePlaygroundTab({ app, userEmail, toast }) {
     const [lastSendRes, setLastSendRes] = useState(null);
     const [verifyRes, setVerifyRes] = useState(null);
 
+    const [expanded, setExpanded] = useState(false);
+
     const snippets = useMemo(
         () =>
             buildOtpSnippets({
                 endpoint,
-                apiKey: app.apiKey,
                 companyName: app.companyName,
                 mode
             }),
-        [endpoint, app.apiKey, app.companyName, mode]
+        [endpoint, app.companyName, mode]
+    );
+
+    const activeLang = OTP_SNIPPET_TABS.find(l => l.id === lang) || OTP_SNIPPET_TABS[0];
+    const activeCode = snippets[activeLang.id] || "";
+    const highlightedHtml = useMemo(
+        () => highlight(activeCode, activeLang.lang),
+        [activeCode, activeLang.lang]
     );
 
     async function handleTestSend(e) {
@@ -1051,29 +1055,69 @@ function CodePlaygroundTab({ app, userEmail, toast }) {
                     />
                 </div>
 
-                <div className="otp-code-head">
-                    <div className="adm-filter-pills">
-                        {LANGS.map(l => (
-                            <button
-                                key={l.id}
-                                type="button"
-                                className={lang === l.id ? "active" : ""}
-                                onClick={() => setLang(l.id)}
-                            >
-                                {l.label}
-                            </button>
-                        ))}
+                <div className="otp-env-bar">
+                    <div className="otp-env-left">
+                        <Icon name="lock" size={14} />
+                        <span className="mono truncate">
+                            EMAIL_SENDER_OTP_KEY={maskKey(app.apiKey)}
+                        </span>
                     </div>
                     <CopyButton
-                        text={snippets[lang]}
-                        label="Copy code"
-                        successMsg="Code snippet copied!"
+                        text={`EMAIL_SENDER_OTP_KEY=${app.apiKey}`}
+                        label="Copy .env"
+                        successMsg=".env line copied! Paste into your server .env file."
                     />
                 </div>
 
-                <pre className="otp-code-pre">
-                    <code>{snippets[lang]}</code>
-                </pre>
+                <div className="otp-lang-strip" role="tablist" aria-label="Code language">
+                    {OTP_SNIPPET_TABS.map(l => (
+                        <button
+                            key={l.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={lang === l.id}
+                            className={`otp-lang-pill ${lang === l.id ? "active" : ""}`}
+                            onClick={() => setLang(l.id)}
+                        >
+                            {l.label}
+                        </button>
+                    ))}
+                </div>
+
+                <div className={`code otp-vscode-box ${expanded ? "is-expanded" : ""}`}>
+                    <div className="code-bar otp-vscode-bar">
+                        <div className="otp-vscode-title">
+                            <span className="otp-dots" aria-hidden="true">
+                                <i />
+                                <i />
+                                <i />
+                            </span>
+                            <span className="mono">{activeLang.file}</span>
+                            <span className="otp-lang-tag">{activeLang.lang.toUpperCase()}</span>
+                        </div>
+                        <div className="row" style={{ gap: 6 }}>
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => setExpanded(e => !e)}
+                            >
+                                {expanded ? "Collapse" : "Expand"}
+                            </button>
+                            <CopyButton
+                                text={activeCode}
+                                label="Copy code"
+                                successMsg="Safe code snippet copied (no secret key hardcoded)!"
+                            />
+                        </div>
+                    </div>
+                    <pre
+                        className="code-pre"
+                        data-lang={activeLang.lang}
+                        style={expanded ? { maxHeight: "none" } : undefined}
+                    >
+                        <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
+                    </pre>
+                </div>
             </section>
 
             {/* Live Test Playground */}
