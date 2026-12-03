@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
     OTP_API_BASE,
     OTP_DOCS_URL,
@@ -33,13 +33,30 @@ import {
 } from "../../components/ui/Bits";
 import { OTP_FLOW_OPTIONS, OTP_SNIPPET_TABS, buildOtpSnippets } from "../../lib/otpSnippets";
 import { highlight } from "../../lib/highlight";
-import { fmtNum, maskKey, timeAgo } from "../../lib/format";
+import { copyToClipboard, fmtNum, maskKey, timeAgo } from "../../lib/format";
+import {
+    DISMISS_KEYS,
+    HOST_STATUS_META,
+    HOST_STORAGE_KEY,
+    LANG_STORAGE_KEY,
+    OTP_MODES,
+    getHostProfile,
+    getRecommendedTransport,
+    readStored,
+    writeStored
+} from "../../lib/hostProfiles";
+import HostPickerSheet from "./components/HostPickerSheet";
+import ModeSelector from "./components/ModeSelector";
+import LanguageSheet from "./components/LanguageSheet";
+import EndpointField from "./components/EndpointField";
+import HostTestSheet from "./components/HostTestSheet";
+import SmartHelperModals from "./components/SmartHelperModals";
+import LivePlaygroundAccordion from "./components/LivePlaygroundAccordion";
 import logoMark from "../../assets/logo-mark.png";
 import { FLOW_META, FROM_NAME_OPTIONS } from "../../lib/otpFlowMeta";
 import {
     DELIVERY_POLICY_OPTIONS,
     EXPIRY_OPTIONS,
-    OTP_CHANNEL_OPTIONS,
     OTP_DIGIT_OPTIONS,
     THEME_OPTIONS
 } from "../../lib/popOptions";
@@ -1190,8 +1207,6 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
 // 3. Code Snippets & Live Test Playground Tab
 // =========================================================================
 function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
-    const [mode, setMode] = useState("hosted"); // hosted | managed | send_only
-    const [hostedTransport, setHostedTransport] = useState("zero_proxy"); // zero_proxy | standard
     const flows = useMemo(
         () => ({ ...DEFAULT_FLOWS, ...(app.enabledFlows || {}) }),
         [app.enabledFlows]
@@ -1199,18 +1214,61 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
     const firstEnabled =
         ["register", "forgot_password", "verify", "login"].find(k => flows[k]) || "register";
 
+    // হোস্ট রেজিস্ট্রি ও প্রথম ভিজিটের পপআপ স্টেট
+    const [hostId, setHostId] = useState(() => readStored(HOST_STORAGE_KEY, null));
+    const hostProfile = useMemo(() => getHostProfile(hostId), [hostId]);
+    const [hostPickerOpen, setHostPickerOpen] = useState(
+        () => !readStored(HOST_STORAGE_KEY, null)
+    );
+    const [testSheetOpen, setTestSheetOpen] = useState(false);
+
+    const [mode, setMode] = useState("hosted"); // hosted | managed | send_only
+    const [hostedTransport, setHostedTransport] = useState(() =>
+        getRecommendedTransport(getHostProfile(readStored(HOST_STORAGE_KEY, null)))
+    );
     const [flow, setFlow] = useState(firstEnabled);
-    const [lang, setLang] = useState("node");
-    const [endpoint, setEndpoint] = useState(OTP_API_BASE);
+    const [lang, setLang] = useState(() => {
+        const saved = readStored(LANG_STORAGE_KEY, null);
+        if (saved && OTP_SNIPPET_TABS.some(t => t.id === saved)) return saved;
+        return getHostProfile(readStored(HOST_STORAGE_KEY, null))?.defaultLang || "node";
+    });
+    const endpoint = OTP_API_BASE; // ফিক্সড এন্ডপয়েন্ট — এডিট করা যাবে না
     const [togglingFlow, setTogglingFlow] = useState(false);
 
-    // Live Playground state
+    // স্মার্ট হেল্পার পপআপ ও প্রোগ্রেস হেডার ট্রিগার
+    const [wrongTransportOpen, setWrongTransportOpen] = useState(false);
+    const [flowWarnKey, setFlowWarnKey] = useState(null);
+    const [envWarnOpen, setEnvWarnOpen] = useState(false);
+    const [openModeTrigger, setOpenModeTrigger] = useState(false);
+    const [openLangTrigger, setOpenLangTrigger] = useState(false);
+    const codeSectionRef = useRef(null);
+
+    // .env রিভিল + কপি + অ্যাকর্ডিয়ন স্টেট
+    const [revealEnv, setRevealEnv] = useState(false);
+    const [envCopied, setEnvCopied] = useState(false);
+    const [copiedOnce, setCopiedOnce] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const [hostedOpen, setHostedOpen] = useState(false);
+
+    // Live Playground স্টেট
     const [testEmail, setTestEmail] = useState(userEmail);
     const [testPurpose, setTestPurpose] = useState(firstEnabled);
+    const effectiveTestPurpose = flows[testPurpose] ? testPurpose : firstEnabled;
+    const [testChannel, setTestChannel] = useState("auto");
+    const [customOtp, setCustomOtp] = useState("");
+    const [verifyCode, setVerifyCode] = useState("");
+    const [sending, setSending] = useState(false);
+    const [verifying, setVerifying] = useState(false);
+    const [launchingHosted, setLaunchingHosted] = useState(false);
+    const [resendLeft, setResendLeft] = useState(0);
+    const [lastSendRes, setLastSendRes] = useState(null);
+    const [verifyRes, setVerifyRes] = useState(null);
 
     useEffect(() => {
-        if (!flows[testPurpose]) setTestPurpose(firstEnabled);
-    }, [flows, testPurpose, firstEnabled]);
+        if (resendLeft <= 0) return;
+        const id = setTimeout(() => setResendLeft(s => s - 1), 1000);
+        return () => clearTimeout(id);
+    }, [resendLeft]);
 
     async function toggleFlow(flowKey, nextVal) {
         setTogglingFlow(true);
@@ -1222,29 +1280,77 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
             toast.success(
                 `${flowKey === "login" ? "Login / 2FA" : flowKey} OTP ${nextVal ? "enabled" : "disabled"}`
             );
+            return true;
         } catch (err) {
             toast.error(err.message);
+            return false;
         } finally {
             setTogglingFlow(false);
         }
     }
-    const [testChannel, setTestChannel] = useState("auto");
-    const [customOtp, setCustomOtp] = useState("");
-    const [verifyCode, setVerifyCode] = useState("");
-    const [sending, setSending] = useState(false);
-    const [verifying, setVerifying] = useState(false);
-    const [launchingHosted, setLaunchingHosted] = useState(false);
-    const [resendLeft, setResendLeft] = useState(0);
-    const [lastSendRes, setLastSendRes] = useState(null);
-    const [verifyRes, setVerifyRes] = useState(null);
 
-    const [expanded, setExpanded] = useState(false);
+    function handleSelectHost(profile) {
+        const isFirstPick = !hostId;
+        setHostId(profile.id);
+        writeStored(HOST_STORAGE_KEY, profile.id);
+        const recTransport = getRecommendedTransport(profile);
+        setHostedTransport(recTransport);
+        if (isFirstPick || !readStored(LANG_STORAGE_KEY, null)) {
+            setLang(profile.defaultLang || "node");
+        }
+        toast.tap(
+            `Hosting: ${profile.name} (${recTransport === "zero_proxy" ? "Zero-Proxy" : "Standard API"})`
+        );
+    }
 
-    useEffect(() => {
-        if (resendLeft <= 0) return;
-        const id = setTimeout(() => setResendLeft(s => s - 1), 1000);
-        return () => clearTimeout(id);
-    }, [resendLeft]);
+    function handleRequestTransportChange(nextTransport) {
+        if (
+            nextTransport === "standard" &&
+            hostProfile?.status === "zero_proxy" &&
+            readStored(DISMISS_KEYS.wrongTransport) !== "1"
+        ) {
+            setWrongTransportOpen(true);
+            return;
+        }
+        setHostedTransport(nextTransport);
+        toast.tap(
+            nextTransport === "zero_proxy"
+                ? "Switched to Zero-Proxy"
+                : "Switched to Standard Server API"
+        );
+    }
+
+    function handleSelectLang(nextLang) {
+        setLang(nextLang);
+        writeStored(LANG_STORAGE_KEY, nextLang);
+        const label = OTP_SNIPPET_TABS.find(t => t.id === nextLang)?.label || nextLang;
+        toast.tap(`Language: ${label}`);
+    }
+
+    function handleSelectFlow(nextFlow) {
+        setFlow(nextFlow);
+        const opt = OTP_FLOW_OPTIONS.find(x => x.id === nextFlow);
+        const isOff = nextFlow !== "resend" && !flows[opt?.apiPurpose];
+        if (!isOff && nextFlow !== "resend" && opt?.apiPurpose) {
+            setTestPurpose(opt.apiPurpose);
+        }
+        if (isOff && readStored(DISMISS_KEYS.flowDisabled) !== "1") {
+            setFlowWarnKey(nextFlow);
+        }
+    }
+
+    async function handleCopyEnv() {
+        const ok = await copyToClipboard(`EMAIL_SENDER_OTP_KEY=${app.apiKey}`);
+        if (!ok) {
+            toast.error("Couldn't copy. Select the key and copy it manually.");
+            return;
+        }
+        setEnvCopied(true);
+        setCopiedOnce(true);
+        toast.success(".env line copied!");
+        setTimeout(() => setEnvCopied(false), 1600);
+        if (readStored(DISMISS_KEYS.envCopied) !== "1") setEnvWarnOpen(true);
+    }
 
     const snippets = useMemo(
         () =>
@@ -1261,22 +1367,49 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
 
     const activeLang = OTP_SNIPPET_TABS.find(l => l.id === lang) || OTP_SNIPPET_TABS[0];
     const activeCode = snippets[activeLang.id] || "";
+    const deferredCode = useDeferredValue(activeCode);
+    const isHighlighting = deferredCode !== activeCode;
     const highlightedHtml = useMemo(
-        () => highlight(activeCode, activeLang.lang),
-        [activeCode, activeLang.lang]
+        () => highlight(deferredCode, activeLang.lang),
+        [deferredCode, activeLang.lang]
     );
 
+    const flowPopOptions = useMemo(() => {
+        const flowIcons = {
+            register: { icon: "userPlus", tone: "green" },
+            forgot_password: { icon: "key", tone: "orange" },
+            login: { icon: "lock", tone: "brand" },
+            resend: { icon: "refresh", tone: "brand" },
+            verify: { icon: "shieldCheck", tone: "danger" }
+        };
+        return OTP_FLOW_OPTIONS.map(f => {
+            const isOff = f.id !== "resend" && !flows[f.apiPurpose];
+            const tag = isOff ? " (Off)" : f.optional ? " (Optional)" : "";
+            const meta = flowIcons[f.id] || { icon: "code", tone: "brand" };
+            return {
+                value: f.id,
+                label: `${f.label}${tag}`,
+                desc: isOff ? `${f.title} — currently OFF for ${app.companyName}` : f.title,
+                icon: meta.icon,
+                tone: meta.tone
+            };
+        });
+    }, [flows, app.companyName]);
+
+    const currentModeMeta = OTP_MODES.find(m => m.id === mode) || OTP_MODES[0];
+    const hostStatusMeta = hostProfile
+        ? HOST_STATUS_META[hostProfile.status] || HOST_STATUS_META.zero_proxy
+        : null;
 
     async function handleLaunchHosted() {
         setLaunchingHosted(true);
         try {
             const res = await createTestOtpSession(app._id, {
                 email: testEmail.trim() || userEmail,
-                purpose: testPurpose
+                purpose: effectiveTestPurpose
             });
             const origin = endpoint.replace(/\/api\/v1\/otp\/?$/i, "").replace(/\/+$/, "");
-            const url = `${origin}/verify.html?s=${res.sessionId}`;
-            window.open(url, "_blank", "noopener,noreferrer");
+            window.open(`${origin}/verify.html?s=${res.sessionId}`, "_blank", "noopener,noreferrer");
             toast.success("Hosted Verify Page opened in a new tab!");
         } catch (err) {
             toast.error(err.message);
@@ -1294,14 +1427,15 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                 email: testEmail.trim(),
                 channel: testChannel,
                 otp: mode === "send_only" ? customOtp.trim() || "482910" : undefined,
-                purpose: testPurpose
+                purpose: effectiveTestPurpose
             });
             setLastSendRes(res);
+            setCopiedOnce(true);
             setResendLeft(res.resendAfterSeconds || 30);
             toast.success(
                 res.channel === "sync"
-                    ? `Test ${testPurpose} OTP sent via Sync DM!`
-                    : `Test ${testPurpose} OTP sent via Email!`
+                    ? `Test ${effectiveTestPurpose} OTP sent via Sync DM!`
+                    : `Test ${effectiveTestPurpose} OTP sent via Email!`
             );
         } catch (err) {
             if (err.retryAfter) setResendLeft(err.retryAfter);
@@ -1319,7 +1453,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
             const res = await testVerifyOtpApp(app._id, {
                 email: testEmail.trim(),
                 otp: verifyCode.trim(),
-                purpose: lastSendRes?.purpose || testPurpose
+                purpose: lastSendRes?.purpose || effectiveTestPurpose
             });
             setVerifyRes(res);
             setVerifyCode("");
@@ -1333,452 +1467,361 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
 
     return (
         <div className="otp-code-stack">
-            {/* 3-Step Quick Guide */}
+            {/* হোস্টিং চিপ + সেলফ-টেস্ট বাটন */}
+            <div className="otp-host-bar">
+                <button
+                    type="button"
+                    className={`otp-host-chip ${hostStatusMeta ? `t-${hostStatusMeta.tone}` : ""}`}
+                    onClick={() => setHostPickerOpen(true)}
+                >
+                    <span className="otp-host-chip-dot" aria-hidden="true">
+                        {hostStatusMeta ? hostStatusMeta.dot : "🌐"}
+                    </span>
+                    <span className="otp-host-chip-txt truncate">
+                        <b>Hosting:</b> {hostProfile ? hostProfile.name : "Not selected"}
+                    </span>
+                    <span className="otp-host-chip-act">change</span>
+                </button>
+                <button
+                    type="button"
+                    className="btn btn-ghost btn-sm otp-tap-target"
+                    onClick={() => setTestSheetOpen(true)}
+                >
+                    <Icon name="radar" size={14} /> Test my host
+                </button>
+            </div>
+
+            {/* প্রোগ্রেস হেডার: 1 Host → 2 Mode → 3 Language → 4 Copy & test */}
+            <nav className="otp-progress-bar" aria-label="Setup steps">
+                <button
+                    type="button"
+                    className={`otp-prog-step ${hostProfile ? "is-done" : "is-active"}`}
+                    onClick={() => setHostPickerOpen(true)}
+                >
+                    <span className="otp-prog-num">{hostProfile ? "✓" : "1"}</span>
+                    <span className="otp-prog-txt">
+                        <b>Host</b>
+                        <small>{hostProfile ? hostProfile.name : "Choose"}</small>
+                    </span>
+                </button>
+                <span className="otp-prog-sep" aria-hidden="true">→</span>
+                <button
+                    type="button"
+                    className="otp-prog-step is-done"
+                    onClick={() => setOpenModeTrigger(true)}
+                >
+                    <span className="otp-prog-num">✓</span>
+                    <span className="otp-prog-txt">
+                        <b>Mode</b>
+                        <small>{currentModeMeta.label}</small>
+                    </span>
+                </button>
+                <span className="otp-prog-sep" aria-hidden="true">→</span>
+                <button
+                    type="button"
+                    className="otp-prog-step is-done"
+                    onClick={() => setOpenLangTrigger(true)}
+                >
+                    <span className="otp-prog-num">✓</span>
+                    <span className="otp-prog-txt">
+                        <b>Language</b>
+                        <small>{activeLang.label}</small>
+                    </span>
+                </button>
+                <span className="otp-prog-sep" aria-hidden="true">→</span>
+                <button
+                    type="button"
+                    className={`otp-prog-step ${copiedOnce ? "is-done" : ""}`}
+                    onClick={() =>
+                        codeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                >
+                    <span className="otp-prog-num">{copiedOnce ? "✓" : "4"}</span>
+                    <span className="otp-prog-txt">
+                        <b>Copy &amp; test</b>
+                        <small>{copiedOnce ? "Ready" : "Snippet"}</small>
+                    </span>
+                </button>
+            </nav>
+
+            {/* মূল সেটআপ ও কোড প্যানেল */}
+            <section className="adm-panel otp-code-panel">
+                <ModeSelector
+                    mode={mode}
+                    onChangeMode={setMode}
+                    hostedTransport={hostedTransport}
+                    onRequestTransportChange={handleRequestTransportChange}
+                    externalOpen={openModeTrigger}
+                    onExternalOpenHandled={() => setOpenModeTrigger(false)}
+                />
+
+                <EndpointField endpoint={endpoint} />
+
+                <div className="otp-picker-row">
+                    <div className="field" style={{ margin: 0 }}>
+                        <label className="label" style={{ marginBottom: 6 }}>
+                            Language / Framework
+                        </label>
+                        <LanguageSheet
+                            value={lang}
+                            onChange={handleSelectLang}
+                            externalOpen={openLangTrigger}
+                            onExternalOpenHandled={() => setOpenLangTrigger(false)}
+                        />
+                    </div>
+                    <div className="field" style={{ margin: 0 }}>
+                        <label className="label" htmlFor="otp-flow-select" style={{ marginBottom: 6 }}>
+                            Use-Case Flow
+                        </label>
+                        <PopSelect
+                            id="otp-flow-select"
+                            value={flow}
+                            onChange={handleSelectFlow}
+                            options={flowPopOptions}
+                            title="Choose use-case flow"
+                            subtitle="Login / 2FA is optional — enable or disable anytime"
+                            feedback={o => `Flow: ${o.label}`}
+                        />
+                    </div>
+                </div>
+
+                {/* .env বার — মাস্কড কী, রিভিল টগল ও Copy .env */}
+                <div className="otp-env-bar">
+                    <div className="otp-env-left">
+                        <Icon name="lock" size={14} />
+                        <span className="mono truncate">
+                            EMAIL_SENDER_OTP_KEY={revealEnv ? app.apiKey : maskKey(app.apiKey)}
+                        </span>
+                    </div>
+                    <div className="otp-env-actions">
+                        <button
+                            type="button"
+                            className="btn-icon otp-tap-target"
+                            onClick={() => setRevealEnv(r => !r)}
+                            aria-label={revealEnv ? "Hide API key" : "Reveal API key"}
+                            title={revealEnv ? "Hide API key" : "Reveal API key"}
+                        >
+                            <Icon name={revealEnv ? "eyeOff" : "eye"} size={15} />
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-secondary btn-sm otp-tap-target"
+                            onClick={handleCopyEnv}
+                        >
+                            <Icon name={envCopied ? "check" : "copy"} size={14} />{" "}
+                            {envCopied ? "Copied" : "Copy .env"}
+                        </button>
+                    </div>
+                </div>
+
+                {/* শুধু সিলেক্ট করা ল্যাঙ্গুয়েজের কোড বক্স */}
+                <div
+                    ref={codeSectionRef}
+                    className={`code otp-vscode-box ${expanded ? "is-expanded" : "is-collapsed"}`}
+                >
+                    <div className="code-bar otp-vscode-bar">
+                        <div className="otp-vscode-title">
+                            <span className="otp-dots" aria-hidden="true">
+                                <i /><i /><i />
+                            </span>
+                            <span className="mono truncate">{activeLang.file}</span>
+                            <span className="otp-lang-tag">{activeLang.lang.toUpperCase()}</span>
+                        </div>
+                        <div className="row" style={{ gap: 6 }}>
+                            <button
+                                type="button"
+                                className="btn btn-ghost btn-sm otp-tap-target"
+                                onClick={() => setExpanded(e => !e)}
+                            >
+                                {expanded ? "Collapse" : "Expand"}
+                            </button>
+                            <span onClick={() => setCopiedOnce(true)}>
+                                <CopyButton
+                                    text={activeCode}
+                                    label="Copy code"
+                                    successMsg="Safe code snippet copied (no secret key hardcoded)!"
+                                />
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="otp-code-body">
+                        {isHighlighting ? (
+                            <div className="otp-code-skel" aria-busy="true" aria-label="Highlighting snippet">
+                                <Skeleton h={14} w="62%" />
+                                <Skeleton h={14} w="88%" />
+                                <Skeleton h={14} w="75%" />
+                                <Skeleton h={14} w="54%" />
+                                <Skeleton h={14} w="82%" />
+                            </div>
+                        ) : (
+                            <pre
+                                className="code-pre otp-code-stable"
+                                data-lang={activeLang.lang}
+                                style={expanded ? { maxHeight: "none" } : undefined}
+                            >
+                                <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
+                            </pre>
+                        )}
+                        {!expanded && (
+                            <div className="otp-code-fade">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm otp-tap-target"
+                                    onClick={() => setExpanded(true)}
+                                >
+                                    <Icon name="chevronDown" size={14} /> Show full code
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </section>
+
+            {/* Hosted Co-Branded Verify Page — ডিফল্টভাবে collapsed অ্যাকর্ডিয়ন */}
+            <section className={`adm-panel otp-accordion ${hostedOpen ? "is-open" : ""}`}>
+                <button
+                    type="button"
+                    className="otp-acc-head"
+                    aria-expanded={hostedOpen}
+                    aria-controls="otp-hosted-acc-body"
+                    onClick={() => setHostedOpen(o => !o)}
+                >
+                    <div className="adm-panel-title">
+                        <span className="adm-panel-ic blue">
+                            <Icon name="globe" size={17} />
+                        </span>
+                        <div>
+                            <h2>Hosted Co-Branded Verify Page</h2>
+                            <p>Try your ready-made {app.companyName} × Email Sender verify page</p>
+                        </div>
+                    </div>
+                    <Icon name="chevronDown" size={18} className="otp-acc-chev" />
+                </button>
+                {hostedOpen && (
+                    <div id="otp-hosted-acc-body" className="otp-acc-body">
+                        <p className="otp-acc-copy">
+                            Don&apos;t want to build an OTP UI? Redirect via{" "}
+                            <code>GET /session/start</code> (Zero-Proxy — works on all hosts) or
+                            call <code>POST /session/create</code> for a ready-made{" "}
+                            <b>{app.companyName} × Email Sender</b> verify page on Vercel CDN.
+                        </p>
+                        <button
+                            type="button"
+                            className="btn btn-primary btn-sm otp-tap-target"
+                            disabled={launchingHosted}
+                            onClick={handleLaunchHosted}
+                        >
+                            {launchingHosted ? (
+                                <span className="spin" />
+                            ) : (
+                                <>
+                                    <Icon name="external" size={14} /> Launch Live Page
+                                </>
+                            )}
+                        </button>
+                    </div>
+                )}
+            </section>
+
+            {/* Live Test Playground — ডিফল্টভাবে collapsed অ্যাকর্ডিয়ন */}
+            <LivePlaygroundAccordion
+                mode={mode}
+                flows={flows}
+                testEmail={testEmail}
+                onChangeTestEmail={setTestEmail}
+                testPurpose={effectiveTestPurpose}
+                onChangeTestPurpose={setTestPurpose}
+                testChannel={testChannel}
+                onChangeTestChannel={setTestChannel}
+                customOtp={customOtp}
+                onChangeCustomOtp={setCustomOtp}
+                verifyCode={verifyCode}
+                onChangeVerifyCode={setVerifyCode}
+                sending={sending}
+                verifying={verifying}
+                resendLeft={resendLeft}
+                lastSendRes={lastSendRes}
+                verifyRes={verifyRes}
+                onSend={handleTestSend}
+                onVerify={handleTestVerify}
+            />
+
+            {/* আপডেটেড 3-Step Quick Guide */}
             <section className="otp-guide-grid">
                 <div className="otp-guide-step">
                     <span className="otp-step-n">1</span>
                     <div>
-                        <b>Pick your mode (3 options)</b>
+                        <b>Pick your host</b>
                         <p>
-                            All 3 modes — <b>Hosted Verify</b>, <b>Managed OTP</b>, and{" "}
-                            <b>Send-Only</b> — now support <b>Zero-Proxy</b> so they work on
-                            PythonAnywhere Free &amp; all hosts with zero outbound calls.
+                            Free hosts with outbound blocks auto-use <b>Zero-Proxy</b> (signed
+                            browser/redirect flow). Render, Railway, Vercel &amp; VPS use Standard API.
                         </p>
                     </div>
                 </div>
                 <div className="otp-guide-step">
                     <span className="otp-step-n">2</span>
                     <div>
-                        <b>Add your API Key to .env</b>
+                        <b>Pick mode &amp; language</b>
                         <p>
-                            Keep your <code>x-api-key</code> on your server and send{" "}
-                            <code>channel: "auto"</code> for automatic Sync → Email fallback.
+                            Choose Hosted Verify, Managed OTP, or Send-Only, then select your
+                            stack from 13 ready-made snippets.
                         </p>
                     </div>
                 </div>
                 <div className="otp-guide-step">
                     <span className="otp-step-n">3</span>
                     <div>
-                        <b>Show delivery channel to users</b>
+                        <b>Copy code &amp; test</b>
                         <p>
-                            Read <code>data.channel</code> from the response to tell users whether
-                            to check Sync or Email.
+                            Save your key in <code>.env</code>, paste the snippet, and verify real
+                            Sync or Email delivery in the Live Playground.
                         </p>
                     </div>
                 </div>
             </section>
 
-            {/* Mode Switcher + Code Box */}
-            <section className="adm-panel">
-                <div className="otp-mode-row">
-                    <div className="otp-mode-grid-3">
-                        <button
-                            type="button"
-                            className={`adm-choice-card ${mode === "hosted" ? "active" : ""}`}
-                            onClick={() => setMode("hosted")}
-                        >
-                            <span className="adm-kpi-ic tone-green">
-                                <Icon name="globe" size={17} />
-                            </span>
-                            <div className="adm-choice-txt">
-                                <div className="otp-mode-head">
-                                    <b>Hosted Verify Page</b>
-                                    <span className="otp-mode-badge">Free-Host Safe</span>
-                                </div>
-                                <small>
-                                    Zero UI to build · Works on PythonAnywhere Free & all hosts
-                                </small>
-                            </div>
-                        </button>
-                        <button
-                            type="button"
-                            className={`adm-choice-card ${mode === "managed" ? "active" : ""}`}
-                            onClick={() => setMode("managed")}
-                        >
-                            <span className="adm-kpi-ic tone-blue">
-                                <Icon name="shieldCheck" size={17} />
-                            </span>
-                            <div className="adm-choice-txt">
-                                <div className="otp-mode-head">
-                                    <b>Managed OTP API</b>
-                                    <span className="otp-mode-badge">Free-Host Safe</span>
-                                </div>
-                                <small>Custom UI · Email Sender generates &amp; verifies codes</small>
-                            </div>
-                        </button>
-                        <button
-                            type="button"
-                            className={`adm-choice-card ${mode === "send_only" ? "active" : ""}`}
-                            onClick={() => setMode("send_only")}
-                        >
-                            <span className="adm-kpi-ic tone-orange">
-                                <Icon name="send" size={17} />
-                            </span>
-                            <div className="adm-choice-txt">
-                                <div className="otp-mode-head">
-                                    <b>Send-Only API</b>
-                                    <span className="otp-mode-badge">Free-Host Safe</span>
-                                </div>
-                                <small>Bring your own OTP · Encrypted Zero-Proxy or Server API</small>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                <div className="otp-transport-bar">
-                    <span className="otp-transport-lbl">Connection Type:</span>
-                    <div className="otp-transport-pills">
-                        <button
-                            type="button"
-                            className={`otp-transport-btn ${hostedTransport === "zero_proxy" ? "active" : ""}`}
-                            onClick={() => setHostedTransport("zero_proxy")}
-                        >
-                            <Icon name="shieldCheck" size={13} />{" "}
-                            {mode === "hosted"
-                                ? "Zero-Proxy Signed Redirect (PythonAnywhere Free & All Hosts)"
-                                : mode === "send_only"
-                                  ? "Zero-Proxy Masked OTP (PythonAnywhere Free & All Hosts)"
-                                  : "Zero-Proxy Signed Browser API (PythonAnywhere Free & All Hosts)"}
-                        </button>
-                        <button
-                            type="button"
-                            className={`otp-transport-btn ${hostedTransport === "standard" ? "active" : ""}`}
-                            onClick={() => setHostedTransport("standard")}
-                        >
-                            <Icon name="terminal" size={13} /> Standard Server API (Vercel / Render
-                            / VPS)
-                        </button>
-                    </div>
-                </div>
-
-                {hostedTransport === "standard" && (
-                    <div style={{ marginBottom: 12 }}>
-                        <Callout tone="info" icon="info">
-                            <div className="row between" style={{ gap: 10, flexWrap: "wrap" }}>
-                                <p style={{ margin: 0 }}>
-                                    <b>Using PythonAnywhere Free or a restricted free host?</b> Free
-                                    servers often block outbound <code>POST</code> requests to{" "}
-                                    <code>*.vercel.app</code> (403 ProxyError). Switch this mode to{" "}
-                                    <b>Zero-Proxy</b> — works everywhere with zero outbound calls.
-                                </p>
-                                <button
-                                    type="button"
-                                    className="btn btn-primary btn-sm"
-                                    onClick={() => setHostedTransport("zero_proxy")}
-                                >
-                                    Switch to Zero-Proxy
-                                </button>
-                            </div>
-                        </Callout>
-                    </div>
-                )}
-
-                <div className="otp-endpoint-row">
-                    <label className="label" htmlFor="otp-ep" style={{ margin: 0 }}>
-                        OTP Server Endpoint URL
-                    </label>
-                    <input
-                        id="otp-ep"
-                        className="input mono"
-                        value={endpoint}
-                        onChange={e => setEndpoint(e.target.value)}
-                        placeholder="https://your-vercel-otp.vercel.app/api/v1/otp"
-                    />
-                </div>
-
-                <div className="field" style={{ marginBottom: 12 }}>
-                    <label className="label" style={{ marginBottom: 6 }}>
-                        Use-Case Flow <small>(Login OTP is optional — toggle anytime)</small>
-                    </label>
-                    <div className="otp-lang-strip" style={{ marginBottom: 0 }}>
-                        {OTP_FLOW_OPTIONS.map(f => {
-                            const isOff = f.id !== "resend" && !flows[f.apiPurpose];
-                            return (
-                                <button
-                                    key={f.id}
-                                    type="button"
-                                    className={`otp-lang-pill ${flow === f.id ? "active" : ""} ${isOff ? "is-off" : ""}`}
-                                    onClick={() => {
-                                        setFlow(f.id);
-                                        if (f.id !== "resend" && !isOff) setTestPurpose(f.apiPurpose);
-                                    }}
-                                >
-                                    {f.label}
-                                    {isOff ? " (Off)" : f.optional ? " (Optional)" : ""}
-                                </button>
-                            );
-                        })}
-                    </div>
-                    {flow !== "resend" && !flows[flow] && (
-                        <div style={{ marginTop: 10 }}>
-                            <Callout tone="warn" icon="info">
-                                <div className="row between" style={{ gap: 10, flexWrap: "wrap" }}>
-                                    <p style={{ margin: 0 }}>
-                                        <b>{OTP_FLOW_OPTIONS.find(x => x.id === flow)?.label}</b> is
-                                        currently <b>OFF</b> for {app.companyName} (requests with{" "}
-                                        <code>purpose: "{flow}"</code> will be blocked with 403).
-                                    </p>
-                                    <button
-                                        type="button"
-                                        className="btn btn-primary btn-sm"
-                                        disabled={togglingFlow}
-                                        onClick={() => toggleFlow(flow, true)}
-                                    >
-                                        {togglingFlow ? <span className="spin" /> : "Enable this flow"}
-                                    </button>
-                                </div>
-                            </Callout>
-                        </div>
-                    )}
-                </div>
-
-                <div className="otp-env-bar">
-                    <div className="otp-env-left">
-                        <Icon name="lock" size={14} />
-                        <span className="mono truncate">
-                            EMAIL_SENDER_OTP_KEY={maskKey(app.apiKey)}
-                        </span>
-                    </div>
-                    <CopyButton
-                        text={`EMAIL_SENDER_OTP_KEY=${app.apiKey}`}
-                        label="Copy .env"
-                        successMsg=".env line copied! Paste into your server .env file."
-                    />
-                </div>
-
-                <div className="otp-lang-strip" role="tablist" aria-label="Code language">
-                    {OTP_SNIPPET_TABS.map(l => (
-                        <button
-                            key={l.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={lang === l.id}
-                            className={`otp-lang-pill ${lang === l.id ? "active" : ""}`}
-                            onClick={() => setLang(l.id)}
-                        >
-                            {l.label}
-                        </button>
-                    ))}
-                </div>
-
-                <div className={`code otp-vscode-box ${expanded ? "is-expanded" : ""}`}>
-                    <div className="code-bar otp-vscode-bar">
-                        <div className="otp-vscode-title">
-                            <span className="otp-dots" aria-hidden="true">
-                                <i />
-                                <i />
-                                <i />
-                            </span>
-                            <span className="mono">{activeLang.file}</span>
-                            <span className="otp-lang-tag">{activeLang.lang.toUpperCase()}</span>
-                        </div>
-                        <div className="row" style={{ gap: 6 }}>
-                            <button
-                                type="button"
-                                className="btn btn-ghost btn-sm"
-                                onClick={() => setExpanded(e => !e)}
-                            >
-                                {expanded ? "Collapse" : "Expand"}
-                            </button>
-                            <CopyButton
-                                text={activeCode}
-                                label="Copy code"
-                                successMsg="Safe code snippet copied (no secret key hardcoded)!"
-                            />
-                        </div>
-                    </div>
-                    <pre
-                        className="code-pre"
-                        data-lang={activeLang.lang}
-                        style={expanded ? { maxHeight: "none" } : undefined}
-                    >
-                        <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
-                    </pre>
-                </div>
-            </section>
-
-            {/* Hosted Verify Page Card (Stripe Checkout style) */}
-            <section className="adm-panel otp-hosted-banner">
-                <div className="adm-panel-head" style={{ marginBottom: 0 }}>
-                    <div className="adm-panel-title">
-                        <span className="adm-panel-ic blue">
-                            <Icon name="globe" size={17} />
-                        </span>
-                        <div>
-                            <h2>Hosted Co-Branded Verify Page (Ultra-Fast)</h2>
-                            <p>
-                                Don't want to build an OTP UI? Redirect via{" "}
-                                <code>GET /session/start</code> (Zero-Proxy — works on
-                                PythonAnywhere Free & all hosts) or call{" "}
-                                <code>POST /session/create</code> for a ready-made{" "}
-                                <b>{app.companyName} × Email Sender</b> verify page on Vercel CDN.
-                            </p>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        disabled={launchingHosted}
-                        onClick={handleLaunchHosted}
-                    >
-                        {launchingHosted ? (
-                            <span className="spin" />
-                        ) : (
-                            <>
-                                <Icon name="external" size={14} /> Launch Live Page
-                            </>
-                        )}
-                    </button>
-                </div>
-            </section>
-
-            {/* Live Test Playground */}
-            <section className="adm-panel">
-                <header className="adm-panel-head">
-                    <div className="adm-panel-title">
-                        <span className="adm-panel-ic green">
-                            <Icon name="terminal" size={16} />
-                        </span>
-                        <div>
-                            <h2>Live Test Playground</h2>
-                            <p>
-                                Send a real co-branded OTP to your inbox or Sync DM right now to
-                                test your template and verification flow.
-                            </p>
-                        </div>
-                    </div>
-                </header>
-
-                <form className="form" onSubmit={handleTestSend}>
-                    <div className="two">
-                        <div className="field">
-                            <label className="label" htmlFor="pg-email">
-                                Recipient Email
-                            </label>
-                            <input
-                                id="pg-email"
-                                type="email"
-                                className="input"
-                                value={testEmail}
-                                onChange={e => setTestEmail(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <div className="field">
-                            <label className="label" htmlFor="pg-purpose">
-                                Flow / Purpose
-                            </label>
-                            <PopSelect
-                                id="pg-purpose"
-                                value={testPurpose}
-                                onChange={setTestPurpose}
-                                title="Flow / purpose"
-                                subtitle="Which kind of OTP email to test"
-                                feedback={o => `Testing: ${o.label}`}
-                                options={[
-                                    { value: "register", label: "Register / Sign-up", desc: "New account verification", icon: "userPlus", tone: "green", disabled: !flows.register, note: "Turned off — enable it in Brand & API Key" },
-                                    { value: "forgot_password", label: "Forgot Password", desc: "Verify before a password reset", icon: "key", tone: "orange", disabled: !flows.forgot_password, note: "Turned off — enable it in Brand & API Key" },
-                                    { value: "login", label: "Login / 2FA", desc: "Optional second step at sign-in", icon: "lock", tone: "brand", disabled: !flows.login, note: "Turned off — optional, enable it in Brand & API Key" },
-                                    { value: "verify", label: "Security Verify", desc: "Confirm sensitive actions", icon: "shieldCheck", tone: "danger", disabled: !flows.verify, note: "Turned off — enable it in Brand & API Key" }
-                                ]}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="field">
-                        <label className="label" htmlFor="pg-ch">
-                            Delivery Channel
-                        </label>
-                        <PopSelect
-                            id="pg-ch"
-                            value={testChannel}
-                            onChange={setTestChannel}
-                            options={OTP_CHANNEL_OPTIONS}
-                            title="Delivery channel"
-                            subtitle="Where the test code should be sent"
-                            feedback={o => `Channel: ${o.label}`}
-                        />
-                    </div>
-
-                    {mode === "send_only" && (
-                        <div className="field">
-                            <label className="label" htmlFor="pg-custom">
-                                Custom OTP (Send-Only Mode)
-                            </label>
-                            <input
-                                id="pg-custom"
-                                className="input mono"
-                                value={customOtp}
-                                onChange={e => setCustomOtp(e.target.value)}
-                                placeholder="482910"
-                                maxLength={12}
-                            />
-                        </div>
-                    )}
-
-                    <div className="row" style={{ justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
-                        {lastSendRes && (
-                            <button
-                                type="button"
-                                className="btn btn-secondary"
-                                disabled={sending || resendLeft > 0}
-                                onClick={handleTestSend}
-                            >
-                                <Icon name="refresh" size={14} />{" "}
-                                {resendLeft > 0 ? `Resend in ${resendLeft}s` : "Resend OTP"}
-                            </button>
-                        )}
-                        <button type="submit" className="btn btn-primary" disabled={sending || (mode === "managed" && resendLeft > 0)}>
-                            {sending ? (
-                                <span className="spin" />
-                            ) : (
-                                <>
-                                    <Icon name="send" size={15} /> Send Test OTP
-                                </>
-                            )}
-                        </button>
-                    </div>
-                </form>
-
-                {lastSendRes && (
-                    <div className="otp-pg-result">
-                        <Callout tone="ok" icon="checkCircle">
-                            <p>
-                                Delivered via <b>{lastSendRes.channel.toUpperCase()}</b> (mode:{" "}
-                                <b>{lastSendRes.mode}</b>) · Expires in{" "}
-                                {lastSendRes.expiresInMinutes} min.
-                            </p>
-                        </Callout>
-
-                        {lastSendRes.mode === "managed" && (
-                            <form className="otp-pg-verify" onSubmit={handleTestVerify}>
-                                <input
-                                    className="input mono"
-                                    value={verifyCode}
-                                    onChange={e => setVerifyCode(e.target.value)}
-                                    placeholder="Enter received OTP to test /verify"
-                                />
-                                <button
-                                    type="submit"
-                                    className="btn btn-secondary"
-                                    disabled={verifying || !verifyCode.trim()}
-                                >
-                                    {verifying ? <span className="spin" /> : "Verify OTP"}
-                                </button>
-                            </form>
-                        )}
-
-                        {verifyRes?.verified && (
-                            <Callout tone="ok" icon="shieldCheck">
-                                <p>
-                                    <b>Verified!</b> <code>{`{ verified: true }`}</code> returned
-                                    and OTP consumed.
-                                </p>
-                            </Callout>
-                        )}
-                    </div>
-                )}
-            </section>
+            {/* পপআপ শিটগুলো */}
+            <HostPickerSheet
+                open={hostPickerOpen}
+                onClose={() => setHostPickerOpen(false)}
+                selectedHostId={hostId}
+                onSelectHost={handleSelectHost}
+                onOpenTestSheet={() => setTestSheetOpen(true)}
+            />
+            <HostTestSheet
+                open={testSheetOpen}
+                onClose={() => setTestSheetOpen(false)}
+                endpoint={endpoint}
+                onSwitchZeroProxy={() => {
+                    setHostedTransport("zero_proxy");
+                    toast.success("Switched to Zero-Proxy — works on all hosts!");
+                }}
+            />
+            <SmartHelperModals
+                appName={app.companyName}
+                hostProfile={hostProfile}
+                wrongTransportOpen={wrongTransportOpen}
+                onCloseWrongTransport={() => setWrongTransportOpen(false)}
+                onApplyTransport={next => {
+                    setHostedTransport(next);
+                    toast.tap(
+                        next === "zero_proxy" ? "Kept Zero-Proxy" : "Switched to Standard Server API"
+                    );
+                }}
+                flowWarnKey={flowWarnKey}
+                onCloseFlowWarn={() => setFlowWarnKey(null)}
+                togglingFlow={togglingFlow}
+                onEnableFlow={async (key, apiPurpose) => {
+                    const ok = await toggleFlow(key, true);
+                    if (ok) {
+                        if (apiPurpose) setTestPurpose(apiPurpose);
+                        setFlowWarnKey(null);
+                    }
+                }}
+                envWarnOpen={envWarnOpen}
+                onCloseEnvWarn={() => setEnvWarnOpen(false)}
+            />
         </div>
     );
 }
