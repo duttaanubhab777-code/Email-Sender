@@ -1791,3 +1791,18 @@
     border: 1px solid var(--line);
     color: var(--ink);
 }
+
+/* Live HTML iframe preview for all 12 unique OTP email themes */
+.otp-email-iframe-wrap {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: transparent;
+}
+.otp-email-iframe {
+    display: block;
+    width: 100%;
+    min-height: 520px;
+    border: 0;
+    background: transparent;
+}

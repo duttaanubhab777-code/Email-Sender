@@ -18,12 +18,12 @@ import {
     RoleBadge,
     Skeleton
 } from "../../components/ui/Bits";
-import { fmtDate, fmtNum, maskKey, timeAgo } from "../../lib/format";
+import { fmtDate, fmtNum, timeAgo } from "../../lib/format";
 import PopSelect from "../../components/ui/PopSelect";
 import { MAIL_STATUS_OPTIONS } from "../../lib/popOptions";
 
 const TABS = [
-    { id: "keys", label: "Emails & API keys", icon: "key" },
+    { id: "keys", label: "Key inventory", icon: "key" },
     { id: "emails", label: "Sent emails", icon: "inbox" },
     { id: "logins", label: "Login history", icon: "clock" }
 ];
@@ -99,7 +99,7 @@ export default function AdminDirectory() {
                         <Icon name="database" size={13} /> Audit & Telemetry
                     </span>
                     <h1>Keys & logins</h1>
-                    <p>Inspect every user's email, API keys, dispatched messages, and sign-in IPs.</p>
+                    <p>Inspect user key ownership (Standard &amp; OTP Studio counts and names), dispatched messages, and sign-in IPs.</p>
                 </div>
                 <div className="adm-subhead-actions">
                     <button
@@ -115,8 +115,9 @@ export default function AdminDirectory() {
             <div className="stack">
                 <Callout icon="shield">
                     <p>
-                        This page shows private data. API keys are hidden until
-                        you press the eye icon. Never share them.
+                        For security, secret API key values are never exposed in
+                        the Admin Panel. Only key counts, names, types (Standard
+                        API &amp; OTP Studio), and usage stats are shown.
                     </p>
                 </Callout>
 
@@ -142,7 +143,7 @@ export default function AdminDirectory() {
                                 className="input"
                                 placeholder={
                                     tab === "keys"
-                                        ? "Search name, email, username or API key"
+                                        ? "Search user, email, key name or OTP Studio app"
                                         : tab === "emails"
                                           ? "Search sender, subject, message, user or IP"
                                           : "Search name, email or IP address"
@@ -211,11 +212,26 @@ export default function AdminDirectory() {
                             }
                         />
                     ) : tab === "keys" ? (
-                        <ul className="dir-list">
-                            {items.map(u => (
-                                <UserBlock key={u._id} u={u} />
-                            ))}
-                        </ul>
+                        <>
+                            {data?.summary && (
+                                <div className="mail-stats">
+                                    <Badge tone="blue" dot>
+                                        {fmtNum(data.summary.totalKeys ?? 0)} total keys
+                                    </Badge>
+                                    <Badge tone="amber" dot>
+                                        {fmtNum(data.summary.totalStandardKeys ?? 0)} Standard API
+                                    </Badge>
+                                    <Badge tone="green" dot>
+                                        {fmtNum(data.summary.totalOtpKeys ?? 0)} OTP Studio
+                                    </Badge>
+                                </div>
+                            )}
+                            <ul className="dir-list">
+                                {items.map(u => (
+                                    <UserBlock key={u._id} u={u} />
+                                ))}
+                            </ul>
+                        </>
                     ) : tab === "emails" ? (
                         <>
                             <div className="mail-stats">
@@ -288,10 +304,12 @@ export default function AdminDirectory() {
     );
 }
 
-// একজন ইউজার: নাম, email, role, status + তার সব API key
+// একজন ইউজার: নাম, email, role, status + কার কাছে কটা key আছে ও কী নামে আছে (Standard + OTP Studio, কোনো raw key নেই)
 function UserBlock({ u }) {
-    const [shown, setShown] = useState({});
-    const keys = u.apiKeys || [];
+    const standardKeys = u.apiKeys || [];
+    const otpKeys = u.otpKeys || [];
+    const totalCount =
+        u.keySummary?.totalCount ?? standardKeys.length + otpKeys.length;
 
     return (
         <li className="dir-user">
@@ -306,6 +324,9 @@ function UserBlock({ u }) {
                     </div>
                 </div>
                 <div className="row-wrap" style={{ gap: 6 }}>
+                    <Badge tone={totalCount > 0 ? "blue" : "amber"}>
+                        {fmtNum(totalCount)} {totalCount === 1 ? "key" : "keys"}
+                    </Badge>
                     <RoleBadge user={u} />
                     {u.isBlocked && (
                         <Badge tone="red" dot>
@@ -325,55 +346,58 @@ function UserBlock({ u }) {
                 />
             </div>
 
-            {keys.length === 0 ? (
-                <p className="muted dir-nokey">No API keys yet.</p>
+            {totalCount === 0 ? (
+                <p className="muted dir-nokey">No Standard API or OTP Studio keys yet.</p>
             ) : (
-                <ul className="dir-keys">
-                    {keys.map(k => (
-                        <li key={k._id}>
-                            <div className="dir-key-name">
-                                <b className="truncate">{k.name}</b>
-                                <small className="muted">
-                                    {fmtNum(k.usageCount)} emails ·{" "}
-                                    {fmtDate(k.createdAt)}
-                                </small>
-                            </div>
-                            <div className="keybox">
-                                <span title="API key">
-                                    {shown[k._id] ? k.key : maskKey(k.key)}
-                                </span>
-                                <button
-                                    className="btn-icon"
-                                    style={{ width: 28, height: 28 }}
-                                    onClick={() =>
-                                        setShown(s => ({
-                                            ...s,
-                                            [k._id]: !s[k._id]
-                                        }))
-                                    }
-                                    aria-label={
-                                        shown[k._id] ? "Hide key" : "Show key"
-                                    }
-                                >
-                                    <Icon
-                                        name={shown[k._id] ? "eyeOff" : "eye"}
-                                        size={15}
-                                    />
-                                </button>
-                            </div>
-                            <div className="row-wrap" style={{ gap: 6 }}>
+                <>
+                    <div className="dir-key-summary">
+                        <span>
+                            Standard API: <b>{fmtNum(standardKeys.length)}</b>
+                        </span>
+                        <span>·</span>
+                        <span>
+                            OTP Studio: <b>{fmtNum(otpKeys.length)}</b>
+                        </span>
+                    </div>
+                    <ul className="dir-keys dir-keys-safe">
+                        {standardKeys.map(k => (
+                            <li key={`std-${k._id}`} className="dir-key-row">
+                                <div className="dir-key-name">
+                                    <div className="row-wrap" style={{ gap: 6, alignItems: "center" }}>
+                                        <Icon name="key" size={14} />
+                                        <b className="truncate">{k.name}</b>
+                                        <Badge tone="blue">Standard API</Badge>
+                                    </div>
+                                    <small className="muted">
+                                        {fmtNum(k.usageCount)} emails · created {fmtDate(k.createdAt)}
+                                    </small>
+                                </div>
                                 <Badge tone={k.isActive ? "green" : "amber"} dot>
                                     {k.isActive ? "Active" : "Inactive"}
                                 </Badge>
-                                <CopyButton
-                                    text={k.key}
-                                    label="Copy"
-                                    successMsg="API key copied"
-                                />
-                            </div>
-                        </li>
-                    ))}
-                </ul>
+                            </li>
+                        ))}
+                        {otpKeys.map(k => (
+                            <li key={`otp-${k._id}`} className="dir-key-row">
+                                <div className="dir-key-name">
+                                    <div className="row-wrap" style={{ gap: 6, alignItems: "center" }}>
+                                        <Icon name="sparkles" size={14} />
+                                        <b className="truncate">{k.name}</b>
+                                        <Badge tone="green">OTP Studio</Badge>
+                                    </div>
+                                    <small className="muted">
+                                        {k.domain} · {fmtNum(k.emailSent)} emails
+                                        {k.syncSent > 0 ? ` · ${fmtNum(k.syncSent)} sync` : ""} · created{" "}
+                                        {fmtDate(k.createdAt)}
+                                    </small>
+                                </div>
+                                <Badge tone={k.isActive ? "green" : "amber"} dot>
+                                    {k.isActive ? "Active" : "Inactive"}
+                                </Badge>
+                            </li>
+                        ))}
+                    </ul>
+                </>
             )}
         </li>
     );

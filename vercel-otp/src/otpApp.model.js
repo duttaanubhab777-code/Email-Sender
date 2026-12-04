@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { THEME_IDS } from "./emailThemes.js";
 
 const otpAppSchema = new mongoose.Schema(
     {
@@ -80,7 +81,7 @@ const otpAppSchema = new mongoose.Schema(
         template: {
             theme: {
                 type: String,
-                enum: ["modern", "minimal", "corporate", "dark"],
+                enum: THEME_IDS,
                 default: "modern"
             },
             accentColor: {

@@ -53,6 +53,7 @@ import HostTestSheet from "./components/HostTestSheet";
 import SmartHelperModals from "./components/SmartHelperModals";
 import LivePlaygroundAccordion from "./components/LivePlaygroundAccordion";
 import logoMark from "../../assets/logo-mark.png";
+import { renderThemeHtml } from "../../lib/emailThemes";
 import { FLOW_META, FROM_NAME_OPTIONS } from "../../lib/otpFlowMeta";
 import {
     DELIVERY_POLICY_OPTIONS,
@@ -724,15 +725,40 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         }
     }
 
-    const isDarkPreview = theme === "dark";
-    const headerStyle =
-        theme === "modern"
-            ? { background: `linear-gradient(135deg, ${accentColor} 0%, #19c3ff 55%, #ff7a1a 100%)`, color: "#fff" }
-            : theme === "corporate"
-              ? { background: `linear-gradient(135deg, #0f172a 0%, ${accentColor} 100%)`, color: "#fff" }
-              : isDarkPreview
-                ? { background: "#091529", color: "#fff" }
-                : { background: "#f5f9ff", color: "#0b1a33" };
+    const isDarkPreview = ["dark", "neon", "terminal", "aurora"].includes(theme);
+    const [frameHeight, setFrameHeight] = useState(660);
+    const previewHtml = renderThemeHtml(theme, {
+        company: app.companyName,
+        domain: app.domain,
+        website: app.websiteUrl,
+        logo: app.logoUrl,
+        senderLogo: logoMark,
+        join: "/handshake-badge.png",
+        accent: accentColor,
+        headline: interp(headline, vars),
+        body: interp(bodyText, vars),
+        cta: ctaLabel.trim() ? interp(ctaLabel, vars) : "",
+        codeLabel: meta?.codeLabel || "One-time verification code",
+        badge: meta?.badge || "",
+        note: meta?.note || "",
+        otp: sampleOtp,
+        mins: Number(expiryMinutes) || 5,
+        support: supportEmail.trim(),
+        subject: interp(subject, vars),
+        preheader: ""
+    });
+
+    const handleFrameLoad = e => {
+        try {
+            const doc = e.currentTarget?.contentDocument;
+            const h = doc?.documentElement?.scrollHeight || doc?.body?.scrollHeight;
+            if (h && Number.isFinite(h)) {
+                setFrameHeight(Math.max(520, Math.min(1100, h + 8)));
+            }
+        } catch {
+            /* ignore cross-origin */
+        }
+    };
 
     const previewBody = (
         <>
@@ -767,79 +793,15 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                             </span>
                         </div>
 
-                        <div className="otp-email-card">
-                            {/* LOCKED DEFAULT: Co-Branded Header */}
-                            <div className="otp-em-head" style={headerStyle}>
-                                <span className="otp-lock-tag">
-                                    <Icon name="lock" size={11} /> Default Header
-                                </span>
-                                <div className="otp-collab-logos">
-                                    <img src={app.logoUrl} alt={app.companyName} />
-                                    <span className="otp-handshake" title="Partnership">
-                                        <Icon name="handshake" size={19} />
-                                    </span>
-                                    <img src={logoMark} alt="Email Sender" />
-                                </div>
-                                <div className="otp-em-brand">
-                                    <b>{app.companyName}</b> <span>&amp; Email Sender</span>
-                                </div>
-                                <small>Verified domain: {app.domain}</small>
-                            </div>
-
-                            {/* Customizable Body */}
-                            <div className="otp-em-body">
-                                {meta && <span className="otp-em-badge">{meta.badge}</span>}
-                                <h3>{interp(headline, vars)}</h3>
-                                <p>{interp(bodyText, vars)}</p>
-
-                                {/* LOCKED DEFAULT: Secure OTP Box */}
-                                <div
-                                    className="otp-em-codebox"
-                                    style={{ borderColor: accentColor }}
-                                >
-                                    <span className="otp-lock-tag subtle">
-                                        <Icon name="lock" size={11} /> Default OTP Box
-                                    </span>
-                                    <small>{(meta?.codeLabel || "One-time verification code").toUpperCase()}</small>
-                                    <div
-                                        className="otp-em-digits"
-                                        style={{ color: accentColor }}
-                                    >
-                                        {sampleOtp}
-                                    </div>
-                                    <span>Valid for {expiryMinutes} minutes · Single use</span>
-                                </div>
-
-                                {ctaLabel.trim() && (
-                                    <div style={{ textAlign: "center", marginTop: 14 }}>
-                                        <span
-                                            className="otp-em-cta"
-                                            style={{ background: accentColor }}
-                                        >
-                                            {interp(ctaLabel, vars)}
-                                        </span>
-                                    </div>
-                                )}
-
-                                {/* LOCKED DEFAULT: Security Warning */}
-                                <div className="otp-em-warn">
-                                    <b>Security notice:</b> Never share this code with anyone.
-                                    Neither <b>{app.companyName}</b> nor <b>Email Sender</b> will
-                                    ever ask for it.
-                                    {meta && <span className="otp-em-note">{meta.note}</span>}
-                                </div>
-                            </div>
-
-                            {/* LOCKED DEFAULT: Verified Footer */}
-                            <div className="otp-em-foot">
-                                <div>
-                                    Delivered securely by <b>Email Sender</b> on behalf of{" "}
-                                    <b style={{ color: accentColor }}>{app.companyName}</b> (
-                                    {app.domain})
-                                </div>
-                                {supportEmail && <div>Need help? {supportEmail}</div>}
-                                <small>Automated security email · Do not reply</small>
-                            </div>
+                        <div className="otp-email-iframe-wrap">
+                            <iframe
+                                title="Live OTP email preview"
+                                className="otp-email-iframe"
+                                srcDoc={previewHtml}
+                                sandbox="allow-same-origin"
+                                onLoad={handleFrameLoad}
+                                style={{ height: frameHeight }}
+                            />
                         </div>
                     </div>
                 ) : (

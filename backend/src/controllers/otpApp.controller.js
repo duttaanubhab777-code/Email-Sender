@@ -20,6 +20,7 @@ import {
     isSyncConfigured,
     sendSyncOtp
 } from "../services/sync.service.js";
+import { isTheme } from "../services/emailThemes.js";
 import {
     autoGenerateTemplate,
     resolveFromName,
@@ -284,9 +285,7 @@ const updateOtpTemplate = asyncHandler(async (req, res) => {
     const cur = app.template || {};
 
     app.template = {
-        theme: ["modern", "minimal", "corporate", "dark"].includes(t.theme)
-            ? t.theme
-            : cur.theme || "modern",
+        theme: isTheme(t.theme) ? t.theme : cur.theme || "modern",
         accentColor: HEX_RE.test(String(t.accentColor || "").trim())
             ? String(t.accentColor).trim()
             : cur.accentColor || "#1a6dff",

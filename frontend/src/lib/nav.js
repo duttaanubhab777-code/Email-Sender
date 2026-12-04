@@ -86,6 +86,18 @@ export const NAV = [
         admin: true
     },
     {
+        id: "a-email-analytics",
+        to: "/admin/email-analytics",
+        label: "Email analytics",
+        icon: "barChart",
+        tone: "green",
+        group: "Administration",
+        hint: "All-time sends, OTP Studio daily avg & graphs",
+        words: "admin email analytics graph chart otp studio average sends daily monthly",
+        keys: "e",
+        admin: true
+    },
+    {
         id: "a-users",
         to: "/admin/users",
         label: "Users",
@@ -104,7 +116,7 @@ export const NAV = [
         icon: "database",
         tone: "brand",
         group: "Administration",
-        hint: "Every key, login and sent email",
+        hint: "Key ownership, logins and sent emails",
         words: "admin directory api keys login history ip emails sent",
         keys: "l",
         admin: true

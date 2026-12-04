@@ -191,11 +191,18 @@ export default function AdminDashboard() {
             text: "Search, block, unblock or manage roles."
         },
         {
+            to: "/admin/email-analytics",
+            icon: "barChart",
+            tone: "green",
+            title: "Email send analytics",
+            text: "All-time sends, OTP Studio daily avg & graphs."
+        },
+        {
             to: "/admin/directory",
             icon: "database",
             tone: "cyan",
-            title: "Keys, emails & logins",
-            text: "Inspect every API key, email log & IP."
+            title: "Key inventory & logins",
+            text: "View user key counts, names, email logs & IPs."
         },
         {
             to: "/admin/broadcast",

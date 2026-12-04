@@ -11,6 +11,8 @@ import { ApiKey } from "../models/ApiKey.model.js";
 import { Submission } from "../models/submission.model.js";
 import { Approval } from "../models/approval.model.js";
 import { Otp } from "../models/otp.model.js";
+import { OtpApp } from "../models/otpApp.model.js";
+import { OtpLog } from "../models/otpLog.model.js";
 import { notifyUser, notifyAdmins } from "../services/notification.service.js";
 import { PASSWORD_MIN_LENGTH, USERNAME_REGEX } from "../constants.js";
 
@@ -243,7 +245,7 @@ const pageParams = query => {
     return { limit, page, skip: (page - 1) * limit };
 };
 
-// ৮. সব ইউজারের email + API key (Admin + Super Admin দুজনেই দেখতে পারবে)
+// ৮. সব ইউজারের email + API key ও OTP Studio key তালিকা (শুধু নাম ও সংখ্যা — আসল key কখনো দেখানো হবে না)
 const getUserDirectory = asyncHandler(async (req, res) => {
     const { limit, page, skip } = pageParams(req.query);
     const q = String(req.query.q ?? "").trim().slice(0, 60);
@@ -252,50 +254,111 @@ const getUserDirectory = asyncHandler(async (req, res) => {
     if (req.query.role === "admin" || req.query.role === "user") filter.role = req.query.role;
     if (q) {
         const rx = new RegExp(escapeRegex(q), "i");
-        const keyOwners = await ApiKey.find({ $or: [{ key: rx }, { name: rx }] }).distinct("user");
+        const [keyOwners, otpOwners] = await Promise.all([
+            ApiKey.find({ name: rx }).distinct("user"),
+            OtpApp.find({ $or: [{ companyName: rx }, { domain: rx }] }).distinct("user")
+        ]);
         filter.$or = [
             { fullName: rx },
             { username: rx },
             { email: rx },
-            { _id: { $in: keyOwners } }
+            { _id: { $in: [...keyOwners, ...otpOwners] } }
         ];
     }
 
-    const [users, total] = await Promise.all([
+    const [users, total, totalStandardKeys, totalOtpKeys] = await Promise.all([
         User.find(filter)
             .select("fullName username email avatar role isSuperAdmin isBlocked createdAt")
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
             .lean(),
-        User.countDocuments(filter)
+        User.countDocuments(filter),
+        ApiKey.countDocuments(),
+        OtpApp.countDocuments()
     ]);
 
-    const keys = await ApiKey.find({ user: { $in: users.map(u => u._id) } })
-        .select("user name key isActive usageCount createdAt")
-        .sort({ createdAt: -1 })
-        .lean();
+    const userIds = users.map(u => u._id);
+    const [keys, otpApps] = await Promise.all([
+        ApiKey.find({ user: { $in: userIds } })
+            .select("user name isActive usageCount createdAt")
+            .sort({ createdAt: -1 })
+            .lean(),
+        OtpApp.find({ user: { $in: userIds } })
+            .select("user companyName domain isActive stats createdAt")
+            .sort({ createdAt: -1 })
+            .lean()
+    ]);
 
-    const byUser = new Map();
+    const byUserKeys = new Map();
     for (const k of keys) {
         const id = String(k.user);
-        if (!byUser.has(id)) byUser.set(id, []);
-        byUser.get(id).push({
+        if (!byUserKeys.has(id)) byUserKeys.set(id, []);
+        byUserKeys.get(id).push({
             _id: k._id,
             name: k.name,
-            key: k.key,
-            isActive: k.isActive,
-            usageCount: k.usageCount,
+            type: "standard",
+            isActive: !!k.isActive,
+            usageCount: k.usageCount || 0,
             createdAt: k.createdAt
         });
     }
 
-    const items = users.map(u => ({ ...u, apiKeys: byUser.get(String(u._id)) || [] }));
+    const byUserOtp = new Map();
+    for (const a of otpApps) {
+        const id = String(a.user);
+        if (!byUserOtp.has(id)) byUserOtp.set(id, []);
+        byUserOtp.get(id).push({
+            _id: a._id,
+            name: a.companyName,
+            domain: a.domain,
+            type: "otp_studio",
+            isActive: !!a.isActive,
+            totalSent: a.stats?.totalSent || 0,
+            emailSent: a.stats?.emailSent || 0,
+            syncSent: a.stats?.syncSent || 0,
+            totalVerified: a.stats?.totalVerified || 0,
+            createdAt: a.createdAt
+        });
+    }
+
+    const items = users.map(u => {
+        const apiKeys = byUserKeys.get(String(u._id)) || [];
+        const otpKeys = byUserOtp.get(String(u._id)) || [];
+        const activeCount =
+            apiKeys.filter(k => k.isActive).length + otpKeys.filter(k => k.isActive).length;
+        return {
+            ...u,
+            apiKeys,
+            otpKeys,
+            keySummary: {
+                standardCount: apiKeys.length,
+                otpCount: otpKeys.length,
+                totalCount: apiKeys.length + otpKeys.length,
+                activeCount
+            }
+        };
+    });
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
-    return res
-        .status(200)
-        .json(new ApiResponse(200, { items, total, page, limit, totalPages }, "User directory fetched successfully"));
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                items,
+                total,
+                page,
+                limit,
+                totalPages,
+                summary: {
+                    totalStandardKeys,
+                    totalOtpKeys,
+                    totalKeys: totalStandardKeys + totalOtpKeys
+                }
+            },
+            "User directory fetched successfully"
+        )
+    );
 });
 
 // ৯. সব ইউজারের login history (IP + সময়) — নতুনটা আগে (Admin + Super Admin)
@@ -773,10 +836,388 @@ const getAdminAnalytics = asyncHandler(async (req, res) => {
     );
 });
 
+// ১২. ডেডিকেটেড ইমেইল সেন্ড অ্যানালিটিক্স — প্রথম থেকে বর্তমান সব ইমেইল + OTP Studio দৈনিক গড় ও গ্রাফ (শুধু Admin)
+const getEmailSendAnalytics = asyncHandler(async (req, res) => {
+    const rawRange = String(req.query.days ?? "30").trim().toLowerCase();
+    const isAll = rawRange === "all";
+    const parsedDays = parseInt(rawRange, 10);
+    const rangeDays = isAll ? null : [7, 14, 30, 90].includes(parsedDays) ? parsedDays : 30;
+
+    const now = new Date();
+    const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const tomorrowUtc = new Date(todayUtc);
+    tomorrowUtc.setUTCDate(tomorrowUtc.getUTCDate() + 1);
+
+    const [firstSubDoc, firstOtpEmailDoc] = await Promise.all([
+        Submission.findOne().sort({ createdAt: 1 }).select("createdAt").lean(),
+        OtpLog.findOne({ channel: "email" }).sort({ createdAt: 1 }).select("createdAt").lean()
+    ]);
+
+    const firstSubAt = firstSubDoc?.createdAt ? new Date(firstSubDoc.createdAt) : null;
+    const firstOtpAt = firstOtpEmailDoc?.createdAt ? new Date(firstOtpEmailDoc.createdAt) : null;
+    const firstEmailAt =
+        firstSubAt && firstOtpAt
+            ? firstSubAt < firstOtpAt
+                ? firstSubAt
+                : firstOtpAt
+            : firstSubAt || firstOtpAt || null;
+
+    const msPerDay = 24 * 60 * 60 * 1000;
+    const daysSinceFirstEmail = firstEmailAt
+        ? Math.max(1, Math.floor((todayUtc - new Date(Date.UTC(firstEmailAt.getUTCFullYear(), firstEmailAt.getUTCMonth(), firstEmailAt.getUTCDate()))) / msPerDay) + 1)
+        : 1;
+    const daysSinceFirstOtpEmail = firstOtpAt
+        ? Math.max(1, Math.floor((todayUtc - new Date(Date.UTC(firstOtpAt.getUTCFullYear(), firstOtpAt.getUTCMonth(), firstOtpAt.getUTCDate()))) / msPerDay) + 1)
+        : 1;
+
+    let startDate;
+    let effectiveRangeDays;
+    if (isAll) {
+        effectiveRangeDays = Math.min(Math.max(daysSinceFirstEmail, 1), 365);
+        startDate = new Date(todayUtc);
+        startDate.setUTCDate(startDate.getUTCDate() - (effectiveRangeDays - 1));
+    } else {
+        effectiveRangeDays = rangeDays;
+        startDate = new Date(todayUtc);
+        startDate.setUTCDate(startDate.getUTCDate() - (effectiveRangeDays - 1));
+    }
+
+    const prevStartDate = new Date(startDate);
+    prevStartDate.setUTCDate(prevStartDate.getUTCDate() - effectiveRangeDays);
+
+    const [
+        subStatusAgg,
+        otpChannelStatusAgg,
+        dailySubAgg,
+        dailyOtpAgg,
+        monthlySubAgg,
+        monthlyOtpAgg,
+        prevSubCount,
+        prevOtpEmailCount,
+        todaySubCount,
+        todayOtpEmailCount,
+        todayOtpSyncCount,
+        hourlySubAgg,
+        hourlyOtpAgg,
+        purposeAgg,
+        topOtpAppsDocs
+    ] = await Promise.all([
+        Submission.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+        OtpLog.aggregate([
+            { $group: { _id: { channel: "$channel", status: "$status" }, count: { $sum: 1 } } }
+        ]),
+        Submission.aggregate([
+            { $match: { createdAt: { $gte: startDate } } },
+            {
+                $group: {
+                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } },
+                    total: { $sum: 1 },
+                    sent: { $sum: { $cond: [{ $eq: ["$status", "sent"] }, 1, 0] } },
+                    failed: { $sum: { $cond: [{ $eq: ["$status", "failed"] }, 1, 0] } }
+                }
+            },
+            { $sort: { _id: 1 } }
+        ]),
+        OtpLog.aggregate([
+            { $match: { createdAt: { $gte: startDate } } },
+            {
+                $group: {
+                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } },
+                    otpEmail: { $sum: { $cond: [{ $eq: ["$channel", "email"] }, 1, 0] } },
+                    otpEmailSent: {
+                        $sum: {
+                            $cond: [
+                                { $and: [{ $eq: ["$channel", "email"] }, { $in: ["$status", ["sent", "verified"]] }] },
+                                1,
+                                0
+                            ]
+                        }
+                    },
+                    otpEmailFailed: {
+                        $sum: {
+                            $cond: [
+                                { $and: [{ $eq: ["$channel", "email"] }, { $eq: ["$status", "failed"] }] },
+                                1,
+                                0
+                            ]
+                        }
+                    },
+                    otpSync: { $sum: { $cond: [{ $eq: ["$channel", "sync"] }, 1, 0] } }
+                }
+            },
+            { $sort: { _id: 1 } }
+        ]),
+        Submission.aggregate([
+            {
+                $group: {
+                    _id: { $dateToString: { format: "%Y-%m", date: "$createdAt", timezone: "UTC" } },
+                    total: { $sum: 1 },
+                    failed: { $sum: { $cond: [{ $eq: ["$status", "failed"] }, 1, 0] } }
+                }
+            },
+            { $sort: { _id: 1 } }
+        ]),
+        OtpLog.aggregate([
+            { $match: { channel: "email" } },
+            {
+                $group: {
+                    _id: { $dateToString: { format: "%Y-%m", date: "$createdAt", timezone: "UTC" } },
+                    total: { $sum: 1 },
+                    failed: { $sum: { $cond: [{ $eq: ["$status", "failed"] }, 1, 0] } }
+                }
+            },
+            { $sort: { _id: 1 } }
+        ]),
+        Submission.countDocuments({ createdAt: { $gte: prevStartDate, $lt: startDate } }),
+        OtpLog.countDocuments({ channel: "email", createdAt: { $gte: prevStartDate, $lt: startDate } }),
+        Submission.countDocuments({ createdAt: { $gte: todayUtc, $lt: tomorrowUtc } }),
+        OtpLog.countDocuments({ channel: "email", createdAt: { $gte: todayUtc, $lt: tomorrowUtc } }),
+        OtpLog.countDocuments({ channel: "sync", createdAt: { $gte: todayUtc, $lt: tomorrowUtc } }),
+        Submission.aggregate([
+            { $match: { createdAt: { $gte: startDate } } },
+            { $group: { _id: { $hour: { date: "$createdAt", timezone: "UTC" } }, count: { $sum: 1 } } }
+        ]),
+        OtpLog.aggregate([
+            { $match: { channel: "email", createdAt: { $gte: startDate } } },
+            { $group: { _id: { $hour: { date: "$createdAt", timezone: "UTC" } }, count: { $sum: 1 } } }
+        ]),
+        OtpLog.aggregate([
+            { $match: { channel: "email" } },
+            { $group: { _id: { $ifNull: ["$purpose", "verify"] }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+            { $limit: 8 }
+        ]),
+        OtpApp.find()
+            .sort({ "stats.emailSent": -1, "stats.totalSent": -1 })
+            .limit(8)
+            .populate("user", "fullName username email")
+            .select("companyName domain isActive stats user createdAt")
+            .lean()
+    ]);
+
+    // Standard email all-time totals
+    let standardSent = 0;
+    let standardFailed = 0;
+    let standardPending = 0;
+    for (const row of subStatusAgg) {
+        if (row._id === "sent") standardSent = row.count;
+        else if (row._id === "failed") standardFailed = row.count;
+        else standardPending += row.count;
+    }
+    const standardTotal = standardSent + standardFailed + standardPending;
+
+    // OTP Studio all-time totals
+    let otpEmailSent = 0;
+    let otpEmailFailed = 0;
+    let otpSyncTotal = 0;
+    let otpVerifiedTotal = 0;
+    for (const row of otpChannelStatusAgg) {
+        const ch = row._id?.channel;
+        const st = row._id?.status;
+        if (st === "verified") otpVerifiedTotal += row.count;
+        if (ch === "email") {
+            if (st === "failed") otpEmailFailed += row.count;
+            else otpEmailSent += row.count;
+        } else if (ch === "sync") {
+            otpSyncTotal += row.count;
+        }
+    }
+    const otpEmailTotal = otpEmailSent + otpEmailFailed;
+    const grandTotalEmails = standardTotal + otpEmailTotal;
+    const grandSent = standardSent + otpEmailSent;
+    const grandFailed = standardFailed + otpEmailFailed;
+
+    // Build daily series
+    const subDayMap = new Map(dailySubAgg.map(d => [d._id, d]));
+    const otpDayMap = new Map(dailyOtpAgg.map(d => [d._id, d]));
+    const dailySeries = [];
+    let rangeStandard = 0;
+    let rangeOtpEmail = 0;
+    let rangeOtpSync = 0;
+    let rangeFailed = 0;
+    let peakDay = { date: null, total: 0, standard: 0, otpEmail: 0 };
+    let peakOtpDay = { date: null, count: 0 };
+
+    for (let i = 0; i < effectiveRangeDays; i++) {
+        const dt = new Date(startDate);
+        dt.setUTCDate(startDate.getUTCDate() + i);
+        const key = dt.toISOString().slice(0, 10);
+        const s = subDayMap.get(key) || { total: 0, sent: 0, failed: 0 };
+        const o = otpDayMap.get(key) || { otpEmail: 0, otpEmailSent: 0, otpEmailFailed: 0, otpSync: 0 };
+
+        const total = s.total + o.otpEmail;
+        const sent = s.sent + o.otpEmailSent;
+        const failed = s.failed + o.otpEmailFailed;
+
+        rangeStandard += s.total;
+        rangeOtpEmail += o.otpEmail;
+        rangeOtpSync += o.otpSync;
+        rangeFailed += failed;
+
+        if (total >= peakDay.total && total > 0) {
+            peakDay = { date: key, total, standard: s.total, otpEmail: o.otpEmail };
+        }
+        if (o.otpEmail >= peakOtpDay.count && o.otpEmail > 0) {
+            peakOtpDay = { date: key, count: o.otpEmail };
+        }
+
+        dailySeries.push({
+            date: key,
+            total,
+            standard: s.total,
+            otpEmail: o.otpEmail,
+            otpSync: o.otpSync,
+            sent,
+            failed
+        });
+    }
+
+    // Build all-time monthly series from first email month to current month
+    const subMonthMap = new Map(monthlySubAgg.map(m => [m._id, m]));
+    const otpMonthMap = new Map(monthlyOtpAgg.map(m => [m._id, m]));
+    const monthlySeries = [];
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const firstMonthDate = firstEmailAt
+        ? new Date(Date.UTC(firstEmailAt.getUTCFullYear(), firstEmailAt.getUTCMonth(), 1))
+        : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const currentMonthDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
+    const cursor = new Date(firstMonthDate);
+    let guard = 0;
+    while (cursor <= currentMonthDate && guard < 48) {
+        const y = cursor.getUTCFullYear();
+        const m = cursor.getUTCMonth();
+        const ym = `${y}-${String(m + 1).padStart(2, "0")}`;
+        const sm = subMonthMap.get(ym) || { total: 0, failed: 0 };
+        const om = otpMonthMap.get(ym) || { total: 0, failed: 0 };
+        monthlySeries.push({
+            month: ym,
+            label: `${monthNames[m]} ${String(y).slice(2)}`,
+            total: sm.total + om.total,
+            standard: sm.total,
+            otpEmail: om.total,
+            failed: sm.failed + om.failed
+        });
+        cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+        guard += 1;
+    }
+
+    // 24-hour distribution
+    const hSubMap = new Map(hourlySubAgg.map(h => [h._id, h.count]));
+    const hOtpMap = new Map(hourlyOtpAgg.map(h => [h._id, h.count]));
+    const hourlySeries = [];
+    let peakHour = { hour: 0, count: 0 };
+    for (let h = 0; h < 24; h++) {
+        const standard = hSubMap.get(h) || 0;
+        const otpEmail = hOtpMap.get(h) || 0;
+        const total = standard + otpEmail;
+        if (total > peakHour.count) peakHour = { hour: h, count: total };
+        hourlySeries.push({
+            hour: h,
+            label: `${String(h).padStart(2, "0")}:00`,
+            standard,
+            otpEmail,
+            total
+        });
+    }
+
+    const round1 = n => Math.round(n * 10) / 10;
+    const pctDelta = (curr, prev) => {
+        if (prev === 0) return curr > 0 ? 100 : 0;
+        return Math.round(((curr - prev) / prev) * 100);
+    };
+
+    const rangeTotal = rangeStandard + rangeOtpEmail;
+    const prevTotal = prevSubCount + prevOtpEmailCount;
+    const overallDailyAvgAllTime = round1(grandTotalEmails / daysSinceFirstEmail);
+    const otpDailyAvgAllTime = round1(otpEmailTotal / daysSinceFirstOtpEmail);
+    const overallDailyAvgInRange = round1(rangeTotal / effectiveRangeDays);
+    const otpDailyAvgInRange = round1(rangeOtpEmail / effectiveRangeDays);
+    const standardDailyAvgInRange = round1(rangeStandard / effectiveRangeDays);
+
+    const deliveryRate =
+        grandTotalEmails > 0 ? round1((grandSent / grandTotalEmails) * 100) : 100;
+    const otpDeliveryRate =
+        otpEmailTotal > 0 ? round1((otpEmailSent / otpEmailTotal) * 100) : 100;
+
+    const topOtpApps = topOtpAppsDocs.map(a => ({
+        _id: a._id,
+        companyName: a.companyName,
+        domain: a.domain,
+        isActive: !!a.isActive,
+        ownerName: a.user?.fullName || "Deleted user",
+        ownerEmail: a.user?.email || "",
+        emailSent: a.stats?.emailSent || 0,
+        syncSent: a.stats?.syncSent || 0,
+        totalSent: a.stats?.totalSent || 0,
+        totalVerified: a.stats?.totalVerified || 0,
+        totalFailed: a.stats?.totalFailed || 0
+    }));
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                range: isAll ? "all" : effectiveRangeDays,
+                effectiveRangeDays,
+                summary: {
+                    grandTotalEmails,
+                    grandSent,
+                    grandFailed,
+                    standardTotal,
+                    standardSent,
+                    standardFailed,
+                    standardPending,
+                    otpEmailTotal,
+                    otpEmailSent,
+                    otpEmailFailed,
+                    otpSyncTotal,
+                    otpVerifiedTotal,
+                    otpTotalAllChannels: otpEmailTotal + otpSyncTotal,
+                    firstEmailAt,
+                    firstOtpEmailAt: firstOtpAt,
+                    daysSinceFirstEmail,
+                    daysSinceFirstOtpEmail,
+                    overallDailyAvgAllTime,
+                    otpDailyAvgAllTime,
+                    overallDailyAvgInRange,
+                    otpDailyAvgInRange,
+                    standardDailyAvgInRange,
+                    projectedMonthlyTotal: Math.round(overallDailyAvgInRange * 30),
+                    projectedMonthlyOtp: Math.round(otpDailyAvgInRange * 30),
+                    todayTotal: todaySubCount + todayOtpEmailCount,
+                    todayStandard: todaySubCount,
+                    todayOtpEmail: todayOtpEmailCount,
+                    todayOtpSync: todayOtpSyncCount,
+                    rangeTotal,
+                    rangeStandard,
+                    rangeOtpEmail,
+                    rangeOtpSync,
+                    rangeFailed,
+                    totalGrowthPct: isAll ? null : pctDelta(rangeTotal, prevTotal),
+                    otpGrowthPct: isAll ? null : pctDelta(rangeOtpEmail, prevOtpEmailCount),
+                    deliveryRate,
+                    otpDeliveryRate,
+                    peakDay,
+                    peakOtpDay,
+                    peakHour
+                },
+                dailySeries,
+                monthlySeries,
+                hourlySeries,
+                purposeBreakdown: purposeAgg.map(p => ({ purpose: p._id, count: p.count })),
+                topOtpApps
+            },
+            "Email send analytics fetched successfully"
+        )
+    );
+});
+
 export {
     getAllEmails,
     getAdminStats,
     getAdminAnalytics,
+    getEmailSendAnalytics,
     getAdminUsers,
     toggleBlockUser,
     deleteUser,

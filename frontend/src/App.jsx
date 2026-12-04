@@ -15,6 +15,7 @@ import ApiKeys from "./features/apikeys/ApiKeys";
 import MailSend from "./features/mail/MailSend";
 import OtpStudio from "./features/otp/OtpStudio";
 import AdminDashboard from "./features/admin/AdminDashboard";
+import AdminEmailAnalytics from "./features/admin/AdminEmailAnalytics";
 import AdminUsers from "./features/admin/AdminUsers";
 import CreateAdmin from "./features/admin/CreateAdmin";
 import Broadcast from "./features/admin/Broadcast";
@@ -91,6 +92,10 @@ function App() {
                             <Route
                                 path="/admin/stats"
                                 element={<AdminDashboard />}
+                            />
+                            <Route
+                                path="/admin/email-analytics"
+                                element={<AdminEmailAnalytics />}
                             />
                             <Route
                                 path="/admin/users"

@@ -1,4 +1,5 @@
 // PopSelect এর জন্য ভাগ করা অপশন তালিকা (রঙ: brand নীল · orange · green · danger লাল)
+import { THEMES } from "./emailThemes";
 
 export const MAIL_STATUS_OPTIONS = [
     { value: "all", label: "All statuses", desc: "Show every email", icon: "filter", tone: "brand" },
@@ -40,9 +41,10 @@ export const OTP_CHANNEL_OPTIONS = [
     { value: "sync", label: "Sync DM", desc: "Direct message inside Sync", icon: "send", tone: "orange" }
 ];
 
-export const THEME_OPTIONS = [
-    { value: "modern", label: "Modern", desc: "Gradient header", icon: "sparkles", tone: "brand" },
-    { value: "minimal", label: "Minimal", desc: "Clean & airy", icon: "layers", tone: "green" },
-    { value: "corporate", label: "Corporate", desc: "Executive navy", icon: "shield", tone: "brand" },
-    { value: "dark", label: "Dark", desc: "High-contrast slate", icon: "moon", tone: "orange" }
-];
+export const THEME_OPTIONS = THEMES.map(t => ({
+    value: t.id,
+    label: t.label,
+    desc: t.desc,
+    icon: t.icon,
+    tone: t.tone
+}));
