@@ -296,388 +296,422 @@ ${c.cta ? `<tr><td style="padding:18px 26px 4px;">${button(c, { bg: a, bgImage: 
 };
 
 // =====================================================================
-// 5. TECH & SOFTWARE — blueprint circuit header, API status pill, mono matrix
+// 5. TECH & SOFTWARE — IDE tab bar + JSON auth payload + cyan code strip
 // =====================================================================
 const tech = c => {
     const a = c.accent;
-    const cyan = "#06b6d4";
+    const cyan = "#38bdf8";
     return doc(
-        c, "#0a101f", SANS,
-        card(560, `background:#0f172a;border:1px solid #1e293b;border-radius:16px;overflow:hidden;`, `
-<tr><td bgcolor="#0b1325" style="background:#0b1325;background-image:linear-gradient(135deg,#0b1325 0%,#13203d 60%,#0c2a3a 100%);padding:18px 24px;border-bottom:1px solid #1e3a5f;">
+        c, "#070b14", SANS,
+        card(568, "background:#0f172a;border:1px solid #1e293b;border-radius:14px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,0.45);", `
+<tr><td bgcolor="#0b1120" style="background:#0b1120;padding:0;border-bottom:1px solid #1e293b;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-<td align="left" valign="middle">${logos(c, { s: 38, r: "10px", bd: `1.5px solid ${cyan}`, bg: "#0f172a", js: 26, jbd: "1.5px solid #0f172a", gap: 8, align: "left" })}</td>
-<td align="right" valign="middle"><span style="display:inline-block;padding:4px 10px;border-radius:6px;background:rgba(6,182,212,0.14);border:1px solid rgba(6,182,212,0.4);font-family:${MONO};font-size:11px;font-weight:700;color:#67e8f9;">SYS:VERIFIED</span></td>
+<td bgcolor="#0f172a" style="background:#0f172a;padding:11px 18px;border-right:1px solid #1e293b;border-top:2px solid ${cyan};font-family:${MONO};font-size:11.5px;font-weight:700;color:${cyan};white-space:nowrap;">auth.verify.json</td>
+<td style="padding:11px 16px;font-family:${MONO};font-size:11px;color:#64748b;">${e(c.domain)}</td>
+<td align="right" style="padding:11px 16px;font-family:${MONO};font-size:10.5px;color:#10b981;font-weight:700;">&#9679; 200 OK</td>
 </tr></table></td></tr>
-<tr><td style="padding:24px 26px 6px;">
-<div style="font-family:${MONO};font-size:11px;color:#38bdf8;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;">// ${e(c.company)} &middot; ${e(c.domain)}</div>
-${c.badge ? `<div style="display:inline-block;margin:0 0 10px;padding:3px 10px;border-radius:4px;background:rgba(56,189,248,0.14);font-family:${MONO};font-size:11px;font-weight:700;color:#7dd3fc;">${e(c.badge)}</div>` : ""}
-<h1 style="margin:0 0 10px;font-size:23px;line-height:1.3;font-weight:800;color:#f8fafc;">${e(c.headline)}</h1>
-<p style="margin:0;font-size:14.5px;line-height:1.68;color:#94a3b8;">${e(c.body)}</p>
+<tr><td style="padding:24px 26px 8px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+<td valign="middle">${logos(c, { s: 38, r: "10px", bd: `1.5px solid ${cyan}`, bg: "#0b1120", js: 24, jbd: "1.5px solid #0b1120", gap: 7, align: "left" })}</td>
+<td align="right" valign="middle">${c.badge ? `<span style="display:inline-block;padding:4px 10px;border-radius:6px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);font-family:${MONO};font-size:10.5px;font-weight:700;color:#7dd3fc;">${e(c.badge)}</span>` : ""}</td>
+</tr></table>
+<h1 style="margin:18px 0 8px;font-size:22px;line-height:1.3;font-weight:800;color:#f8fafc;">${e(c.headline)}</h1>
+<p style="margin:0;font-size:14px;line-height:1.68;color:#94a3b8;">${e(c.body)}</p>
 </td></tr>
-<tr><td style="padding:18px 26px;">
-<div style="background:#020617;border:1px solid #1e3a5f;border-left:4px solid ${cyan};border-radius:10px;padding:18px 16px;">
-<div style="font-family:${MONO};font-size:10.5px;letter-spacing:0.14em;text-transform:uppercase;color:#64748b;margin-bottom:12px;">AUTH_TOKEN // ${e(c.codeLabel)}</div>
-${digitCells(c, { bg: "#0f172a", color: "#38bdf8", border: "1px solid #1e3a5f", radius: "8px", font: MONO })}
-<div style="margin-top:12px;font-family:${MONO};font-size:11.5px;color:#64748b;text-align:center;">TTL=${e(c.mins)}m &middot; SCOPE=SINGLE_USE</div>
-</div></td></tr>
-${c.cta ? `<tr><td style="padding:0 26px 18px;">${button(c, { bg: a, bgImage: `linear-gradient(90deg,${a},${cyan})`, radius: "8px", font: MONO, fs: 13 })}</td></tr>` : ""}
-<tr><td style="padding:0 26px 22px;">${warn(c, { bg: "#1e1b0f", border: "1px solid #574518", ink: "#fcd34d", radius: "8px", font: MONO, fs: 11.5 })}</td></tr>
-<tr><td bgcolor="#090f1d" style="background:#090f1d;padding:16px 26px;border-top:1px solid #1e293b;">${footer(c, { ink: "#64748b", strong: "#e2e8f0", link: "#38bdf8", font: MONO, fs: 11 })}</td></tr>`)
+<tr><td style="padding:16px 26px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#020617;border:1px solid #1e3a5f;border-radius:10px;overflow:hidden;">
+<tr><td style="padding:12px 16px;border-bottom:1px solid #1e293b;font-family:${MONO};font-size:12px;line-height:1.7;color:#94a3b8;">
+<span style="color:#64748b;">1</span>&nbsp;&nbsp;{<br>
+<span style="color:#64748b;">2</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#7dd3fc;">"service"</span>: <span style="color:#86efac;">"${e(c.company)}"</span>,<br>
+<span style="color:#64748b;">3</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#7dd3fc;">"ttl_minutes"</span>: <span style="color:#fbbf24;">${e(c.mins)}</span>,<br>
+<span style="color:#64748b;">4</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#7dd3fc;">"one_time_code"</span>: <span style="color:#f472b6;">"${e(c.otp)}"</span><br>
+<span style="color:#64748b;">5</span>&nbsp;&nbsp;}
+</td></tr>
+<tr><td align="center" style="padding:16px 14px;background:#081022;">
+<div style="font-family:${MONO};font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#64748b;margin-bottom:8px;">${e(c.codeLabel)}</div>
+${plainCode(c, { color: cyan, font: MONO, fs: c.otp.length >= 8 ? 28 : 38, ls: "0.24em" })}
+</td></tr>
+</table></td></tr>
+${c.cta ? `<tr><td style="padding:2px 26px 18px;">${button(c, { bg: a, bgImage: `linear-gradient(90deg,${a},#0284c7)`, radius: "8px", font: MONO, fs: 12.5, align: "left", margin: "0" })}</td></tr>` : ""}
+<tr><td style="padding:0 26px 20px;">${warn(c, { bg: "#1c1917", border: "1px solid #44403c", ink: "#fcd34d", radius: "8px", font: MONO, fs: 11.5, lead: "WARN:" })}</td></tr>
+<tr><td bgcolor="#090e1a" style="background:#090e1a;padding:14px 26px;border-top:1px solid #1e293b;">${footer(c, { ink: "#64748b", strong: "#e2e8f0", link: cyan, font: MONO, fs: 11, align: "left" })}</td></tr>`)
     );
 };
 
 // =====================================================================
-// 6. REAL-TIME CHAT — messaging app header, online green dot, chat bubble OTP
+// 6. REAL-TIME CHAT — live messaging thread with incoming/outgoing bubbles & ✓✓
 // =====================================================================
 const chat = c => {
     const a = c.accent;
-    const bubbleBg = tint(a, 0.91);
+    const dk = shade(a, 0.18);
     return doc(
-        c, "#eef3f8", SANS,
-        card(520, "background:#ffffff;border:1px solid #dce5f0;border-radius:26px;overflow:hidden;box-shadow:0 14px 36px rgba(15,40,80,0.09);", `
-<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:18px 22px;border-bottom:1px solid #e6edf5;">
+        c, "#e8eef5", SANS,
+        card(510, "background:#ffffff;border:1px solid #d7e2ee;border-radius:26px;overflow:hidden;box-shadow:0 16px 38px rgba(15,40,80,0.1);", `
+<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:16px 20px;border-bottom:1px solid #e6edf5;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-<td align="left" valign="middle">${logos(c, { s: 40, r: "50%", bd: "2px solid #e2e8f0", js: 26, jbd: "2px solid #ffffff", gap: 6, align: "left" })}</td>
+<td align="left" valign="middle">${logos(c, { s: 38, r: "50%", bd: "2px solid #e2e8f0", js: 24, jbd: "2px solid #ffffff", gap: 6, align: "left" })}</td>
 <td align="right" valign="middle">
-<div style="font-size:13.5px;font-weight:800;color:#0f172a;">${e(c.company)}</div>
+<div style="font-size:14px;font-weight:800;color:#0f172a;">${e(c.company)}</div>
 <div style="font-size:11.5px;font-weight:700;color:#10b981;">&#9679; Online &middot; Verified Bot</div>
 </td>
 </tr></table></td></tr>
-<tr><td bgcolor="#f4f7fb" style="background:#f4f7fb;padding:22px 20px;">
-<!-- Incoming chat bubble -->
-<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:4px 18px 18px 18px;padding:16px 18px;margin-bottom:14px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
-${c.badge ? `<div style="font-size:11px;font-weight:800;color:${a};text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">${e(c.badge)}</div>` : ""}
-<div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:6px;">${e(c.headline)}</div>
-<div style="font-size:14px;line-height:1.6;color:#475569;">${e(c.body)}</div>
-</div>
-<!-- Outgoing accent OTP bubble -->
-<div style="background:${a};background-image:linear-gradient(135deg,${a},${shade(a, 0.2)});border-radius:18px 4px 18px 18px;padding:18px 18px;color:#ffffff;text-align:center;box-shadow:0 8px 20px rgba(26,109,255,0.22);">
-<div style="font-size:10.5px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.85);margin-bottom:8px;">${e(c.codeLabel)}</div>
-${plainCode(c, { color: "#ffffff", fs: c.otp.length >= 8 ? 28 : 36, ls: "0.24em" })}
-<div style="margin-top:8px;font-size:12px;color:rgba(255,255,255,0.88);">${validFor(c)}</div>
-</div>
-${c.cta ? `<div style="margin-top:16px;">${button(c, { bg: "#0f172a", radius: "999px", pad: "11px 24px", fs: 13.5 })}</div>` : ""}
-<div style="margin-top:16px;">${warn(c, { bg: bubbleBg, border: `1px solid ${tint(a, 0.72)}`, ink: "#1e293b", radius: "14px", fs: 12 })}</div>
+<tr><td bgcolor="#f2f6fb" style="background:#f2f6fb;padding:20px 18px;">
+<div style="text-align:center;margin-bottom:14px;"><span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#e2e8f0;font-size:10.5px;font-weight:700;color:#475569;">TODAY &middot; ENCRYPTED MESSAGE</span></div>
+<!-- Incoming bot message bubble (left-aligned) -->
+<table role="presentation" width="88%" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 12px 0;"><tr>
+<td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:4px 18px 18px 18px;padding:15px 17px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+${c.badge ? `<div style="font-size:10.5px;font-weight:800;color:${a};text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px;">${e(c.badge)}</div>` : ""}
+<div style="font-size:17px;font-weight:800;color:#0f172a;margin-bottom:5px;">${e(c.headline)}</div>
+<div style="font-size:13.5px;line-height:1.6;color:#475569;">${e(c.body)}</div>
+</td></tr></table>
+<!-- Outgoing accent OTP bubble (right-aligned with read ticks) -->
+<table role="presentation" width="86%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 6px auto;"><tr>
+<td bgcolor="${a}" style="background:${a};background-image:linear-gradient(135deg,${a},${dk});border-radius:18px 4px 18px 18px;padding:16px 18px;color:#ffffff;text-align:center;box-shadow:0 8px 20px rgba(26,109,255,0.22);">
+<div style="font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.85);margin-bottom:6px;">${e(c.codeLabel)}</div>
+${plainCode(c, { color: "#ffffff", fs: c.otp.length >= 8 ? 26 : 34, ls: "0.22em" })}
+<div style="margin-top:8px;font-size:11.5px;color:rgba(255,255,255,0.88);">${validFor(c)}</div>
+</td></tr></table>
+<div style="text-align:right;font-size:11px;font-weight:700;color:${a};margin-bottom:14px;">&#10003;&#10003; Delivered securely</div>
+${c.cta ? `<div style="margin:0 0 14px;">${button(c, { bg: "#0f172a", radius: "999px", pad: "11px 24px", fs: 13.5 })}</div>` : ""}
+${warn(c, { bg: "#ffffff", border: "1px solid #dbe4f0", ink: "#334155", radius: "14px", fs: 12 })}
 </td></tr>
-<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:16px 22px;border-top:1px solid #e6edf5;">${footer(c, { ink: "#64748b", strong: "#0f172a", link: a })}</td></tr>`)
+<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:15px 20px;border-top:1px solid #e6edf5;">${footer(c, { ink: "#64748b", strong: "#0f172a", link: a })}</td></tr>`)
     );
 };
 
 // =====================================================================
-// 7. BANKING & FINTECH — deep vault navy, gold seal, anti-phishing shield
+// 7. BANKING & FINTECH — vault passbook slip, anti-phishing bar, split code
 // =====================================================================
 const banking = c => {
     const a = c.accent;
-    const navy = "#071a2f";
+    const navy = "#06192e";
     const gold = "#c89b3c";
+    const mid = Math.ceil(c.otp.length / 2);
+    const splitOtp = `${c.otp.slice(0, mid)} — ${c.otp.slice(mid)}`;
     return doc(
-        c, "#e8edf3", SANS,
-        card(560, `background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;box-shadow:0 12px 28px rgba(7,26,47,0.12);`, `
-<tr><td bgcolor="${navy}" style="background:${navy};padding:22px 28px;border-bottom:3px solid ${gold};">
+        c, "#e4ebf2", SANS,
+        card(568, "background:#ffffff;border:1px solid #c6d3e1;border-radius:8px;overflow:hidden;box-shadow:0 12px 30px rgba(6,25,46,0.12);", `
+<tr><td bgcolor="${navy}" style="background:${navy};padding:20px 26px;border-bottom:3px solid ${gold};">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-<td align="left" valign="middle">${logos(c, { s: 40, r: "8px", bd: `1.5px solid ${gold}`, js: 28, jbd: `1.5px solid ${gold}`, gap: 8, align: "left" })}</td>
+<td align="left" valign="middle">${logos(c, { s: 40, r: "8px", bd: `1.5px solid ${gold}`, js: 26, jbd: `1.5px solid ${gold}`, gap: 8, align: "left" })}</td>
 <td align="right" valign="middle">
-<div style="font-size:10px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:${gold};">Encrypted Vault Auth</div>
-<div style="font-size:13px;font-weight:700;color:#ffffff;margin-top:2px;">${e(c.company)}</div>
+<div style="font-size:10px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:${gold};">Vault Security Notice</div>
+<div style="font-size:13.5px;font-weight:700;color:#ffffff;margin-top:2px;">${e(c.company)}</div>
 </td>
 </tr></table></td></tr>
-<tr><td bgcolor="#fef9ec" style="background:#fef9ec;padding:10px 28px;border-bottom:1px solid #f0dfa8;font-size:12px;color:#785512;">
-<strong>Anti-Phishing Check:</strong> Always confirm you are on <strong>${e(c.domain)}</strong> before entering this one-time passcode.
+<tr><td bgcolor="#fef9ec" style="background:#fef9ec;padding:11px 26px;border-bottom:1px solid #edd99e;font-size:12px;color:#744f0d;">
+<strong>Anti-Phishing Shield:</strong> Confirm the browser address shows <strong>${e(c.domain)}</strong> before entering this code.
 </td></tr>
-<tr><td style="padding:26px 28px 8px;">
-${c.badge ? `<div style="font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:${navy};margin-bottom:8px;">${e(c.badge)}</div>` : ""}
-<h1 style="margin:0 0 10px;font-size:22px;line-height:1.3;font-weight:800;color:${navy};">${e(c.headline)}</h1>
-<p style="margin:0;font-size:14.5px;line-height:1.7;color:#475569;">${e(c.body)}</p>
+<tr><td style="padding:24px 26px 6px;">
+<h1 style="margin:0 0 8px;font-size:21px;line-height:1.3;font-weight:800;color:${navy};">${e(c.headline)}</h1>
+<p style="margin:0;font-size:14px;line-height:1.68;color:#475569;">${e(c.body)}</p>
 </td></tr>
-<tr><td style="padding:18px 28px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f8fafc;border:1.5px solid ${navy};border-radius:8px;">
-<tr><td align="center" style="padding:18px 16px;">
-<div style="font-size:10.5px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:#64748b;margin-bottom:10px;">${e(c.codeLabel)}</div>
-${digitCells(c, { bg: "#ffffff", color: navy, border: "1.5px solid #94a3b8", radius: "6px", font: MONO })}
-<div style="margin-top:12px;font-size:12px;color:#475569;">${validFor(c)}</div>
-</td></tr></table></td></tr>
-${c.cta ? `<tr><td style="padding:0 28px 18px;">${button(c, { bg: navy, ink: "#ffffff", border: `1px solid ${gold}`, radius: "6px", pad: "12px 26px", align: "left", margin: "0" })}</td></tr>` : ""}
-<tr><td style="padding:0 28px 22px;">${warn(c, { bg: "#fef2f2", border: "1px solid #fecaca", ink: "#991b1b", radius: "6px", lead: "Fraud Protection:" })}</td></tr>
-<tr><td bgcolor="#f1f5f9" style="background:#f1f5f9;padding:16px 28px;border-top:1px solid #cbd5e1;">${footer(c, { ink: "#475569", strong: navy, link: a, align: "left" })}</td></tr>`)
+<tr><td style="padding:16px 26px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1.5px solid ${navy};border-radius:6px;overflow:hidden;">
+<tr><td colspan="2" align="center" bgcolor="#f4f7fb" style="background:#f4f7fb;padding:20px 14px;border-bottom:1px solid #cbd5e1;">
+<div style="font-size:10.5px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:#64748b;margin-bottom:8px;">${e(c.codeLabel)}</div>
+<div style="font-family:${MONO};font-size:${c.otp.length >= 8 ? 28 : 36}px;font-weight:800;letter-spacing:0.14em;color:${navy};">${e(splitOtp)}</div>
+</td></tr>
+<tr>
+<td width="50%" style="padding:10px 14px;border-right:1px solid #e2e8f0;font-size:11.5px;color:#475569;"><strong style="color:${navy};">Valid Window:</strong> ${e(c.mins)} min</td>
+<td width="50%" style="padding:10px 14px;font-size:11.5px;color:#475569;"><strong style="color:${navy};">Auth Level:</strong> 2FA Single-Use</td>
+</tr>
+</table></td></tr>
+${c.cta ? `<tr><td style="padding:2px 26px 16px;">${button(c, { bg: navy, ink: "#ffffff", border: `1px solid ${gold}`, radius: "5px", pad: "11px 24px", align: "left", margin: "0" })}</td></tr>` : ""}
+<tr><td style="padding:0 26px 20px;">${warn(c, { bg: "#fef2f2", border: "1px solid #fecaca", ink: "#991b1b", radius: "5px", lead: "Fraud Protection:" })}</td></tr>
+<tr><td bgcolor="#f1f5f9" style="background:#f1f5f9;padding:15px 26px;border-top:1px solid #cbd5e1;">${footer(c, { ink: "#475569", strong: navy, link: a, align: "left" })}</td></tr>`)
     );
 };
 
 // =====================================================================
-// 8. E-COMMERCE STORE — storefront ribbon, receipt perforated code box
+// 8. E-COMMERCE STORE — thermal receipt layout, itemized rows & barcode strip
 // =====================================================================
 const ecommerce = c => {
     const a = c.accent;
-    const dk = shade(a, 0.22);
+    const dk = shade(a, 0.2);
     return doc(
-        c, "#f8f5f2", SANS,
-        card(540, "background:#ffffff;border:1px solid #e7e0d8;border-radius:20px;overflow:hidden;box-shadow:0 12px 32px rgba(30,20,10,0.08);", `
-<tr><td align="center" bgcolor="#18181b" style="background:#18181b;padding:10px 20px;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#f4f4f5;">
-${e(c.company)} Official Store &middot; Secure Account Access
+        c, "#f5f2ed", SANS,
+        card(520, "background:#ffffff;border:1px solid #e5ddd3;border-top:6px solid #18181b;border-bottom:6px solid #18181b;box-shadow:0 12px 32px rgba(24,24,27,0.09);", `
+<tr><td align="center" style="padding:22px 26px 16px;border-bottom:2px dashed #d6cec2;">
+${logos(c, { s: 44, r: "12px", bd: "1.5px solid #e5ddd3", js: 28, jbd: "2px solid #ffffff" })}
+<div style="margin-top:10px;font-size:11px;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;color:#71717a;">OFFICIAL STORE RECEIPT &middot; ${e(c.company)}</div>
+<h1 style="margin:10px 0 6px;font-size:23px;line-height:1.25;font-weight:800;color:#18181b;">${e(c.headline)}</h1>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#52525b;">${e(c.body)}</p>
 </td></tr>
-<tr><td align="center" style="padding:26px 26px 14px;border-bottom:1px dashed #e5ddd3;">
-${logos(c, { s: 46, r: "14px", bd: "1.5px solid #e5ddd3", js: 32, jbd: "2px solid #ffffff" })}
-${c.badge ? `<div style="display:inline-block;margin:14px 0 0;padding:4px 12px;border-radius:999px;background:${tint(a, 0.9)};font-size:11px;font-weight:800;color:${dk};text-transform:uppercase;letter-spacing:0.06em;">${e(c.badge)}</div>` : ""}
-<h1 style="margin:12px 0 8px;font-size:24px;line-height:1.28;font-weight:800;color:#18181b;">${e(c.headline)}</h1>
-<p style="margin:0;font-size:14.5px;line-height:1.68;color:#52525b;">${e(c.body)}</p>
+<tr><td style="padding:18px 26px;border-bottom:2px dashed #d6cec2;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:12.5px;color:#52525b;">
+<tr><td style="padding:4px 0;">Storefront</td><td align="right" style="padding:4px 0;font-weight:700;color:#18181b;">${e(c.domain)}</td></tr>
+<tr><td style="padding:4px 0;">Verification</td><td align="right" style="padding:4px 0;font-weight:700;color:${dk};">${e(c.badge || "Account Access")}</td></tr>
+<tr><td style="padding:4px 0;">Code Expiry</td><td align="right" style="padding:4px 0;font-weight:700;color:#18181b;">${e(c.mins)} minutes</td></tr>
+</table>
+<div style="margin-top:16px;background:#18181b;border-radius:12px;padding:18px 14px;text-align:center;">
+<div style="font-size:10.5px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#a1a1aa;margin-bottom:8px;">${e(c.codeLabel)}</div>
+${plainCode(c, { color: "#ffffff", fs: c.otp.length >= 8 ? 28 : 38, ls: "0.24em" })}
+</div>
+<div style="margin-top:10px;height:6px;background:repeating-linear-gradient(90deg,#18181b 0 3px,transparent 3px 6px,#18181b 6px 8px,transparent 8px 12px);opacity:0.25;"></div>
 </td></tr>
-<tr><td style="padding:22px 26px;">
-<div style="background:#faf8f5;border:2px dashed ${a};border-radius:14px;padding:20px 14px;text-align:center;">
-<div style="font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#71717a;margin-bottom:10px;">${e(c.codeLabel)}</div>
-${plainCode(c, { color: "#18181b", fs: c.otp.length >= 8 ? 30 : 38, ls: "0.22em" })}
-<div style="margin-top:10px;font-size:12.5px;color:#71717a;">${validFor(c)}</div>
-</div></td></tr>
-${c.cta ? `<tr><td style="padding:0 26px 20px;">${button(c, { bg: a, radius: "999px", pad: "13px 30px" })}</td></tr>` : ""}
-<tr><td style="padding:0 26px 22px;">${warn(c, { bg: "#fff7ed", border: "1px solid #fed7aa", ink: "#9a3412", radius: "12px" })}</td></tr>
-<tr><td bgcolor="#faf8f5" style="background:#faf8f5;padding:16px 26px 22px;border-top:1px dashed #e5ddd3;">${footer(c, { ink: "#71717a", strong: "#18181b", link: a })}</td></tr>`)
+${c.cta ? `<tr><td style="padding:18px 26px 4px;">${button(c, { bg: a, radius: "999px", pad: "13px 30px" })}</td></tr>` : ""}
+<tr><td style="padding:16px 26px 18px;">${warn(c, { bg: "#faf8f5", border: "1px solid #e5ddd3", ink: "#52525b", radius: "8px" })}</td></tr>
+<tr><td bgcolor="#faf8f5" style="background:#faf8f5;padding:15px 26px 20px;border-top:1px solid #e5ddd3;">${footer(c, { ink: "#71717a", strong: "#18181b", link: a })}</td></tr>`)
     );
 };
 
 // =====================================================================
-// 9. EDUCATION & CAMPUS — academic green blackboard header & notebook card
+// 9. EDUCATION & CAMPUS — ruled notebook paper + red margin + green chalkboard OTP
 // =====================================================================
 const education = c => {
     const a = c.accent;
-    const board = "#14532d";
+    const chalk = "#14532d";
     return doc(
-        c, "#f0fdf4", SANS,
-        card(550, "background:#ffffff;border:1px solid #bbf7d0;border-radius:18px;overflow:hidden;box-shadow:0 12px 30px rgba(20,83,45,0.1);", `
-<tr><td align="center" bgcolor="${board}" style="background:${board};background-image:linear-gradient(135deg,#14532d 0%,#166534 65%,#15803d 100%);padding:26px 24px;border-bottom:4px solid #facc15;">
-${logos(c, { s: 46, r: "50%", bd: "2.5px solid #facc15", js: 30, jbd: "2px solid #ffffff" })}
-<div style="margin-top:12px;font-family:${SERIF};font-size:18px;font-weight:700;color:#ffffff;">${e(c.company)}</div>
-<div style="margin-top:3px;font-size:11.5px;color:#bbf7d0;letter-spacing:0.08em;text-transform:uppercase;">Learning Portal &middot; ${e(c.domain)}</div>
-</td></tr>
-<tr><td style="padding:26px 28px 8px;">
-${c.badge ? `<div style="display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:6px;background:#fef9c3;border:1px solid #fde047;font-size:11px;font-weight:800;color:#854d0e;text-transform:uppercase;">${e(c.badge)}</div>` : ""}
-<h1 style="margin:0 0 10px;font-size:23px;line-height:1.3;font-weight:800;color:#14532d;">${e(c.headline)}</h1>
-<p style="margin:0;font-size:14.5px;line-height:1.7;color:#3f5546;">${e(c.body)}</p>
-</td></tr>
-<tr><td style="padding:18px 28px;">
-<div style="background:#f7fee7;border:1.5px solid #86efac;border-radius:14px;padding:20px 14px;text-align:center;">
-<div style="font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#166534;margin-bottom:12px;">${e(c.codeLabel)}</div>
-${digitCells(c, { bg: "#ffffff", color: "#14532d", border: "1.5px solid #4ade80", radius: "10px", font: SANS })}
-<div style="margin-top:12px;font-size:12.5px;color:#3f5546;">${validFor(c)}</div>
-</div></td></tr>
-${c.cta ? `<tr><td style="padding:0 28px 18px;">${button(c, { bg: board, radius: "10px", pad: "12px 26px" })}</td></tr>` : ""}
-<tr><td style="padding:0 28px 22px;">${warn(c, { bg: "#fefce8", border: "1px solid #fde047", ink: "#854d0e", radius: "10px" })}</td></tr>
-<tr><td bgcolor="#f7fef9" style="background:#f7fef9;padding:16px 28px;border-top:1px solid #dcfce7;">${footer(c, { ink: "#4b6352", strong: board, link: a })}</td></tr>`)
+        c, "#f3f4ef", SANS,
+        card(552, "background:#fffef8;border:1px solid #d9d6c7;border-top:8px solid #d97706;border-radius:10px;overflow:hidden;box-shadow:0 12px 30px rgba(40,35,20,0.09);", `
+<tr><td>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+<td width="16" bgcolor="#fffef8" style="width:16px;border-right:2px solid #fca5a5;">&nbsp;</td>
+<td style="padding:24px 26px;">
+${logos(c, { s: 40, r: "50%", bd: "2px solid #d97706", js: 26, jbd: "2px solid #fffef8", gap: 8, align: "left" })}
+<div style="margin-top:10px;font-size:11.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#b45309;">${e(c.company)} &middot; Campus Portal</div>
+<h1 style="margin:10px 0 8px;font-family:${SERIF};font-size:25px;line-height:1.28;font-weight:700;color:#1c1917;">${e(c.headline)}</h1>
+<p style="margin:0 0 18px;font-size:14.5px;line-height:1.7;color:#44403c;">${e(c.body)}</p>
+<!-- Chalkboard OTP Box -->
+<div style="background:${chalk};border:5px solid #92400e;border-radius:8px;padding:20px 14px;text-align:center;box-shadow:inset 0 0 18px rgba(0,0,0,0.35);">
+<div style="font-family:${MONO};font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#bbf7d0;margin-bottom:8px;">${e(c.codeLabel)}</div>
+${plainCode(c, { color: "#fef9c3", font: MONO, fs: c.otp.length >= 8 ? 28 : 38, ls: "0.24em" })}
+<div style="margin-top:10px;font-size:12px;color:#dcfce7;">${validFor(c)}</div>
+</div>
+${c.cta ? `<div style="margin-top:18px;">${button(c, { bg: chalk, radius: "8px", pad: "11px 24px", align: "left", margin: "0" })}</div>` : ""}
+<div style="margin-top:18px;">${warn(c, { bg: "#fefce8", border: "1px solid #fde047", ink: "#854d0e", radius: "8px" })}</div>
+<div style="margin-top:18px;padding-top:14px;border-top:1px solid #e7e5d8;">${footer(c, { ink: "#78716c", strong: "#1c1917", link: a, align: "left" })}</div>
+</td></tr></table></td></tr>`)
     );
 };
 
 // =====================================================================
-// 10. RESEARCH & SCIENCE — academic monograph rules & numbered figure box
+// 10. RESEARCH & SCIENCE — academic journal abstract & LaTeX TABLE 1
 // =====================================================================
 const research = c => {
     const a = c.accent;
-    const ink = "#1e293b";
+    const ink = "#0f172a";
     return doc(
-        c, "#f1f5f9", SERIF,
-        card(560, "background:#ffffff;border:1px solid #cbd5e1;border-top:4px solid #0f172a;", `
-<tr><td style="padding:20px 28px 16px;border-bottom:2px solid #0f172a;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-<td align="left" valign="middle">${logos(c, { s: 36, r: "6px", bd: "1px solid #cbd5e1", js: 24, jbd: "1px solid #cbd5e1", gap: 8, align: "left" })}</td>
-<td align="right" valign="middle" style="font-family:${MONO};font-size:10.5px;color:#475569;text-transform:uppercase;letter-spacing:0.08em;">Ref: AUTH-OTP<br>${e(c.domain)}</td>
-</tr></table></td></tr>
-<tr><td style="padding:26px 28px 8px;">
-<div style="font-family:${MONO};font-size:11px;color:${a};text-transform:uppercase;letter-spacing:0.12em;margin-bottom:8px;">${e(c.badge || "Identity Verification Protocol")}</div>
-<h1 style="margin:0 0 12px;font-family:${SERIF};font-size:25px;line-height:1.28;font-weight:700;color:${ink};">${e(c.headline)}</h1>
-<p style="margin:0;font-family:${SERIF};font-size:15px;line-height:1.75;color:#334155;">${e(c.body)}</p>
+        c, "#edf0f4", SERIF,
+        card(568, "background:#ffffff;border:1px solid #cbd5e1;padding:0;", `
+<tr><td style="padding:22px 30px 14px;border-bottom:3px double #0f172a;text-align:center;">
+<div style="font-family:${MONO};font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#475569;">AUTHENTICATION BRIEF &middot; ${e(c.domain)}</div>
+<div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div>
+${logos(c, { s: 36, r: "6px", bd: "1px solid #cbd5e1", js: 24, jbd: "1px solid #cbd5e1", gap: 8 })}
+<h1 style="margin:14px 0 4px;font-family:${SERIF};font-size:25px;line-height:1.25;font-weight:700;color:${ink};">${e(c.headline)}</h1>
+<div style="font-family:${SERIF};font-size:12.5px;font-style:italic;color:#64748b;">Issued by ${e(c.company)} via Email Sender</div>
 </td></tr>
-<tr><td style="padding:18px 28px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid #0f172a;border-bottom:2px solid #0f172a;background:#f8fafc;">
-<tr><td style="padding:10px 14px;border-bottom:1px solid #cbd5e1;font-family:${MONO};font-size:10.5px;color:#475569;"><strong>FIG 1.</strong> ${e(c.codeLabel).toUpperCase()}</td></tr>
-<tr><td align="center" style="padding:20px 12px;">${plainCode(c, { color: "#0f172a", font: MONO, fs: c.otp.length >= 8 ? 28 : 38 })}</td></tr>
-<tr><td align="center" style="padding:8px 14px;border-top:1px solid #e2e8f0;font-family:${MONO};font-size:11.5px;color:#64748b;">${validFor(c)}</td></tr>
+<tr><td style="padding:22px 30px 8px;">
+<div style="font-family:${SANS};font-size:10.5px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#475569;margin-bottom:6px;">Abstract</div>
+<p style="margin:0;font-family:${SERIF};font-size:15px;line-height:1.78;color:#334155;text-align:justify;">${e(c.body)}</p>
+</td></tr>
+<tr><td style="padding:18px 30px;">
+<div style="font-family:${MONO};font-size:11px;font-weight:700;color:${ink};margin-bottom:6px;">TABLE 1. ONE-TIME VERIFICATION TOKEN</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:2px solid #0f172a;border-bottom:2px solid #0f172a;">
+<tr bgcolor="#f8fafc"><td style="padding:8px 12px;border-bottom:1px solid #cbd5e1;font-family:${MONO};font-size:11px;color:#475569;">Parameter</td><td align="right" style="padding:8px 12px;border-bottom:1px solid #cbd5e1;font-family:${MONO};font-size:11px;color:#475569;">Value</td></tr>
+<tr><td style="padding:12px 12px;border-bottom:1px solid #e2e8f0;font-family:${MONO};font-size:12px;color:#334155;">${e(c.codeLabel)}</td><td align="right" style="padding:12px 12px;border-bottom:1px solid #e2e8f0;font-family:${MONO};font-size:24px;font-weight:800;letter-spacing:0.18em;color:${ink};">${e(c.otp)}</td></tr>
+<tr><td style="padding:8px 12px;font-family:${MONO};font-size:11.5px;color:#64748b;">Validity</td><td align="right" style="padding:8px 12px;font-family:${MONO};font-size:11.5px;color:#64748b;">${e(c.mins)} min (single use)</td></tr>
 </table></td></tr>
-${c.cta ? `<tr><td style="padding:0 28px 18px;">${button(c, { bg: "#0f172a", radius: "3px", font: MONO, fs: 12.5, align: "left", margin: "0" })}</td></tr>` : ""}
-<tr><td style="padding:0 28px 20px;">${warn(c, { bg: "#f8fafc", border: "1px solid #cbd5e1", ink: "#334155", radius: "2px", font: SERIF })}</td></tr>
-<tr><td style="padding:14px 28px 22px;border-top:1px solid #cbd5e1;">${footer(c, { ink: "#64748b", strong: ink, link: a, font: SERIF, align: "left" })}</td></tr>`)
+${c.cta ? `<tr><td style="padding:0 30px 18px;">${button(c, { bg: ink, radius: "2px", font: MONO, fs: 12, align: "left", margin: "0" })}</td></tr>` : ""}
+<tr><td style="padding:0 30px 18px;">${warn(c, { bg: "#f8fafc", border: "1px solid #cbd5e1", ink: "#334155", radius: "2px", font: SERIF, lead: "Note:" })}</td></tr>
+<tr><td style="padding:14px 30px 22px;border-top:1px solid #cbd5e1;">${footer(c, { ink: "#64748b", strong: ink, link: a, font: SERIF, align: "left" })}</td></tr>`)
     );
 };
 
 // =====================================================================
-// 11. HEALTHCARE & CLINIC — calm clinical teal, patient-safe clarity
+// 11. HEALTHCARE & CLINIC — clinical patient card with bold 6px teal left bar
 // =====================================================================
 const healthcare = c => {
-    const a = c.accent;
     const teal = "#0d9488";
     return doc(
-        c, "#f0fdfa", SANS,
-        card(540, "background:#ffffff;border:1px solid #99f6e4;border-radius:20px;overflow:hidden;box-shadow:0 12px 30px rgba(13,148,136,0.1);", `
-<tr><td align="center" bgcolor="${teal}" style="background:${teal};background-image:linear-gradient(135deg,#0f766e 0%,#0d9488 60%,#14b8a6 100%);padding:26px 24px;">
-${logos(c, { s: 46, r: "14px", bd: "2px solid rgba(255,255,255,0.9)", js: 32 })}
-<div style="margin-top:12px;font-size:16px;font-weight:800;color:#ffffff;">${e(c.company)}</div>
-<div style="margin-top:3px;font-size:11.5px;color:#ccfbf1;">Patient &amp; Member Secure Portal &middot; ${e(c.domain)}</div>
+        c, "#edf7f6", SANS,
+        card(550, `background:#ffffff;border:1px solid #cde9e5;border-left:6px solid ${teal};border-radius:14px;overflow:hidden;box-shadow:0 10px 28px rgba(13,148,136,0.09);`, `
+<tr><td style="padding:24px 28px 16px;border-bottom:1px solid #e2f2f0;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+<td align="left" valign="middle">${logos(c, { s: 42, r: "12px", bd: `1.5px solid #99f6e4`, js: 26, jbd: "2px solid #ffffff", gap: 8, align: "left" })}</td>
+<td align="right" valign="middle"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background:#ccfbf1;font-size:11px;font-weight:800;color:#0f766e;">&#10010; Patient Care</span></td>
+</tr></table>
+<div style="margin-top:12px;font-size:12px;color:#0f766e;font-weight:700;">${e(c.company)} &middot; ${e(c.domain)}</div>
 </td></tr>
-<tr><td style="padding:26px 28px 8px;">
-${c.badge ? `<div style="display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:999px;background:#ccfbf1;font-size:11px;font-weight:800;color:#0f766e;text-transform:uppercase;">&#10010; ${e(c.badge)}</div>` : ""}
+<tr><td style="padding:24px 28px 8px;">
 <h1 style="margin:0 0 10px;font-size:23px;line-height:1.3;font-weight:800;color:#134e4a;">${e(c.headline)}</h1>
-<p style="margin:0;font-size:14.5px;line-height:1.7;color:#475569;">${e(c.body)}</p>
+<p style="margin:0;font-size:15px;line-height:1.72;color:#475569;">${e(c.body)}</p>
 </td></tr>
 <tr><td style="padding:18px 28px;">
-<div style="background:#f0fdfa;border:1.5px solid #5eead4;border-radius:16px;padding:20px 14px;text-align:center;">
-<div style="font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#0f766e;margin-bottom:12px;">${e(c.codeLabel)}</div>
-${digitCells(c, { bg: "#ffffff", color: "#0f766e", border: "1.5px solid #2dd4bf", radius: "10px", font: MONO })}
-<div style="margin-top:12px;font-size:12.5px;color:#475569;">${validFor(c)}</div>
+<div style="background:#f0fdfa;border:1.5px solid #5eead4;border-radius:12px;padding:22px 16px;text-align:center;">
+<div style="font-size:11.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#0f766e;margin-bottom:10px;">${e(c.codeLabel)}</div>
+${plainCode(c, { color: "#0f766e", font: SANS, weight: 800, fs: c.otp.length >= 8 ? 32 : 44, ls: "0.26em" })}
+<div style="margin-top:10px;font-size:13px;color:#475569;">${validFor(c)}</div>
 </div></td></tr>
-${c.cta ? `<tr><td style="padding:0 28px 18px;">${button(c, { bg: teal, radius: "10px", pad: "12px 26px" })}</td></tr>` : ""}
-<tr><td style="padding:0 28px 22px;">${warn(c, { bg: "#f8fafc", border: "1px solid #cbd5e1", ink: "#334155", radius: "12px", lead: "Privacy Notice:" })}</td></tr>
-<tr><td bgcolor="#f0fdfa" style="background:#f0fdfa;padding:16px 28px;border-top:1px solid #ccfbf1;">${footer(c, { ink: "#527370", strong: "#134e4a", link: teal })}</td></tr>`)
+${c.cta ? `<tr><td style="padding:2px 28px 18px;">${button(c, { bg: teal, radius: "10px", pad: "12px 26px", align: "left", margin: "0" })}</td></tr>` : ""}
+<tr><td style="padding:0 28px 20px;">${warn(c, { bg: "#f8fafc", border: "1px solid #cbd5e1", ink: "#334155", radius: "10px", lead: "Patient Privacy Notice:" })}</td></tr>
+<tr><td bgcolor="#f7fcfb" style="background:#f7fcfb;padding:15px 28px;border-top:1px solid #e2f2f0;">${footer(c, { ink: "#527370", strong: "#134e4a", link: teal, align: "left" })}</td></tr>`)
     );
 };
 
 // =====================================================================
-// 12. GAMING & ESPORTS — HUD energy frame, high-voltage digit blocks
+// 12. GAMING & ESPORTS — HUD quest-drop card, armored cells & HP timer bar
 // =====================================================================
 const gaming = c => {
-    const a = c.accent;
     const hot = "#f43f5e";
     return doc(
-        c, "#090612", SANS,
-        card(550, `background:#120d21;border:2px solid #3b1d6a;border-radius:16px;overflow:hidden;box-shadow:0 0 36px rgba(244,63,94,0.22);`, `
-<tr><td bgcolor="#1c1133" style="background:#1c1133;background-image:linear-gradient(120deg,#3b0764 0%,${hot} 55%,#f97316 100%);padding:24px 24px;text-align:center;">
-${logos(c, { s: 48, r: "12px", bd: "2px solid #ffffff", bg: "#120d21", js: 32 })}
-<div style="margin-top:12px;font-size:16px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:#ffffff;">${e(c.company)} // PLAYER AUTH</div>
+        c, "#07040f", SANS,
+        card(556, "background:#110b22;border:2px solid #4c1d95;border-radius:14px;overflow:hidden;box-shadow:0 0 40px rgba(244,63,94,0.24);", `
+<tr><td bgcolor="#1e1038" style="background:#1e1038;padding:10px 20px;border-bottom:2px solid ${hot};">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+<td style="font-family:${MONO};font-size:11px;font-weight:800;color:#fde047;letter-spacing:0.14em;">HUD // PLAYER_AUTH</td>
+<td align="right" style="font-family:${MONO};font-size:11px;font-weight:800;color:#fb7185;">2FA SHIELD ACTIVE</td>
+</tr></table></td></tr>
+<tr><td align="center" style="padding:24px 24px 8px;background:linear-gradient(180deg,#1d1138 0%,#110b22 100%);">
+${logos(c, { s: 48, r: "10px", bd: `2px solid ${hot}`, bg: "#110b22", js: 30, jbd: "2px solid #fde047" })}
+<h1 style="margin:16px 0 8px;font-size:26px;line-height:1.2;font-weight:900;text-transform:uppercase;color:#ffffff;letter-spacing:0.04em;">${e(c.headline)}</h1>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#c4b5fd;">${e(c.body)}</p>
 </td></tr>
-<tr><td align="center" style="padding:24px 26px 8px;">
-${c.badge ? `<div style="display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:4px;background:#2e1065;border:1px solid #a855f7;font-family:${MONO};font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#e9d5ff;">${e(c.badge)}</div>` : ""}
-<h1 style="margin:0 0 10px;font-size:25px;line-height:1.25;font-weight:900;text-transform:uppercase;color:#ffffff;letter-spacing:0.02em;">${e(c.headline)}</h1>
-<p style="margin:0;font-size:14.5px;line-height:1.65;color:#c4b5fd;">${e(c.body)}</p>
+<tr><td align="center" style="padding:18px 16px 8px;">
+<div style="font-family:${MONO};font-size:11px;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;color:#fb7185;margin-bottom:12px;">&#9656; ${e(c.codeLabel)} &#9666;</div>
+${digitCells(c, { bg: "#1f123d", color: "#fde047", border: `2px solid ${hot}`, radius: "6px", font: MONO, extra: "box-shadow:0 4px 0 #881337;" })}
+<!-- Visual timer/HP bar -->
+<table role="presentation" width="220" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:16px auto 6px;"><tr>
+<td height="6" bgcolor="#2e1065" style="border-radius:99px;overflow:hidden;"><div style="width:72%;height:6px;background:linear-gradient(90deg,${hot},#fde047);font-size:0;line-height:0;">&nbsp;</div></td>
+</tr></table>
+<div style="font-family:${MONO};font-size:11.5px;color:#a78bfa;">${validFor(c)}</div>
 </td></tr>
-<tr><td align="center" style="padding:20px 14px 8px;">
-<div style="font-family:${MONO};font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#fb7185;margin-bottom:12px;">[ ${e(c.codeLabel)} ]</div>
-${digitCells(c, { bg: "#1e1438", color: "#fde047", border: "2px solid #f43f5e", radius: "8px", font: MONO })}
-<div style="margin-top:12px;font-family:${MONO};font-size:12px;color:#a78bfa;">${validFor(c)}</div>
-</td></tr>
-${c.cta ? `<tr><td style="padding:16px 26px 4px;">${button(c, { bg: hot, bgImage: `linear-gradient(90deg,${hot},#f97316)`, radius: "8px", upper: true, weight: 900 })}</td></tr>` : ""}
-<tr><td style="padding:18px 26px;">${warn(c, { bg: "#29121e", border: "1px solid #9f1239", ink: "#fda4af", radius: "8px" })}</td></tr>
-<tr><td bgcolor="#0b0816" style="background:#0b0816;padding:16px 26px;border-top:1px solid #2e1d52;">${footer(c, { ink: "#8b7bb5", strong: "#ffffff", link: "#fb7185" })}</td></tr>`)
+${c.cta ? `<tr><td style="padding:16px 24px 4px;">${button(c, { bg: hot, bgImage: `linear-gradient(90deg,${hot},#f97316)`, radius: "6px", upper: true, weight: 900 })}</td></tr>` : ""}
+<tr><td style="padding:18px 24px;">${warn(c, { bg: "#260f1c", border: "1px solid #9f1239", ink: "#fda4af", radius: "6px", font: MONO, fs: 11.5, lead: "ANTI-CHEAT GUARD:" })}</td></tr>
+<tr><td bgcolor="#0a0616" style="background:#0a0616;padding:15px 24px;border-top:1px solid #2e1d52;">${footer(c, { ink: "#8b7bb5", strong: "#ffffff", link: "#fde047" })}</td></tr>`)
     );
 };
 
 // =====================================================================
-// 13. CRYPTO & WEB3 — emerald-noir ledger bar & hex verification cells
+// 13. CRYPTO & WEB3 — block-explorer tx confirmation & 0x emerald ledger
 // =====================================================================
 const crypto = c => {
     const em = "#10b981";
     const mint = "#34d399";
     return doc(
-        c, "#030a08", MONO,
-        card(550, "background:#071411;border:1px solid #134e3e;border-radius:16px;overflow:hidden;", `
-<tr><td bgcolor="#0a1f1a" style="background:#0a1f1a;padding:16px 24px;border-bottom:1px solid #134e3e;">
+        c, "#020806", MONO,
+        card(558, "background:#06120f;border:1px solid #134e3e;border-radius:12px;overflow:hidden;", `
+<tr><td bgcolor="#091d18" style="background:#091d18;padding:14px 22px;border-bottom:1px solid #134e3e;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-<td align="left" valign="middle">${logos(c, { s: 38, r: "10px", bd: `1px solid ${em}`, bg: "#071411", js: 26, jbd: `1px solid ${em}`, gap: 8, align: "left" })}</td>
-<td align="right" valign="middle" style="font-family:${MONO};font-size:11px;color:${mint};">CHAIN_AUTH &#9679; LIVE</td>
+<td style="font-family:${MONO};font-size:11px;font-weight:700;color:${mint};">BLOCK #VERIFIED</td>
+<td align="right" style="font-family:${MONO};font-size:11px;color:#6ca392;">MAINNET &middot; LIVE &#9679;</td>
 </tr></table></td></tr>
-<tr><td style="padding:24px 26px 6px;">
-${c.badge ? `<div style="font-family:${MONO};font-size:11px;color:${mint};letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;"># ${e(c.badge)}</div>` : ""}
-<h1 style="margin:0 0 10px;font-family:${SANS};font-size:23px;line-height:1.3;font-weight:800;color:#ecfdf5;">${e(c.headline)}</h1>
-<p style="margin:0;font-family:${SANS};font-size:14.5px;line-height:1.68;color:#86b8a8;">${e(c.body)}</p>
+<tr><td style="padding:22px 24px 8px;">
+${logos(c, { s: 38, r: "10px", bd: `1px solid ${em}`, bg: "#06120f", js: 24, jbd: `1px solid ${em}`, gap: 8, align: "left" })}
+<h1 style="margin:16px 0 8px;font-family:${SANS};font-size:22px;line-height:1.3;font-weight:800;color:#ecfdf5;">${e(c.headline)}</h1>
+<p style="margin:0;font-family:${SANS};font-size:14px;line-height:1.68;color:#86b8a8;">${e(c.body)}</p>
 </td></tr>
-<tr><td align="center" style="padding:20px 14px 6px;">
-<div style="font-family:${MONO};font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:#6ee7b7;margin-bottom:12px;">0x :: ${e(c.codeLabel)}</div>
-${digitCells(c, { bg: "#041f18", color: mint, border: `1px solid ${em}`, radius: "8px", font: MONO })}
-<div style="margin-top:12px;font-family:${MONO};font-size:11.5px;color:#6ca392;">${validFor(c)}</div>
+<tr><td style="padding:14px 24px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #134e3e;border-radius:8px;background:#031712;font-family:${MONO};font-size:11.5px;">
+<tr><td style="padding:9px 14px;border-bottom:1px solid #0e3a2e;color:#6ca392;">NETWORK</td><td align="right" style="padding:9px 14px;border-bottom:1px solid #0e3a2e;color:#ecfdf5;">${e(c.domain)}</td></tr>
+<tr><td style="padding:9px 14px;border-bottom:1px solid #0e3a2e;color:#6ca392;">METHOD</td><td align="right" style="padding:9px 14px;border-bottom:1px solid #0e3a2e;color:${mint};">OTP_SIGN_VERIFY</td></tr>
+<tr><td colspan="2" align="center" style="padding:18px 12px;">
+<div style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#6ee7b7;margin-bottom:8px;">${e(c.codeLabel)}</div>
+<div style="font-family:${MONO};font-size:${c.otp.length >= 8 ? 26 : 34}px;font-weight:800;letter-spacing:0.18em;color:${mint};"><span style="opacity:0.5;">0x</span>${e(c.otp)}</div>
+<div style="margin-top:8px;font-size:11px;color:#6ca392;">${validFor(c)}</div>
 </td></tr>
-${c.cta ? `<tr><td style="padding:16px 26px 4px;">${button(c, { bg: em, ink: "#022c22", radius: "8px", font: MONO, weight: 800 })}</td></tr>` : ""}
-<tr><td style="padding:18px 26px;">${warn(c, { bg: "#1a1708", border: "1px solid #854d0e", ink: "#fde047", radius: "8px", font: MONO, fs: 11.5, lead: "WALLET GUARD:" })}</td></tr>
-<tr><td style="padding:14px 26px 20px;border-top:1px solid #134e3e;">${footer(c, { ink: "#6ca392", strong: "#ecfdf5", link: mint, font: MONO, fs: 11 })}</td></tr>`)
+</table></td></tr>
+${c.cta ? `<tr><td style="padding:4px 24px 16px;">${button(c, { bg: em, ink: "#022c22", radius: "6px", font: MONO, weight: 800, align: "left", margin: "0" })}</td></tr>` : ""}
+<tr><td style="padding:0 24px 18px;">${warn(c, { bg: "#171406", border: "1px solid #854d0e", ink: "#fde047", radius: "6px", font: MONO, fs: 11.5, lead: "SEED & WALLET GUARD:" })}</td></tr>
+<tr><td style="padding:14px 24px 18px;border-top:1px solid #134e3e;">${footer(c, { ink: "#6ca392", strong: "#ecfdf5", link: mint, font: MONO, fs: 11, align: "left" })}</td></tr>`)
     );
 };
 
 // =====================================================================
-// 14. FOOD & DELIVERY — warm artisan menu card & kitchen stamp
+// 14. FOOD & DELIVERY — artisan café menu card & kitchen order ticket stub
 // =====================================================================
 const food = c => {
-    const a = c.accent;
-    const spice = "#ea580c";
+    const spice = "#c2410c";
     return doc(
-        c, "#fff7ed", SANS,
-        card(530, "background:#ffffff;border:1px solid #fed7aa;border-radius:26px;overflow:hidden;box-shadow:0 14px 34px rgba(234,88,12,0.14);", `
-<tr><td align="center" bgcolor="${spice}" style="background:${spice};background-image:linear-gradient(135deg,#ea580c 0%,#f97316 55%,#f59e0b 100%);padding:28px 24px;">
-${logos(c, { s: 48, r: "50%", bd: "3px solid #ffffff", js: 32 })}
-<div style="margin-top:12px;font-size:17px;font-weight:800;color:#ffffff;">${e(c.company)}</div>
-<div style="margin-top:3px;font-size:12px;color:#ffedd5;">Fast &amp; Fresh Verification &middot; ${e(c.domain)}</div>
-</td></tr>
-<tr><td align="center" style="padding:26px 26px 8px;">
-${c.badge ? `<div style="display:inline-block;margin:0 0 10px;padding:5px 14px;border-radius:999px;background:#ffedd5;font-size:11.5px;font-weight:800;color:#c2410c;">${e(c.badge)}</div>` : ""}
-<h1 style="margin:0 0 10px;font-size:24px;line-height:1.28;font-weight:800;color:#431407;">${e(c.headline)}</h1>
+        c, "#fdf4eb", SANS,
+        card(536, "background:#fffdf9;border:2px solid #ea580c;border-radius:22px;overflow:hidden;box-shadow:0 14px 32px rgba(194,65,12,0.14);", `
+<tr><td style="padding:10px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1.5px dashed #fb923c;border-radius:16px;">
+<tr><td align="center" style="padding:22px 22px 12px;">
+<div style="display:inline-block;padding:4px 14px;border-radius:999px;background:#ffedd5;border:1px solid #fdba74;font-size:10.5px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:${spice};">FRESHLY DISPATCHED &middot; ${e(c.company)}</div>
+<div style="height:14px;line-height:14px;font-size:0;">&nbsp;</div>
+${logos(c, { s: 46, r: "50%", bd: "2.5px solid #ea580c", js: 30, jbd: "2px solid #fffdf9" })}
+<h1 style="margin:14px 0 8px;font-family:${SERIF};font-size:25px;line-height:1.25;font-weight:700;color:#431407;">${e(c.headline)}</h1>
 <p style="margin:0;font-size:14.5px;line-height:1.68;color:#7c2d12;">${e(c.body)}</p>
 </td></tr>
-<tr><td style="padding:18px 24px;">
-<div style="background:#fffbeb;border:2px dashed #fb923c;border-radius:18px;padding:20px 14px;text-align:center;">
-<div style="font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#c2410c;margin-bottom:10px;">${e(c.codeLabel)}</div>
-${digitCells(c, { bg: "#ffffff", color: "#c2410c", border: "1.5px solid #fdba74", radius: "14px", font: SANS })}
-<div style="margin-top:12px;font-size:12.5px;color:#9a3412;">${validFor(c)}</div>
-</div></td></tr>
-${c.cta ? `<tr><td style="padding:0 26px 18px;">${button(c, { bg: spice, radius: "999px", pad: "13px 30px" })}</td></tr>` : ""}
-<tr><td style="padding:0 26px 22px;">${warn(c, { bg: "#fef2f2", border: "1px solid #fecaca", ink: "#991b1b", radius: "14px" })}</td></tr>
-<tr><td bgcolor="#fffaf5" style="background:#fffaf5;padding:16px 26px 22px;border-top:1px solid #fed7aa;">${footer(c, { ink: "#9a3412", strong: "#431407", link: a })}</td></tr>`)
+<tr><td style="padding:14px 22px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#fff7ed;border-top:2px solid #ea580c;border-bottom:2px solid #ea580c;">
+<tr><td align="center" style="padding:18px 14px;">
+<div style="font-size:10.5px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:${spice};margin-bottom:6px;">ORDER TICKET // ${e(c.codeLabel)}</div>
+${plainCode(c, { color: "#431407", font: SANS, weight: 900, fs: c.otp.length >= 8 ? 30 : 42, ls: "0.22em" })}
+<div style="margin-top:8px;font-size:12px;color:#9a3412;">${validFor(c)}</div>
+</td></tr></table></td></tr>
+${c.cta ? `<tr><td style="padding:10px 22px 6px;">${button(c, { bg: "#ea580c", radius: "999px", pad: "12px 28px" })}</td></tr>` : ""}
+<tr><td style="padding:14px 22px 10px;">${warn(c, { bg: "#fef2f2", border: "1px solid #fecaca", ink: "#991b1b", radius: "12px" })}</td></tr>
+<tr><td style="padding:10px 22px 20px;">${footer(c, { ink: "#9a3412", strong: "#431407", link: spice })}</td></tr>
+</table></td></tr>`)
     );
 };
 
 // =====================================================================
-// 15. REAL ESTATE & LUXURY — champagne gold frame, obsidian & ivory concierge
+// 15. REAL ESTATE & LUXURY — engraved obsidian & champagne-gold concierge keycard
 // =====================================================================
 const realestate = c => {
-    const gold = "#b89146";
-    const charcoal = "#1c1917";
+    const gold = "#c5a059";
+    const charcoal = "#171513";
     return doc(
-        c, "#f5f0e6", SERIF,
-        card(550, `background:#ffffff;border:1px solid #e2d6be;box-shadow:0 14px 36px rgba(28,25,23,0.1);`, `
-<tr><td align="center" bgcolor="${charcoal}" style="background:${charcoal};padding:28px 26px;border-bottom:3px solid ${gold};">
-${logos(c, { s: 44, r: "50%", bd: `1.5px solid ${gold}`, js: 28, jbd: `1.5px solid ${gold}` })}
-<div style="margin-top:14px;font-family:${SERIF};font-size:14px;letter-spacing:0.24em;text-transform:uppercase;color:${gold};">${e(c.company)}</div>
-<div style="margin-top:4px;font-family:${SANS};font-size:11px;color:#a8a29e;">${e(c.domain)}</div>
-</td></tr>
-<tr><td align="center" style="padding:30px 30px 8px;">
-${c.badge ? `<div style="font-family:${SANS};font-size:10.5px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:${gold};margin-bottom:10px;">${e(c.badge)}</div>` : ""}
-<h1 style="margin:0 0 12px;font-family:${SERIF};font-size:26px;line-height:1.25;font-weight:400;color:${charcoal};">${e(c.headline)}</h1>
-<p style="margin:0;font-family:${SANS};font-size:14.5px;line-height:1.72;color:#57534e;">${e(c.body)}</p>
-</td></tr>
-<tr><td style="padding:22px 30px;">
-<div style="background:#faf8f3;border:1px solid ${gold};padding:22px 16px;text-align:center;">
-<div style="font-family:${SANS};font-size:10.5px;letter-spacing:0.22em;text-transform:uppercase;color:#78716c;margin-bottom:10px;">${e(c.codeLabel)}</div>
-${plainCode(c, { color: charcoal, font: SERIF, weight: 400, fs: c.otp.length >= 8 ? 30 : 42, ls: "0.28em" })}
-<div style="margin-top:10px;font-family:${SANS};font-size:12px;color:#78716c;">${validFor(c)}</div>
-</div></td></tr>
-${c.cta ? `<tr><td style="padding:0 30px 20px;">${button(c, { bg: charcoal, ink: "#f5e6c4", border: `1px solid ${gold}`, radius: "2px", upper: true, fs: 12, pad: "13px 28px" })}</td></tr>` : ""}
-<tr><td style="padding:0 30px 22px;">${warn(c, { bg: "#faf8f3", border: "1px solid #e7decb", ink: "#57534e", radius: "2px", font: SANS })}</td></tr>
-<tr><td bgcolor="${charcoal}" style="background:${charcoal};padding:18px 28px;">${footer(c, { ink: "#a8a29e", strong: "#f5e6c4", link: gold, font: SANS })}</td></tr>`)
+        c, "#110f0d", SERIF,
+        card(548, `background:${charcoal};border:1px solid ${gold};padding:12px;`, `
+<tr><td style="border:1px solid rgba(197,160,89,0.45);padding:28px 28px 24px;text-align:center;">
+<div style="font-family:${SANS};font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:${gold};margin-bottom:14px;">PRIVATE CONCIERGE ACCESS</div>
+${logos(c, { s: 44, r: "50%", bd: `1.5px solid ${gold}`, bg: charcoal, js: 26, jbd: `1.5px solid ${gold}` })}
+<div style="margin-top:12px;font-family:${SERIF};font-size:15px;letter-spacing:0.22em;text-transform:uppercase;color:#f5ebd6;">${e(c.company)}</div>
+<div style="width:48px;height:1px;background:${gold};margin:18px auto;"></div>
+<h1 style="margin:0 0 10px;font-family:${SERIF};font-size:26px;line-height:1.25;font-weight:400;color:#ffffff;">${e(c.headline)}</h1>
+<p style="margin:0 0 22px;font-family:${SANS};font-size:14px;line-height:1.75;color:#b8b0a4;">${e(c.body)}</p>
+<div style="border-top:1px solid ${gold};border-bottom:1px solid ${gold};padding:20px 12px;margin:0 0 18px;background:rgba(197,160,89,0.06);">
+<div style="font-family:${SANS};font-size:10px;letter-spacing:0.26em;text-transform:uppercase;color:${gold};margin-bottom:8px;">${e(c.codeLabel)}</div>
+${plainCode(c, { color: "#f5ebd6", font: SERIF, weight: 400, fs: c.otp.length >= 8 ? 30 : 42, ls: "0.3em" })}
+<div style="margin-top:10px;font-family:${SANS};font-size:12px;color:#a8a29e;">${validFor(c)}</div>
+</div>
+${c.cta ? `<div style="margin-bottom:18px;">${button(c, { bg: gold, ink: charcoal, radius: "2px", upper: true, fs: 11.5, weight: 800, pad: "12px 28px" })}</div>` : ""}
+${warn(c, { bg: "#221e1a", border: "1px solid rgba(197,160,89,0.35)", ink: "#d6cec0", radius: "2px", font: SANS })}
+<div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(197,160,89,0.25);">${footer(c, { ink: "#9c9488", strong: "#f5ebd6", link: gold, font: SANS })}</div>
+</td></tr>`)
     );
 };
 
 // =====================================================================
-// 16. LEGAL & GOV PORTAL — official seal bar, dossier rules, high trust
+// 16. LEGAL & GOV PORTAL — official dossier, red-ink CONFIDENTIAL stamp & clauses
 // =====================================================================
 const legal = c => {
     const a = c.accent;
     const slate = "#1e293b";
     return doc(
-        c, "#e2e8f0", SERIF,
-        card(560, "background:#ffffff;border:2px solid #1e293b;border-radius:4px;overflow:hidden;", `
-<tr><td bgcolor="#1e293b" style="background:#1e293b;padding:12px 24px;text-align:center;font-family:${SANS};font-size:10.5px;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;color:#f8fafc;">
-Official Verification Notice &middot; ${e(c.company)}
-</td></tr>
-<tr><td style="padding:22px 28px 16px;border-bottom:1px solid #cbd5e1;">
+        c, "#dfe5ec", SERIF,
+        card(568, "background:#ffffff;border:2px solid #1e293b;", `
+<tr><td bgcolor="#1e293b" style="background:#1e293b;padding:12px 26px;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-<td align="left" valign="middle">${logos(c, { s: 38, r: "6px", bd: "1px solid #94a3b8", js: 26, jbd: "1px solid #94a3b8", gap: 8, align: "left" })}</td>
-<td align="right" valign="middle" style="font-family:${SANS};font-size:11.5px;color:#475569;"><strong>Domain:</strong> ${e(c.domain)}</td>
+<td style="font-family:${SANS};font-size:10.5px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:#f8fafc;">OFFICIAL IDENTITY RECORD</td>
+<td align="right" style="font-family:${MONO};font-size:10.5px;color:#cbd5e1;">${e(c.domain)}</td>
 </tr></table></td></tr>
-<tr><td style="padding:24px 28px 8px;">
-${c.badge ? `<div style="font-family:${SANS};font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:${a};margin-bottom:8px;">${e(c.badge)}</div>` : ""}
-<h1 style="margin:0 0 10px;font-family:${SERIF};font-size:24px;line-height:1.3;font-weight:700;color:${slate};">${e(c.headline)}</h1>
-<p style="margin:0;font-family:${SANS};font-size:14.5px;line-height:1.7;color:#334155;">${e(c.body)}</p>
+<tr><td style="padding:22px 28px 14px;border-bottom:1px solid #cbd5e1;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+<td align="left" valign="middle">${logos(c, { s: 38, r: "4px", bd: "1px solid #94a3b8", js: 24, jbd: "1px solid #94a3b8", gap: 8, align: "left" })}</td>
+<td align="right" valign="middle"><span style="display:inline-block;padding:4px 9px;border:1.5px solid #b91c1c;font-family:${MONO};font-size:10px;font-weight:800;letter-spacing:0.14em;color:#b91c1c;">CONFIDENTIAL</span></td>
+</tr></table></td></tr>
+<tr><td style="padding:22px 28px 8px;">
+<h1 style="margin:0 0 8px;font-family:${SERIF};font-size:23px;line-height:1.3;font-weight:700;color:${slate};">${e(c.headline)}</h1>
+<p style="margin:0;font-family:${SANS};font-size:14px;line-height:1.7;color:#334155;">${e(c.body)}</p>
 </td></tr>
-<tr><td style="padding:18px 28px;">
-<div style="border:2px solid #1e293b;background:#f8fafc;padding:20px 16px;text-align:center;">
-<div style="font-family:${SANS};font-size:10.5px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#475569;margin-bottom:8px;">${e(c.codeLabel)}</div>
+<tr><td style="padding:14px 28px;">
+<div style="font-family:${SANS};font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:${slate};margin-bottom:6px;">I. ${e(c.codeLabel)}</div>
+<div style="border:2px solid #1e293b;background:#f8fafc;padding:18px 14px;text-align:center;">
 ${plainCode(c, { color: slate, font: MONO, fs: c.otp.length >= 8 ? 28 : 38 })}
-<div style="margin-top:10px;font-family:${SANS};font-size:12px;color:#475569;">${validFor(c)}</div>
+<div style="margin-top:8px;font-family:${SANS};font-size:12px;color:#475569;">${validFor(c)}</div>
 </div></td></tr>
-${c.cta ? `<tr><td style="padding:0 28px 18px;">${button(c, { bg: slate, radius: "3px", font: SANS, upper: true, fs: 12, align: "left", margin: "0" })}</td></tr>` : ""}
-<tr><td style="padding:0 28px 22px;">${warn(c, { bg: "#f1f5f9", border: "1px solid #94a3b8", ink: "#1e293b", radius: "3px", font: SANS, lead: "Confidentiality Notice:" })}</td></tr>
-<tr><td bgcolor="#f8fafc" style="background:#f8fafc;padding:16px 28px;border-top:1px solid #cbd5e1;">${footer(c, { ink: "#475569", strong: slate, link: a, font: SANS, align: "left" })}</td></tr>`)
+${c.cta ? `<tr><td style="padding:4px 28px 14px;">${button(c, { bg: slate, radius: "2px", font: SANS, upper: true, fs: 11.5, align: "left", margin: "0" })}</td></tr>` : ""}
+<tr><td style="padding:4px 28px 20px;">
+<div style="font-family:${SANS};font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:${slate};margin-bottom:6px;">II. Compliance &amp; Security Advisory</div>
+${warn(c, { bg: "#f1f5f9", border: "1px solid #94a3b8", ink: "#1e293b", radius: "2px", font: SANS, lead: "Mandatory Notice:" })}
+</td></tr>
+<tr><td bgcolor="#f8fafc" style="background:#f8fafc;padding:15px 28px;border-top:2px solid #1e293b;">${footer(c, { ink: "#475569", strong: slate, link: a, font: SANS, align: "left" })}</td></tr>`)
     );
 };
 

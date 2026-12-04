@@ -492,18 +492,21 @@
     :root[data-otp-theme="banking"] .head .domain-pill { background: rgba(200,155,60,0.2); color: #f6d78c; }
     :root[data-otp-theme="banking"] .btn-primary { background: #071a2f; border: 1px solid #c89b3c; }
 
-    /* 8. E-Commerce Store */
+    /* 8. E-Commerce Store — thermal receipt */
+    :root[data-otp-theme="ecommerce"] { --bg: #f5f2ed; }
+    :root[data-otp-theme="ecommerce"] .card { border-radius: 4px; border-top: 6px solid #18181b; border-bottom: 6px solid #18181b; }
     :root[data-otp-theme="ecommerce"] .theme-chrome { background: #18181b; color: #f4f4f5; justify-content: center; text-transform: uppercase; font-size: 10.5px; }
-    :root[data-otp-theme="ecommerce"] .head { background: var(--card); border-bottom: 1.5px dashed var(--line-2); }
+    :root[data-otp-theme="ecommerce"] .head { background: var(--card); border-bottom: 2px dashed #d6cec2; }
+    :root[data-otp-theme="ecommerce"] .otp-box { background: #18181b; color: #ffffff; border-color: #18181b; }
     :root[data-otp-theme="ecommerce"] .btn-primary { border-radius: 999px; }
 
-    /* 9. Education & Campus */
-    :root[data-otp-theme="education"] .head { background: linear-gradient(135deg,#14532d 0%,#166534 65%,#15803d 100%); border-bottom: 4px solid #facc15; color: #fff; }
-    :root[data-otp-theme="education"] .head #coName { color: #ffffff !important; }
-    :root[data-otp-theme="education"] .head .brand-name span,
-    :root[data-otp-theme="education"] .head .collab-x { color: #bbf7d0 !important; }
-    :root[data-otp-theme="education"] .head .domain-pill { background: rgba(250,204,21,0.2); color: #fef08a; }
-    :root[data-otp-theme="education"] .btn-primary { background: #14532d; }
+    /* 9. Education & Campus — ruled notebook paper + chalkboard OTP */
+    :root[data-otp-theme="education"] { --bg: #f3f4ef; --card: #fffef8; --card-2: #f9f7ec; --line: #d9d6c7; --ink: #1c1917; --muted: #57534e; color-scheme: light; }
+    :root[data-otp-theme="education"] .bg-glow { display: none; }
+    :root[data-otp-theme="education"] .card { border-radius: 10px; border-top: 7px solid #d97706; border-left: 5px solid #fca5a5; }
+    :root[data-otp-theme="education"] .head { background: #fffef8; border-bottom: 1.5px solid #e7e5d8; }
+    :root[data-otp-theme="education"] .otp-box { background: #14532d; color: #fef9c3; border: 2px solid #92400e; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    :root[data-otp-theme="education"] .btn-primary { background: #14532d; color: #fef9c3; border-radius: 8px; }
 
     /* 10. Research & Science */
     :root[data-otp-theme="research"] body { font-family: Georgia, "Times New Roman", Times, serif; }
@@ -513,13 +516,11 @@
     :root[data-otp-theme="research"] .otp-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; border-radius: 4px; }
     :root[data-otp-theme="research"] .btn-primary { border-radius: 4px; background: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-    /* 11. Healthcare & Clinic */
-    :root[data-otp-theme="healthcare"] { --accent: #0d9488; }
-    :root[data-otp-theme="healthcare"] .head { background: linear-gradient(135deg,#0f766e 0%,#0d9488 60%,#14b8a6 100%); color: #fff; }
-    :root[data-otp-theme="healthcare"] .head #coName { color: #ffffff !important; }
-    :root[data-otp-theme="healthcare"] .head .brand-name span,
-    :root[data-otp-theme="healthcare"] .head .collab-x { color: #ccfbf1 !important; }
-    :root[data-otp-theme="healthcare"] .head .domain-pill { background: rgba(255,255,255,0.2); color: #ffffff; }
+    /* 11. Healthcare & Clinic — patient card with bold 6px teal left bar */
+    :root[data-otp-theme="healthcare"] { --bg: #edf7f6; --accent: #0d9488; }
+    :root[data-otp-theme="healthcare"] .card { border-radius: 14px; border-left: 6px solid #0d9488; }
+    :root[data-otp-theme="healthcare"] .head { background: var(--card); border-bottom: 1px solid #d5eee9; }
+    :root[data-otp-theme="healthcare"] .otp-box { background: #f0fdfa; border-color: #5eead4; color: #0f766e; }
 
     /* 12. Gaming & Esports */
     :root[data-otp-theme="gaming"] {
@@ -546,24 +547,26 @@
     :root[data-otp-theme="crypto"] .otp-box { color: #34d399; border-color: #10b981; background: #041f18; }
     :root[data-otp-theme="crypto"] .btn-primary { background: #10b981; color: #022c22; }
 
-    /* 14. Food & Delivery */
-    :root[data-otp-theme="food"] .card { border-radius: 26px; }
-    :root[data-otp-theme="food"] .head { background: linear-gradient(135deg,#ea580c 0%,#f97316 55%,#f59e0b 100%); color: #fff; }
-    :root[data-otp-theme="food"] .head #coName { color: #ffffff !important; }
-    :root[data-otp-theme="food"] .head .brand-name span,
-    :root[data-otp-theme="food"] .head .collab-x { color: #ffedd5 !important; }
-    :root[data-otp-theme="food"] .head .domain-pill { background: rgba(255,255,255,0.22); color: #ffffff; }
+    /* 14. Food & Delivery — artisan menu & kitchen order ticket */
+    :root[data-otp-theme="food"] { --bg: #fdf4eb; --card: #fffdf9; --card-2: #fff7ed; --ink: #431407; --muted: #9a3412; --line: #fed7aa; color-scheme: light; }
+    :root[data-otp-theme="food"] .card { border-radius: 22px; border: 2px solid #ea580c; }
+    :root[data-otp-theme="food"] .theme-chrome { background: #ffedd5; color: #c2410c; justify-content: center; border-bottom: 1.5px dashed #fb923c; }
+    :root[data-otp-theme="food"] .head { background: #fffdf9; border-bottom: 1.5px dashed #fb923c; }
     :root[data-otp-theme="food"] .btn-primary { background: #ea580c; border-radius: 999px; }
 
-    /* 15. Real Estate & Luxury */
+    /* 15. Real Estate & Luxury — engraved obsidian & champagne-gold concierge */
+    :root[data-otp-theme="realestate"] {
+      --bg: #110f0d; --card: #171513; --card-2: #221e1a;
+      --ink: #ffffff; --ink-2: #f5ebd6; --muted: #a8a29e;
+      --line: rgba(197,160,89,0.45); --line-2: #c5a059; --accent: #c5a059; color-scheme: dark;
+    }
     :root[data-otp-theme="realestate"] body { font-family: Georgia, "Times New Roman", Times, serif; }
-    :root[data-otp-theme="realestate"] .card { border-radius: 6px; border: 1px solid #d6c5a3; }
-    :root[data-otp-theme="realestate"] .head { background: #1c1917; border-bottom: 3px solid #b89146; color: #f5e6c4; }
-    :root[data-otp-theme="realestate"] .head #coName { color: #f5e6c4 !important; letter-spacing: 0.08em; text-transform: uppercase; }
-    :root[data-otp-theme="realestate"] .head .brand-name span,
-    :root[data-otp-theme="realestate"] .head .collab-x { color: #b89146 !important; }
-    :root[data-otp-theme="realestate"] .head .domain-pill { background: rgba(184,145,70,0.2); color: #f5e6c4; }
-    :root[data-otp-theme="realestate"] .btn-primary { background: #1c1917; color: #f5e6c4; border: 1px solid #b89146; border-radius: 4px; }
+    :root[data-otp-theme="realestate"] .bg-glow { display: none; }
+    :root[data-otp-theme="realestate"] .card { border-radius: 4px; border: 1.5px solid #c5a059; }
+    :root[data-otp-theme="realestate"] .theme-chrome { background: #171513; color: #c5a059; justify-content: center; letter-spacing: 0.24em; border-bottom: 1px solid rgba(197,160,89,0.35); }
+    :root[data-otp-theme="realestate"] .head { background: #171513; border-bottom: 1px solid rgba(197,160,89,0.35); }
+    :root[data-otp-theme="realestate"] .otp-box { border-radius: 2px; border-color: #c5a059; color: #f5ebd6; font-family: Georgia, serif; }
+    :root[data-otp-theme="realestate"] .btn-primary { background: #c5a059; color: #171513; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.1em; }
 
     /* 16. Legal & Gov Portal */
     :root[data-otp-theme="legal"] body { font-family: Georgia, "Times New Roman", Times, serif; }
@@ -1039,8 +1042,8 @@
         document.documentElement.style.setProperty("--accent", b.accentColor || "#1a6dff");
         const otpTheme = b.theme || "modern";
         document.documentElement.dataset.otpTheme = otpTheme;
-        const DARK_THEMES = new Set(["dark", "tech", "gaming", "crypto", "neon", "terminal"]);
-        const LIGHT_LOCKED = new Set(["editorial", "brutal", "minimal", "banking", "ecommerce", "education", "research", "healthcare", "food", "realestate", "legal", "sunset", "soft"]);
+        const DARK_THEMES = new Set(["dark", "tech", "gaming", "crypto", "neon", "terminal", "realestate"]);
+        const LIGHT_LOCKED = new Set(["editorial", "brutal", "minimal", "banking", "ecommerce", "education", "research", "healthcare", "food", "legal", "sunset", "soft"]);
         if (!savedTheme) {
           if (DARK_THEMES.has(otpTheme)) setTheme("dark");
           else if (LIGHT_LOCKED.has(otpTheme)) setTheme("light");
@@ -1050,7 +1053,7 @@
           chrome.innerHTML = `<span class="tc-dots"><i></i><i></i><i></i></span><span>verify.sh — ${b.companyName.replace(/</g,"&lt;")}</span><span style="width:42px"></span>`;
           chrome.classList.remove("hidden");
         } else if (otpTheme === "tech") {
-          chrome.innerHTML = `<span>// ${b.domain.replace(/</g,"&lt;")}</span><span>SYS:VERIFIED</span>`;
+          chrome.innerHTML = `<span>auth.verify.json</span><span>● 200 OK</span>`;
           chrome.classList.remove("hidden");
         } else if (otpTheme === "banking") {
           chrome.textContent = `Anti-Phishing Check: Confirm you are on ${b.domain}`;
@@ -1059,7 +1062,7 @@
           chrome.textContent = `${b.companyName} Official Store · Secure Verification`;
           chrome.classList.remove("hidden");
         } else if (otpTheme === "crypto") {
-          chrome.innerHTML = `<span>0x::AUTH</span><span>CHAIN_AUTH ● LIVE</span>`;
+          chrome.innerHTML = `<span>BLOCK #VERIFIED</span><span>MAINNET · LIVE ●</span>`;
           chrome.classList.remove("hidden");
         } else if (otpTheme === "chat") {
           chrome.innerHTML = `<span>● Online · Verified Bot</span><span>${b.domain.replace(/</g,"&lt;")}</span>`;
@@ -1067,8 +1070,17 @@
         } else if (otpTheme === "research") {
           chrome.innerHTML = `<span>PROTOCOL // OTP-VERIFY</span><span>${b.domain.replace(/</g,"&lt;")}</span>`;
           chrome.classList.remove("hidden");
+        } else if (otpTheme === "gaming") {
+          chrome.innerHTML = `<span>HUD // PLAYER_AUTH</span><span>2FA SHIELD</span>`;
+          chrome.classList.remove("hidden");
+        } else if (otpTheme === "food") {
+          chrome.textContent = `FRESHLY DISPATCHED · ${b.companyName}`;
+          chrome.classList.remove("hidden");
+        } else if (otpTheme === "realestate") {
+          chrome.textContent = `PRIVATE CONCIERGE ACCESS`;
+          chrome.classList.remove("hidden");
         } else if (otpTheme === "legal") {
-          chrome.textContent = `Official Verification Portal · ${b.companyName}`;
+          chrome.innerHTML = `<span>OFFICIAL IDENTITY RECORD</span><span>CONFIDENTIAL</span>`;
           chrome.classList.remove("hidden");
         }
 
