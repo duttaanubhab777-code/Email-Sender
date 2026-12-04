@@ -91,8 +91,6 @@ export const ES_JS = `(function () {
   var label = btnText.textContent;
   var area = form.querySelector("textarea");
   var count = form.querySelector(".es-count");
-  var OUTBOX = "es-outbox";
-  var RETRY = [3000, 8000, 20000, 45000, 90000];
 
   function uid() {
     try {
@@ -103,29 +101,7 @@ export const ES_JS = `(function () {
     );
   }
 
-  function load() {
-    try {
-      return JSON.parse(localStorage.getItem(OUTBOX)) || [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function save(list) {
-    try {
-      localStorage.setItem(OUTBOX, JSON.stringify(list));
-    } catch (e) {}
-  }
-
-  function drop(id) {
-    var list = load().filter(function (m) {
-      return m.id !== id;
-    });
-    save(list);
-  }
-
-  // Wake the server up (if the host was sleeping) as soon as the form is
-  // opened or focused, so it is ready before the visitor finishes typing.
+  // Wake the server up (if sleeping) when the visitor opens or focuses the form
   var warmed = false;
   function warm() {
     if (warmed) return;
@@ -139,14 +115,6 @@ export const ES_JS = `(function () {
   }
   form.addEventListener("focusin", warm);
   form.addEventListener("pointerdown", warm);
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (entries, observer) {
-      if (entries[0].isIntersecting) {
-        warm();
-        observer.disconnect();
-      }
-    }).observe(form);
-  }
 
   function updateCount() {
     if (area && count) {
@@ -168,55 +136,13 @@ export const ES_JS = `(function () {
       touch(el);
     });
   });
-  function onInvalid(e) {
-    touch(e.target);
-  }
-  form.addEventListener("invalid", onInvalid, true);
-
-  // Re-sending the same submissionId is safe (duplicates are dropped).
-  function onResponse(res) {
-    if (res.ok) return { ok: true };
-    // 400-403 = bad form or key, retrying will not help
-    var isFinal = res.status >= 400 && res.status <= 403;
-    return { ok: false, final: isFinal, status: res.status };
-  }
-  function onNetworkError() {
-    return { ok: false, final: false, status: 0 };
-  }
-  function post(item) {
-    var body = item.body;
-    if (typeof body === "string") body = new URLSearchParams(body);
-    return fetch(item.action, {
-      method: "POST",
-      headers: { Accept: "application/json" },
-      body: body,
-      keepalive: body.toString().length < 60000,
-    }).then(onResponse, onNetworkError);
-  }
-
-  function deliver(item, n) {
-    return post(item).then(function (r) {
-      if (r.ok || r.final) {
-        drop(item.id);
-        return r;
-      }
-      // Out of retries: it stays in the outbox, retried on the next visit.
-      if (n >= RETRY.length) return r;
-      return new Promise(function (resolve) {
-        setTimeout(resolve, RETRY[n]);
-      }).then(function () {
-        return deliver(item, n + 1);
-      });
-    });
-  }
-
-  // Anything that could not be sent last time (tab closed or offline) is
-  // sent again as soon as the page opens.
-  var DAY = 24 * 3600 * 1000;
-  load().forEach(function (item) {
-    if (Date.now() - item.t > DAY) return drop(item.id);
-    if (item.action === form.action) deliver(item, 1);
-  });
+  form.addEventListener(
+    "invalid",
+    function (e) {
+      touch(e.target);
+    },
+    true
+  );
 
   function showSent() {
     form.reset();
@@ -225,20 +151,12 @@ export const ES_JS = `(function () {
       field.classList.remove("touched");
     });
     form.classList.add("is-sent");
-    form.querySelector(".es-done").focus();
+    var done = form.querySelector(".es-done");
+    if (done) done.focus();
   }
 
-  function fail(r) {
-    if (r.status === 0) {
-      msg.textContent = "Network error. Please check your connection.";
-    } else if (r.status === 429) {
-      msg.textContent =
-        "Too many messages. Please try again in a little while.";
-    } else if (r.status === 401 || r.status === 403) {
-      msg.textContent = "This form is not set up correctly.";
-    } else {
-      msg.textContent = "Something went wrong. Please try again.";
-    }
+  function showError(text) {
+    msg.textContent = text || "Something went wrong. Please try again.";
     msg.classList.add("show");
   }
 
@@ -248,7 +166,8 @@ export const ES_JS = `(function () {
     btnText.textContent = label;
   }
 
-  form.addEventListener("submit", function (e) {
+  // Wait naturally for the real server response (never fake success early)
+  form.addEventListener("submit", async function (e) {
     e.preventDefault();
     msg.classList.remove("show");
     form.classList.add("is-busy");
@@ -256,50 +175,51 @@ export const ES_JS = `(function () {
     btnText.textContent = "Sending...";
 
     var data = new FormData(form);
-    var id = uid();
-    data.set("submissionId", id);
-    // Full link of the page the form was filled on (port included)
+    data.set("submissionId", uid());
     data.set("pageUrl", window.location.href);
-    var item = {
-      id: id,
-      action: form.action,
-      body: new URLSearchParams(data),
-      t: Date.now(),
-    };
-    // Keep the message on the device first, in case the server is asleep.
-    var list = load();
-    list.push({
-      id: id,
-      action: item.action,
-      body: item.body.toString(),
-      t: item.t,
-    });
-    save(list);
 
-    var settled = false;
-    function finish(r) {
-      if (settled) return;
-      settled = true;
-      if (r.ok) showSent();
-      else fail(r);
+    try {
+      var res = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new URLSearchParams(data),
+      });
+      var payload = null;
+      try {
+        payload = await res.json();
+      } catch (err) {}
+
+      if (res.ok) {
+        showSent();
+      } else if (res.status === 429) {
+        showError(
+          (payload && payload.message) ||
+            "Too many messages. Please try again in a little while."
+        );
+      } else if (res.status === 401 || res.status === 403) {
+        showError(
+          (payload && payload.message) ||
+            "Invalid or inactive API key. Please check your form setup."
+        );
+      } else {
+        showError(
+          (payload && payload.message) ||
+            "Could not send message (HTTP " + res.status + "). Please try again."
+        );
+      }
+    } catch (err) {
+      showError("Network error. Please check your internet connection and try again.");
+    } finally {
       idle();
     }
+  });
 
-    // The server usually answers in 1-2 seconds. After 2.5 seconds the
-    // visitor is not kept waiting: we show "sent" while the real delivery
-    // carries on in the background with retries.
-    var timer = setTimeout(function () {
-      finish({ ok: true });
-    }, 2500);
-    deliver(item, 0).then(function (r) {
-      clearTimeout(timer);
-      if (!settled) finish(r);
+  var again = form.querySelector(".es-again");
+  if (again) {
+    again.addEventListener("click", function () {
+      form.classList.remove("is-sent");
     });
-  });
-
-  form.querySelector(".es-again").addEventListener("click", function () {
-    form.classList.remove("is-sent");
-  });
+  }
 })();`;
 
 // Preview তে আসল request যায় না — শুধু সফল হওয়ার অ্যানিমেশন দেখায়
@@ -530,491 +450,1074 @@ export const endpoint = () =>
     ).href;
 
 // Dashboard tabs: the most popular languages / frameworks for building sites
-export const SNIPPET_TABS = [
-    { id: "styled", label: "HTML form" },
-    { id: "plain", label: "Plain HTML" },
-    { id: "js", label: "JavaScript" },
-    { id: "react", label: "React" },
-    { id: "next", label: "Next.js" },
-    { id: "node", label: "Node.js" },
-    { id: "php", label: "PHP" },
-    { id: "python", label: "Python" },
-    { id: "java", label: "Java" },
-    { id: "csharp", label: "C#" },
-    { id: "go", label: "Go" },
-    { id: "ruby", label: "Ruby" },
-    { id: "dart", label: "Dart / Flutter" },
-    { id: "curl", label: "cURL" }
+export const SNIPPET_CATALOG = [
+    // ==================== FRONTEND / APP FORMS (UI) ====================
+    { id: "styled", label: "HTML Form", category: "frontend", group: "HTML & CSS", file: "contact.html", mime: "text/html", badge: "Recommended", desc: "Styled HTML5 card with icons & real error handling" },
+    { id: "tailwind", label: "Tailwind HTML", category: "frontend", group: "HTML & CSS", file: "contact-tailwind.html", mime: "text/html", desc: "Utility-first Tailwind CSS contact form" },
+    { id: "plain", label: "Plain HTML", category: "frontend", group: "HTML & CSS", file: "contact-plain.html", mime: "text/html", desc: "Minimal zero-JS HTML form POST" },
+    { id: "js", label: "JavaScript", category: "frontend", group: "HTML & CSS", file: "contact-js.html", mime: "text/html", desc: "Styled HTML + Vanilla JS fetch with real response" },
+
+    { id: "react", label: "React", category: "frontend", group: "JS Frameworks", file: "ContactForm.jsx", mime: "text/javascript", desc: "Styled React component with loading & error states" },
+    { id: "next", label: "Next.js", category: "frontend", group: "JS Frameworks", file: "ContactForm.jsx", mime: "text/javascript", desc: "Next.js App Router client form component" },
+    { id: "next-actions", label: "Next.js Server Actions", category: "frontend", group: "JS Frameworks", file: "ContactActionPage.jsx", mime: "text/javascript", badge: "Full-stack", desc: "Styled form + 'use server' action (key stays hidden)" },
+    { id: "vue", label: "Vue.js", category: "frontend", group: "JS Frameworks", file: "ContactForm.vue", mime: "text/plain", desc: "Vue 3 <script setup> styled contact form" },
+    { id: "svelte", label: "Svelte", category: "frontend", group: "JS Frameworks", file: "ContactForm.svelte", mime: "text/plain", desc: "Svelte styled contact form component" },
+    { id: "angular", label: "Angular", category: "frontend", group: "JS Frameworks", file: "contact-form.component.ts", mime: "text/typescript", desc: "Angular standalone component with styled form" },
+    { id: "astro", label: "Astro", category: "frontend", group: "JS Frameworks", file: "contact.astro", mime: "text/plain", desc: "Astro page/component with styled form" },
+
+    { id: "react-native", label: "React Native", category: "frontend", group: "Mobile Apps", file: "ContactForm.native.jsx", mime: "text/javascript", desc: "Styled mobile form for iOS & Android" },
+    { id: "dart", label: "Dart / Flutter", category: "frontend", group: "Mobile Apps", file: "contact_form.dart", mime: "text/plain", desc: "Styled Material 3 Flutter contact screen" },
+
+    { id: "wordpress", label: "WordPress", category: "frontend", group: "CMS & Full-Stack", file: "email-sender-form.php", mime: "application/x-httpd-php", badge: "Full-stack", desc: "Drop-in [email_sender_form] shortcode plugin" },
+    { id: "php-form", label: "PHP (HTML + Form)", category: "frontend", group: "CMS & Full-Stack", file: "contact.php", mime: "application/x-httpd-php", badge: "Full-stack", desc: "Styled PHP contact page with server-side cURL" },
+    { id: "django-jinja", label: "Django (Jinja HTML + View)", category: "frontend", group: "CMS & Full-Stack", file: "django_contact.py", mime: "text/x-python", badge: "Full-stack", desc: "Django view + styled HTML template" },
+    { id: "flask-jinja", label: "Flask (Jinja HTML + Route)", category: "frontend", group: "CMS & Full-Stack", file: "flask_contact.py", mime: "text/x-python", badge: "Full-stack", desc: "Flask app + styled Jinja2 HTML form" },
+
+    // ==================== BACKEND / SERVER API ====================
+    { id: "node", label: "Node.js", category: "backend", group: "JavaScript / TS", file: "sendMail.mjs", mime: "text/javascript", desc: "Node 18+ native fetch POST" },
+    { id: "bun", label: "Bun", category: "backend", group: "JavaScript / TS", file: "sendMail.ts", mime: "text/typescript", desc: "Ultra-fast Bun server-side fetch" },
+
+    { id: "flask", label: "Python (Flask)", category: "backend", group: "Python", file: "send_flask.py", mime: "text/x-python", desc: "Flask POST route forwarding to Email Sender" },
+    { id: "django", label: "Python (Django)", category: "backend", group: "Python", file: "send_django.py", mime: "text/x-python", desc: "Django view endpoint with requests" },
+    { id: "fastapi", label: "Python (FastAPI)", category: "backend", group: "Python", file: "send_fastapi.py", mime: "text/x-python", desc: "Async FastAPI endpoint using httpx" },
+
+    { id: "php", label: "PHP (cURL)", category: "backend", group: "Systems & Enterprise", file: "send_mail.php", mime: "application/x-httpd-php", desc: "Server-side PHP cURL POST" },
+    { id: "go", label: "Go", category: "backend", group: "Systems & Enterprise", file: "send_mail.go", mime: "text/plain", desc: "Go net/http JSON client" },
+    { id: "rust", label: "Rust", category: "backend", group: "Systems & Enterprise", file: "send_mail.rs", mime: "text/plain", desc: "Async Rust reqwest + serde_json" },
+    { id: "java", label: "Java", category: "backend", group: "Systems & Enterprise", file: "SendMail.java", mime: "text/plain", desc: "Java 11+ HttpClient POST" },
+    { id: "kotlin", label: "Kotlin (Ktor)", category: "backend", group: "Systems & Enterprise", file: "SendMail.kt", mime: "text/plain", desc: "Kotlin Ktor async HTTP client" },
+    { id: "csharp", label: "C# (.NET)", category: "backend", group: "Systems & Enterprise", file: "SendMail.cs", mime: "text/plain", desc: ".NET HttpClient PostAsJsonAsync" },
+    { id: "ruby", label: "Ruby", category: "backend", group: "Systems & Enterprise", file: "send_mail.rb", mime: "text/plain", desc: "Ruby Net::HTTP JSON POST" },
+    { id: "elixir", label: "Elixir", category: "backend", group: "Systems & Enterprise", file: "send_mail.exs", mime: "text/plain", desc: "Elixir Req HTTP POST" },
+    { id: "curl", label: "cURL", category: "backend", group: "CLI & Testing", file: "send-mail.sh", mime: "text/x-shellscript", desc: "Terminal shell test command" }
 ];
 
-// The stylesheet is stored minified (it is also used by the live preview).
-// For the copy box we expand it once, the way Prettier would print it.
-let prettyCss = "";
-const getPrettyCss = () => {
-    if (!prettyCss) prettyCss = formatCss(ES_CSS);
-    return prettyCss;
-};
+export const SNIPPET_TABS = SNIPPET_CATALOG;
+export const getSnippetMeta = id =>
+    SNIPPET_CATALOG.find(item => item.id === id) || SNIPPET_CATALOG[0];
 
-// Everything inside <style> / <script> is indented one level, like Prettier
-const indent = (text, n) =>
-    text
-        .split("\n")
-        .map(l => (l ? " ".repeat(n) + l : l))
-        .join("\n");
-
-// ---------------------------------------------------------------------
-// Full HTML5 page (boilerplate). The pasted file works on its own: save it
-// as contact.html, open it, done. The page background follows the form
-// colours (Auto = light/dark by the visitor's device).
-// ---------------------------------------------------------------------
-const pageBg = theme => {
-    if (theme === "dark") return `background: #07121f;`;
-    if (theme === "light") return `background: #eef4ff;`;
-    return `background: #eef4ff;`;
-};
-
-const pageBase = theme => {
-    const auto =
-        theme === "auto"
-            ? `\n\n@media (prefers-color-scheme: dark) {\n  body {\n    background: #07121f;\n  }\n}`
-            : "";
-    return `* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
-  ${pageBg(theme)}
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
-
-.es-form {
-  width: 100%;
-}${auto}`;
-};
-
-const wrapPage = ({ title, head, body }) => `<!DOCTYPE html>
+const pageWrap = (title, body, extraHead = "") => `<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-    <title>${title}</title>
-${head}
-  </head>
-  <body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title}</title>${extraHead}
+</head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f3f7ff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;">
 ${body}
-  </body>
-</html>
-`;
+</body>
+</html>`;
 
-export function buildSnippet(tab, key, theme, mode = "page") {
+export function buildSnippet(tab, key, theme = "auto", mode = "page") {
     const url = endpoint();
-    const full = mode === "page";
-    if (tab === "styled") {
-        const form = buildForm({
-            key,
-            action: url,
-            theme,
-            logo: LOGO_URL,
-            home: window.location.origin
-        });
-        if (full) {
-            return wrapPage({
-                title: "Contact us",
-                head: `    <style>\n${indent(pageBase(theme), 6)}\n\n${indent(getPrettyCss(), 6)}\n    </style>`,
-                body: `${indent(form, 4)}\n\n    <script>\n${indent(ES_JS, 6)}\n    </script>`
-            });
-        }
-        return `<!-- Email Sender contact form -->
-<style>
-${indent(getPrettyCss(), 2)}
-</style>
+    const isPage = mode === "page";
+    const themeAttr = theme === "auto" ? "" : ` data-theme="${theme}"`;
 
-${form}
+    // 1. HTML Form (styled)
+    if (tab === "styled") return styledSnippet(key, theme, mode);
 
+    // 2. Plain HTML
+    if (tab === "plain") return plainSnippet(key, mode);
+
+    // 3. Tailwind HTML
+    if (tab === "tailwind") {
+        const darkCls = theme === "dark" ? "bg-slate-900 border-slate-700 text-slate-100" : "bg-white border-slate-200 text-slate-900";
+        const inCls = theme === "dark"
+            ? "bg-slate-950 border-slate-700 text-white placeholder-slate-400"
+            : "bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400";
+        const formBlock = `<form id="es-tw-form" class="relative w-full max-w-md mx-auto overflow-hidden rounded-3xl border p-7 shadow-xl ${darkCls}">
+  <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-blue-600 via-sky-400 to-orange-500"></div>
+  <div class="text-center mb-6">
+    <img src="${LOGO_URL}" alt="Email Sender" class="w-20 h-20 mx-auto mb-2 object-contain" />
+    <h2 class="text-2xl font-extrabold bg-gradient-to-r from-blue-600 to-sky-400 bg-clip-text text-transparent">Send us a message</h2>
+    <p class="text-sm opacity-70 mt-1">We usually reply within a day.</p>
+  </div>
+  <div id="es-tw-err" class="hidden mb-4 rounded-xl border border-red-400 bg-red-500/10 px-4 py-3 text-sm text-red-500"></div>
+  <div id="es-tw-ok" class="hidden mb-4 rounded-xl border border-emerald-400 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-600 font-semibold">Message sent! Thank you for reaching out.</div>
+  <div class="space-y-4">
+    <div>
+      <label class="block text-xs font-bold mb-1.5">Your name</label>
+      <input name="name" required placeholder="John Doe" class="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 ${inCls}" />
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1.5">Email address</label>
+      <input name="email" type="email" required placeholder="john@example.com" class="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 ${inCls}" />
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1.5">Subject</label>
+      <input name="subject" required placeholder="What is this about?" class="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 ${inCls}" />
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1.5">Message</label>
+      <textarea name="message" rows="4" required placeholder="Write your message here..." class="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 ${inCls}"></textarea>
+    </div>
+    <button id="es-tw-btn" type="submit" class="w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 text-sm font-extrabold text-white shadow-lg hover:opacity-95 disabled:opacity-60">Send message</button>
+  </div>
+</form>
 <script>
-${indent(ES_JS, 2)}
-</script>`;
-    }
-    if (tab === "plain") {
-        const plain = `${tag("", "form", [`action="${url}"`, `method="POST"`])}
-${tag("  ", "input", [`type="hidden"`, `name="access_key"`, `value="${key}"`], true)}
-${tag("  ", "input", [`type="hidden"`, `name="redirect"`, `value="https://your-site.com/thank-you"`], true)}
-  <input type="hidden" name="pageUrl" id="es-page-url" />
-  <input
-    type="text"
-    name="botcheck"
-    style="position: absolute; left: -9999px; opacity: 0"
-    tabindex="-1"
-    autocomplete="off"
-    aria-hidden="true"
-  />
-
-  <label>Name <input type="text" name="name" required /></label>
-  <label>Email <input type="email" name="email" required /></label>
-  <label>Subject <input type="text" name="subject" required /></label>
-  <label>Message <textarea name="message" rows="5" required></textarea></label>
-
-  <button type="submit">Send message</button>
-</form>`;
-        const pageScript = `document.getElementById("es-page-url").value = window.location.href;`;
-        if (full) {
-            return wrapPage({
-                title: "Contact us",
-                head: "",
-                body: `${indent(plain, 4)}\n\n    <!-- saves the full link of this page (with port) together with the message -->\n    <script>\n      ${pageScript}\n    </script>`
-            }).replace("\n\n  </head>", "\n  </head>");
-        }
-        return `<!-- Email Sender contact form (unstyled: add your own CSS) -->
-${plain}
-
-<!-- saves the full link of this page (with port) together with the message -->
-<script>
-  ${pageScript}
-</script>`;
-    }
-    if (tab === "js") {
-        return `const res = await fetch("${url}", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "x-api-key": "${key}",
-  },
-  body: JSON.stringify({
-    name: "John Doe",
-    email: "john@example.com",
-    subject: "Hello",
-    message: "Sent from my app",
-    pageUrl: window.location.href, // full link of the page (optional)
-  }),
+document.getElementById("es-tw-form").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var form = e.currentTarget, btn = document.getElementById("es-tw-btn");
+  var errBox = document.getElementById("es-tw-err"), okBox = document.getElementById("es-tw-ok");
+  errBox.classList.add("hidden"); okBox.classList.add("hidden");
+  btn.disabled = true; btn.textContent = "Sending...";
+  try {
+    var payload = Object.fromEntries(new FormData(form));
+    var res = await fetch("${url}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
+      body: JSON.stringify(payload)
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(data.message || "Request failed (" + res.status + ")");
+    form.reset();
+    okBox.classList.remove("hidden");
+  } catch (err) {
+    errBox.textContent = err.message || "Network error. Please try again.";
+    errBox.classList.remove("hidden");
+  } finally {
+    btn.disabled = false; btn.textContent = "Send message";
+  }
 });
-const data = await res.json();
-console.log(res.status, data.message);`;
+</script>`;
+        if (!isPage) return formBlock;
+        return pageWrap("Contact Us", formBlock, `\n  <script src="https://cdn.tailwindcss.com"></script>`);
     }
-    if (tab === "react") {
-        return `// React contact form (works with Vite, CRA, Remix ...)
-import { useState } from "react";
+
+    // 4. JavaScript (Vanilla styled form + real fetch)
+    if (tab === "js") {
+        if (isPage) return styledSnippet(key, theme, "page");
+        return `// Vanilla JavaScript — waits naturally for the real server response
+async function sendContactForm(formEl) {
+  const payload = Object.fromEntries(new FormData(formEl));
+  const res = await fetch("${url}", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": "${key}"
+    },
+    body: JSON.stringify(payload)
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || \`Failed to send (HTTP \${res.status})\`);
+  }
+  return data;
+}`;
+    }
+
+    // 5. React & 6. Next.js (Client)
+    if (tab === "react" || tab === "next") {
+        const useClient = tab === "next" ? `"use client";\n\n` : "";
+        const cssTag = isPage ? `\n      <style>{\`${ES_CSS.replace(/`/g, "\\`")}\`}</style>` : "";
+        return `${useClient}import { useState } from "react";
 
 export default function ContactForm() {
+  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [status, setStatus] = useState("idle"); // idle | sending | sent | error
+  const [error, setError] = useState("");
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const form = e.currentTarget;
     setStatus("sending");
+    setError("");
     try {
       const res = await fetch("${url}", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-api-key": "${key}",
+          "x-api-key": "${key}"
         },
-        body: JSON.stringify({
-          ...Object.fromEntries(new FormData(form)),
-          pageUrl: window.location.href, // full link of the page (optional)
-        }),
+        body: JSON.stringify(form)
       });
-      if (!res.ok) throw new Error("Request failed: " + res.status);
-      form.reset();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || \`Failed to send (HTTP \${res.status})\`);
       setStatus("sent");
+      setForm({ name: "", email: "", subject: "", message: "" });
     } catch (err) {
       setStatus("error");
+      setError(err.message || "Network error. Please try again.");
     }
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <input name="name" placeholder="Your name" required />
-      <input name="email" type="email" placeholder="you@example.com" required />
-      <input name="subject" placeholder="Subject" required />
-      <textarea name="message" rows={5} placeholder="Message" required />
-      <button disabled={status === "sending"}>
-        {status === "sending" ? "Sending..." : "Send message"}
-      </button>
-      {status === "sent" && <p>Message sent. Thank you!</p>}
-      {status === "error" && <p>Something went wrong. Please try again.</p>}
-    </form>
+    <div style={${isPage ? `{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }` : `{}`}}>${cssTag}
+      <form className={\`es-form \${status === "sent" ? "is-sent" : ""}\`}${themeAttr} onSubmit={handleSubmit}>
+        <div className="es-head">
+          <img className="es-logo" src="${LOGO_URL}" alt="Email Sender" />
+          <h2 className="es-title">Send us a message</h2>
+          <p className="es-sub">We usually reply within a day.</p>
+        </div>
+
+        <div className="es-body">
+          {error && <div className="es-msg show" role="alert">{error}</div>}
+          <div className="es-field">
+            <label>Your name</label>
+            <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="John Doe" style={{ paddingLeft: 14 }} />
+          </div>
+          <div className="es-field">
+            <label>Email address</label>
+            <input type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="john@example.com" style={{ paddingLeft: 14 }} />
+          </div>
+          <div className="es-field">
+            <label>Subject</label>
+            <input required value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} placeholder="What is this about?" style={{ paddingLeft: 14 }} />
+          </div>
+          <div className="es-field">
+            <label>Message</label>
+            <textarea required value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} placeholder="Write your message..." style={{ paddingLeft: 14 }} />
+          </div>
+          <button className="es-btn" type="submit" disabled={status === "sending"}>
+            {status === "sending" ? "Sending..." : "Send message"}
+          </button>
+        </div>
+
+        <div className="es-done">
+          <h3>Message sent</h3>
+          <p>Thanks for reaching out. We will get back to you soon.</p>
+          <button type="button" className="es-again" onClick={() => setStatus("idle")}>Send another</button>
+        </div>
+      </form>
+    </div>
   );
 }`;
     }
-    if (tab === "next") {
-        return `// Next.js (App Router) — app/api/contact/route.js
-// The API key stays on the server (.env.local), never in the browser.
-export async function POST(req) {
-  const { name, email, subject, message, pageUrl } = await req.json();
 
-  const res = await fetch("${url}", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": process.env.EMAIL_SENDER_KEY,
-    },
-    body: JSON.stringify({ name, email, subject, message, pageUrl }),
-  });
+    // 7. Next.js Server Actions (Full-stack)
+    if (tab === "next-actions") {
+        const cssNote = isPage ? `\n      <style>{\`${ES_CSS.replace(/`/g, "\\`")}\`}</style>` : "";
+        return `// app/contact/actions.js
+"use server";
 
-  const data = await res.json().catch(() => ({}));
-  return Response.json(data, { status: res.status });
-}
-
-// .env.local
-// EMAIL_SENDER_KEY=${key}
-
-// In your page/component:
-// await fetch("/api/contact", {
-//   method: "POST",
-//   headers: { "Content-Type": "application/json" },
-//   body: JSON.stringify({
-//     name, email, subject, message,
-//     pageUrl: window.location.href,
-//   }),
-// });`;
-    }
-    if (tab === "node") {
-        return `// Node.js 18+ (built-in fetch) + Express
-// npm i express
-import express from "express";
-
-const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-app.post("/contact", async (req, res) => {
-  // pageUrl: send window.location.href from your form
-  const { name, email, subject, message, pageUrl } = req.body;
+export async function sendContactAction(_prevState, formData) {
   try {
-    const r = await fetch("${url}", {
+    const res = await fetch("${url}", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": "${key}",
+        "x-api-key": process.env.EMAIL_SENDER_KEY || "${key}"
       },
-      body: JSON.stringify({ name, email, subject, message, pageUrl }),
+      body: JSON.stringify({
+        name: formData.get("name"),
+        email: formData.get("email"),
+        subject: formData.get("subject"),
+        message: formData.get("message")
+      }),
+      cache: "no-store"
     });
-    res.status(r.status).json(await r.json());
-  } catch (err) {
-    res.status(502).json({ message: "Could not reach Email Sender" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.message || \`Failed (HTTP \${res.status})\` };
+    return { ok: true, error: "" };
+  } catch {
+    return { ok: false, error: "Could not reach Email Sender. Please try again." };
   }
+}
+
+// app/contact/page.jsx
+"use client";
+import { useActionState } from "react";
+import { sendContactAction } from "./actions";
+
+export default function ContactPage() {
+  const [state, action, pending] = useActionState(sendContactAction, { ok: false, error: "" });
+  return (
+    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>${cssNote}
+      <form action={action} className={\`es-form \${state.ok ? "is-sent" : ""}\`}${themeAttr}>
+        <div className="es-head">
+          <img className="es-logo" src="${LOGO_URL}" alt="Email Sender" />
+          <h2 className="es-title">Send us a message</h2>
+          <p className="es-sub">Delivered securely via Next.js Server Actions.</p>
+        </div>
+        <div className="es-body">
+          {state.error && <div className="es-msg show" role="alert">{state.error}</div>}
+          <div className="es-field"><label>Your name</label><input name="name" required placeholder="John Doe" style={{ paddingLeft: 14 }} /></div>
+          <div className="es-field"><label>Email</label><input name="email" type="email" required placeholder="john@example.com" style={{ paddingLeft: 14 }} /></div>
+          <div className="es-field"><label>Subject</label><input name="subject" required placeholder="Subject" style={{ paddingLeft: 14 }} /></div>
+          <div className="es-field"><label>Message</label><textarea name="message" required placeholder="Write your message..." style={{ paddingLeft: 14 }} /></div>
+          <button className="es-btn" type="submit" disabled={pending}>{pending ? "Sending..." : "Send message"}</button>
+        </div>
+        <div className="es-done"><h3>Message sent</h3><p>Thank you! We received your message.</p></div>
+      </form>
+    </main>
+  );
+}`;
+    }
+
+    // 8. Vue.js
+    if (tab === "vue") {
+        const styleBlock = isPage ? `\n\n<style>\n${ES_CSS}\n</style>` : "";
+        return `<script setup>
+import { reactive, ref } from "vue";
+
+const form = reactive({ name: "", email: "", subject: "", message: "" });
+const status = ref("idle");
+const error = ref("");
+
+async function onSubmit() {
+  status.value = "sending";
+  error.value = "";
+  try {
+    const res = await fetch("${url}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
+      body: JSON.stringify(form)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
+    status.value = "sent";
+    Object.assign(form, { name: "", email: "", subject: "", message: "" });
+  } catch (err) {
+    status.value = "error";
+    error.value = err.message || "Network error. Please try again.";
+  }
+}
+</script>
+
+<template>
+  <form :class="['es-form', { 'is-sent': status === 'sent' }]"${themeAttr} @submit.prevent="onSubmit">
+    <div class="es-head">
+      <img class="es-logo" src="${LOGO_URL}" alt="Email Sender" />
+      <h2 class="es-title">Send us a message</h2>
+      <p class="es-sub">We usually reply within a day.</p>
+    </div>
+    <div class="es-body">
+      <div v-if="error" class="es-msg show" role="alert">{{ error }}</div>
+      <div class="es-field"><label>Your name</label><input v-model="form.name" required placeholder="John Doe" style="padding-left:14px" /></div>
+      <div class="es-field"><label>Email</label><input v-model="form.email" type="email" required placeholder="john@example.com" style="padding-left:14px" /></div>
+      <div class="es-field"><label>Subject</label><input v-model="form.subject" required placeholder="What is this about?" style="padding-left:14px" /></div>
+      <div class="es-field"><label>Message</label><textarea v-model="form.message" required placeholder="Write your message..." style="padding-left:14px"></textarea></div>
+      <button class="es-btn" type="submit" :disabled="status === 'sending'">{{ status === "sending" ? "Sending..." : "Send message" }}</button>
+    </div>
+    <div class="es-done">
+      <h3>Message sent</h3>
+      <p>Thanks for reaching out. We will reply soon.</p>
+      <button type="button" class="es-again" @click="status = 'idle'">Send another</button>
+    </div>
+  </form>
+</template>${styleBlock}`;
+    }
+
+    // 9. Svelte
+    if (tab === "svelte") {
+        const styleBlock = isPage ? `\n\n<style>\n${ES_CSS}\n</style>` : "";
+        return `<script>
+  let name = "", email = "", subject = "", message = "";
+  let status = "idle", error = "";
+
+  async function handleSubmit() {
+    status = "sending";
+    error = "";
+    try {
+      const res = await fetch("${url}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
+        body: JSON.stringify({ name, email, subject, message })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
+      status = "sent";
+      name = email = subject = message = "";
+    } catch (err) {
+      status = "error";
+      error = err.message || "Network error. Please try again.";
+    }
+  }
+</script>
+
+<form class="es-form" class:is-sent={status === "sent"}${themeAttr} on:submit|preventDefault={handleSubmit}>
+  <div class="es-head">
+    <img class="es-logo" src="${LOGO_URL}" alt="Email Sender" />
+    <h2 class="es-title">Send us a message</h2>
+    <p class="es-sub">We usually reply within a day.</p>
+  </div>
+  <div class="es-body">
+    {#if error}<div class="es-msg show" role="alert">{error}</div>{/if}
+    <div class="es-field"><label>Your name</label><input bind:value={name} required placeholder="John Doe" style="padding-left:14px" /></div>
+    <div class="es-field"><label>Email</label><input type="email" bind:value={email} required placeholder="john@example.com" style="padding-left:14px" /></div>
+    <div class="es-field"><label>Subject</label><input bind:value={subject} required placeholder="Subject" style="padding-left:14px" /></div>
+    <div class="es-field"><label>Message</label><textarea bind:value={message} required placeholder="Write your message..." style="padding-left:14px"></textarea></div>
+    <button class="es-btn" type="submit" disabled={status === "sending"}>{status === "sending" ? "Sending..." : "Send message"}</button>
+  </div>
+  <div class="es-done">
+    <h3>Message sent</h3>
+    <p>Thanks for reaching out. We will reply soon.</p>
+    <button type="button" class="es-again" on:click={() => (status = "idle")}>Send another</button>
+  </div>
+</form>${styleBlock}`;
+    }
+
+    // 10. Angular
+    if (tab === "angular") {
+        const cssEntry = isPage ? `  styles: [\`${ES_CSS.replace(/`/g, "\\`")}\`],\n` : "";
+        return `import { Component } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { FormsModule } from "@angular/forms";
+
+@Component({
+  selector: "app-contact-form",
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+${cssEntry}  template: \`
+    <form class="es-form" [class.is-sent]="sent"${themeAttr} (ngSubmit)="submit()">
+      <div class="es-head">
+        <img class="es-logo" src="${LOGO_URL}" alt="Email Sender" />
+        <h2 class="es-title">Send us a message</h2>
+        <p class="es-sub">We usually reply within a day.</p>
+      </div>
+      <div class="es-body">
+        <div *ngIf="error" class="es-msg show" role="alert">{{ error }}</div>
+        <div class="es-field"><label>Your name</label><input name="name" [(ngModel)]="form.name" required style="padding-left:14px" /></div>
+        <div class="es-field"><label>Email</label><input name="email" type="email" [(ngModel)]="form.email" required style="padding-left:14px" /></div>
+        <div class="es-field"><label>Subject</label><input name="subject" [(ngModel)]="form.subject" required style="padding-left:14px" /></div>
+        <div class="es-field"><label>Message</label><textarea name="message" [(ngModel)]="form.message" required style="padding-left:14px"></textarea></div>
+        <button class="es-btn" type="submit" [disabled]="sending">{{ sending ? "Sending..." : "Send message" }}</button>
+      </div>
+      <div class="es-done">
+        <h3>Message sent</h3>
+        <p>Thank you for reaching out.</p>
+        <button type="button" class="es-again" (click)="sent = false">Send another</button>
+      </div>
+    </form>
+  \`
+})
+export class ContactFormComponent {
+  form = { name: "", email: "", subject: "", message: "" };
+  sending = false;
+  sent = false;
+  error = "";
+
+  async submit() {
+    this.sending = true;
+    this.error = "";
+    try {
+      const res = await fetch("${url}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
+        body: JSON.stringify(this.form)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
+      this.sent = true;
+      this.form = { name: "", email: "", subject: "", message: "" };
+    } catch (err: any) {
+      this.error = err?.message || "Network error. Please try again.";
+    } finally {
+      this.sending = false;
+    }
+  }
+}`;
+    }
+
+    // 11. Astro
+    if (tab === "astro") {
+        const inner = styledSnippet(key, theme, isPage ? "page" : "snippet");
+        return `---
+// src/pages/contact.astro
+const title = "Contact Us";
+---
+${inner}`;
+    }
+
+    // 12. React Native
+    if (tab === "react-native") {
+        return `import React, { useState } from "react";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+
+export default function ContactFormScreen() {
+  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSend() {
+    setSending(true);
+    setError("");
+    try {
+      const res = await fetch("${url}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
+        body: JSON.stringify(form)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
+      setSent(true);
+      setForm({ name: "", email: "", subject: "", message: "" });
+    } catch (err) {
+      setError(err.message || "Network error. Please check your connection.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>Send us a message</Text>
+      <Text style={styles.sub}>We usually reply within a day.</Text>
+      {error ? <Text style={styles.err}>{error}</Text> : null}
+      {sent ? (
+        <View style={styles.done}>
+          <Text style={styles.doneTitle}>Message sent!</Text>
+          <TouchableOpacity style={styles.btn} onPress={() => setSent(false)}>
+            <Text style={styles.btnTxt}>Send another</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <>
+          <TextInput style={styles.input} placeholder="Your name" value={form.name} onChangeText={v => setForm({ ...form, name: v })} />
+          <TextInput style={styles.input} placeholder="Email address" keyboardType="email-address" value={form.email} onChangeText={v => setForm({ ...form, email: v })} />
+          <TextInput style={styles.input} placeholder="Subject" value={form.subject} onChangeText={v => setForm({ ...form, subject: v })} />
+          <TextInput style={[styles.input, { height: 110, textAlignVertical: "top" }]} multiline placeholder="Write your message..." value={form.message} onChangeText={v => setForm({ ...form, message: v })} />
+          <TouchableOpacity style={styles.btn} onPress={handleSend} disabled={sending}>
+            {sending ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnTxt}>Send message</Text>}
+          </TouchableOpacity>
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: "#fff", borderRadius: 22, padding: 24, margin: 16, borderWidth: 1, borderColor: "#dde7f6" },
+  title: { fontSize: 22, fontWeight: "800", color: "#1a6dff", textAlign: "center" },
+  sub: { fontSize: 13, color: "#5f7396", textAlign: "center", marginBottom: 18 },
+  input: { backgroundColor: "#f6f9ff", borderWidth: 1.5, borderColor: "#c9d8ee", borderRadius: 12, padding: 12, marginBottom: 12, fontSize: 15 },
+  btn: { backgroundColor: "#1a6dff", borderRadius: 12, padding: 14, alignItems: "center", marginTop: 4 },
+  btnTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  err: { color: "#d92d38", borderWidth: 1, borderColor: "#d92d38", borderRadius: 10, padding: 10, marginBottom: 12 },
+  done: { alignItems: "center", paddingVertical: 16 },
+  doneTitle: { fontSize: 20, fontWeight: "800", color: "#1a6dff", marginBottom: 12 }
+});`;
+    }
+
+    // 13. Dart / Flutter
+    if (tab === "dart") {
+        return `import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+class ContactFormWidget extends StatefulWidget {
+  const ContactFormWidget({super.key});
+  @override
+  State<ContactFormWidget> createState() => _ContactFormWidgetState();
+}
+
+class _ContactFormWidgetState extends State<ContactFormWidget> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _subject = TextEditingController();
+  final _message = TextEditingController();
+  bool _sending = false;
+  bool _sent = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    setState(() { _sending = true; _error = null; });
+    try {
+      final res = await http.post(
+        Uri.parse('${url}'),
+        headers: {'Content-Type': 'application/json', 'x-api-key': '${key}'},
+        body: jsonEncode({
+          'name': _name.text.trim(),
+          'email': _email.text.trim(),
+          'subject': _subject.text.trim(),
+          'message': _message.text.trim(),
+        }),
+      );
+      final body = jsonDecode(res.body);
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw Exception(body['message'] ?? 'Failed (HTTP \${res.statusCode})');
+      }
+      setState(() { _sent = true; });
+    } catch (e) {
+      setState(() { _error = e.toString().replaceFirst('Exception: ', ''); });
+    } finally {
+      setState(() { _sending = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: _sent
+            ? Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('Message sent!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                ElevatedButton(onPressed: () => setState(() => _sent = false), child: const Text('Send another')),
+              ])
+            : Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('Send us a message', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 14),
+                if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+                TextField(controller: _name, decoration: const InputDecoration(labelText: 'Your name')),
+                TextField(controller: _email, decoration: const InputDecoration(labelText: 'Email')),
+                TextField(controller: _subject, decoration: const InputDecoration(labelText: 'Subject')),
+                TextField(controller: _message, maxLines: 4, decoration: const InputDecoration(labelText: 'Message')),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _sending ? null : _submit,
+                  child: Text(_sending ? 'Sending...' : 'Send message'),
+                ),
+              ]),
+      ),
+    );
+  }
+}`;
+    }
+
+    // 14. WordPress (Shortcode plugin)
+    if (tab === "wordpress") {
+        const htmlSnippet = styledSnippet(key, theme, "snippet").replace(/<\?php/g, "");
+        return `<?php
+/**
+ * Plugin Name: Email Sender Contact Form
+ * Description: Use [email_sender_form] shortcode on any WordPress page or post.
+ */
+if (!defined('ABSPATH')) exit;
+
+add_shortcode('email_sender_form', function () {
+    ob_start();
+    ?>
+${htmlSnippet}
+    <?php
+    return ob_get_clean();
+});`;
+    }
+
+    // 15. PHP (HTML + Form — Full-stack)
+    if (tab === "php-form") {
+        const bodyCss = isPage ? `<style>${ES_CSS}</style>` : "";
+        return `<?php
+$sent = false;
+$error = "";
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $payload = json_encode([
+        "name" => trim($_POST["name"] ?? ""),
+        "email" => trim($_POST["email"] ?? ""),
+        "subject" => trim($_POST["subject"] ?? ""),
+        "message" => trim($_POST["message"] ?? "")
+    ]);
+    $ch = curl_init("${url}");
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => ["Content-Type: application/json", "x-api-key: ${key}"],
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_TIMEOUT => 20
+    ]);
+    $res = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
+    curl_close($ch);
+
+    $json = json_decode($res ?: "{}", true);
+    if ($curlErr) $error = "Network error: " . $curlErr;
+    elseif ($code >= 200 && $code < 300) $sent = true;
+    else $error = $json["message"] ?? ("Failed to send (HTTP " . $code . ")");
+}
+?>
+${isPage ? `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contact Us</title>${bodyCss}</head><body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f3f7ff;">` : bodyCss}
+<form method="POST" class="es-form <?= $sent ? 'is-sent' : '' ?>"${themeAttr}>
+  <div class="es-head">
+    <img class="es-logo" src="${LOGO_URL}" alt="Email Sender" />
+    <h2 class="es-title">Send us a message</h2>
+    <p class="es-sub">Delivered securely via PHP.</p>
+  </div>
+  <div class="es-body">
+    <?php if ($error): ?><div class="es-msg show"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+    <div class="es-field"><label>Your name</label><input name="name" required style="padding-left:14px" /></div>
+    <div class="es-field"><label>Email</label><input name="email" type="email" required style="padding-left:14px" /></div>
+    <div class="es-field"><label>Subject</label><input name="subject" required style="padding-left:14px" /></div>
+    <div class="es-field"><label>Message</label><textarea name="message" required style="padding-left:14px"></textarea></div>
+    <button class="es-btn" type="submit">Send message</button>
+  </div>
+  <div class="es-done"><h3>Message sent</h3><p>Thank you! We received your message.</p></div>
+</form>
+${isPage ? `</body></html>` : ""}`;
+    }
+
+    // 16. Django (Jinja HTML + View — Full-stack)
+    if (tab === "django-jinja") {
+        return `# views.py (Django View + Styled HTML Template)
+import os, requests
+from django.shortcuts import render
+
+def contact_view(request):
+    sent = False
+    error = ""
+    if request.method == "POST":
+        try:
+            r = requests.post(
+                "${url}",
+                headers={"x-api-key": os.getenv("EMAIL_SENDER_KEY", "${key}")},
+                json={
+                    "name": request.POST.get("name", ""),
+                    "email": request.POST.get("email", ""),
+                    "subject": request.POST.get("subject", ""),
+                    "message": request.POST.get("message", ""),
+                },
+                timeout=20,
+            )
+            data = r.json() if r.content else {}
+            if r.ok:
+                sent = True
+            else:
+                error = data.get("message") or f"Failed to send (HTTP {r.status_code})"
+        except requests.RequestException:
+            error = "Network error. Please try again."
+    return render(request, "contact.html", {"sent": sent, "error": error})
+
+# templates/contact.html
+# <!-- Paste the styled HTML form markup inside your Django template with {% csrf_token %} -->
+# {% if error %}<div class="es-msg show">{{ error }}</div>{% endif %}
+# {% if sent %}<div class="es-done" style="display:block"><h3>Message sent</h3></div>{% endif %}`;
+    }
+
+    // 17. Flask (Jinja HTML + Route — Full-stack)
+    if (tab === "flask-jinja") {
+        const htmlBody = styledSnippet(key, theme, isPage ? "page" : "snippet").replace(/"""/g, '\\"\\"\\"');
+        return `# app.py — Flask Full-Stack Contact Page (Jinja2 + Server-Side POST)
+import os, requests
+from flask import Flask, request, render_template_string
+
+app = Flask(__name__)
+TEMPLATE = """${htmlBody}"""
+
+@app.route("/contact", methods=["GET", "POST"])
+def contact():
+    if request.method == "POST":
+        r = requests.post(
+            "${url}",
+            headers={"x-api-key": os.getenv("EMAIL_SENDER_KEY", "${key}")},
+            json=request.form.to_dict(),
+            timeout=20,
+        )
+        return (r.json(), r.status_code)
+    return render_template_string(TEMPLATE)
+
+if __name__ == "__main__":
+    app.run(debug=True)`;
+    }
+
+    // ==================== BACKEND / SERVER-SIDE SNIPPETS ====================
+    if (tab === "node") {
+        return `// Node.js 18+ (Server-side — API key stays private)
+const res = await fetch("${url}", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "x-api-key": process.env.EMAIL_SENDER_KEY || "${key}"
+  },
+  body: JSON.stringify({
+    name: "John Doe",
+    email: "john@example.com",
+    subject: "Hello from Node.js",
+    message: "Sent securely from my Node backend."
+  })
 });
 
-app.listen(3000, () => console.log("http://localhost:3000"));`;
+const data = await res.json().catch(() => ({}));
+if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
+console.log("Email sent:", data);`;
+    }
+
+    if (tab === "bun") {
+        return `// Bun (Server-side TypeScript)
+const res = await fetch("${url}", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "x-api-key": Bun.env.EMAIL_SENDER_KEY ?? "${key}"
+  },
+  body: JSON.stringify({
+    name: "John Doe",
+    email: "john@example.com",
+    subject: "Hello from Bun",
+    message: "Sent securely from my Bun server."
+  })
+});
+
+const data = await res.json().catch(() => ({}));
+if (!res.ok) throw new Error(data.message ?? \`Failed (HTTP \${res.status})\`);
+console.log("Email sent:", data);`;
+    }
+
+    if (tab === "flask") {
+        return `# Python (Flask) — Server-side API route
+import os, requests
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.post("/api/contact")
+def send_contact():
+    payload = request.get_json(silent=True) or {}
+    r = requests.post(
+        "${url}",
+        headers={"x-api-key": os.getenv("EMAIL_SENDER_KEY", "${key}")},
+        json={
+            "name": payload.get("name", ""),
+            "email": payload.get("email", ""),
+            "subject": payload.get("subject", ""),
+            "message": payload.get("message", ""),
+        },
+        timeout=20,
+    )
+    return jsonify(r.json()), r.status_code`;
+    }
+
+    if (tab === "django") {
+        return `# Python (Django) — Server-side API view
+import json, os, requests
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+
+@require_POST
+def send_contact(request):
+    body = json.loads(request.body or "{}")
+    r = requests.post(
+        "${url}",
+        headers={"x-api-key": os.getenv("EMAIL_SENDER_KEY", "${key}")},
+        json=body,
+        timeout=20,
+    )
+    return JsonResponse(r.json(), status=r.status_code)`;
+    }
+
+    if (tab === "fastapi") {
+        return `# Python (FastAPI) — Async server-side endpoint
+import os, httpx
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, EmailStr
+
+app = FastAPI()
+
+class ContactPayload(BaseModel):
+    name: str
+    email: EmailStr
+    subject: str
+    message: str
+
+@app.post("/api/contact")
+async def send_contact(payload: ContactPayload):
+    async with httpx.AsyncClient(timeout=20) as client:
+        r = await client.post(
+            "${url}",
+            headers={"x-api-key": os.getenv("EMAIL_SENDER_KEY", "${key}")},
+            json=payload.model_dump(),
+        )
+    data = r.json() if r.content else {}
+    if not r.is_success:
+        raise HTTPException(status_code=r.status_code, detail=data.get("message", "Send failed"))
+    return data`;
     }
 
     if (tab === "php") {
         return `<?php
-// contact.php — point your HTML form to this file (method="POST")
-// Needs the cURL extension (enabled on almost every host).
-
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    http_response_code(405);
-    exit("Method not allowed");
-}
-
-$payload = [
-    "name"    => trim($_POST["name"] ?? ""),
-    "email"   => trim($_POST["email"] ?? ""),
-    "subject" => trim($_POST["subject"] ?? ""),
-    "message" => trim($_POST["message"] ?? ""),
-    // optional: add <input type="hidden" name="pageUrl"> filled with window.location.href
-    "pageUrl" => trim($_POST["pageUrl"] ?? ""),
-];
-
+// PHP (cURL) — Server-side POST
 $ch = curl_init("${url}");
 curl_setopt_array($ch, [
-    CURLOPT_POST           => true,
+    CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_TIMEOUT        => 30,
-    CURLOPT_HTTPHEADER     => [
+    CURLOPT_HTTPHEADER => [
         "Content-Type: application/json",
-        "x-api-key: ${key}",
+        "x-api-key: " . (getenv("EMAIL_SENDER_KEY") ?: "${key}")
     ],
-    CURLOPT_POSTFIELDS     => json_encode($payload),
+    CURLOPT_POSTFIELDS => json_encode([
+        "name" => "John Doe",
+        "email" => "john@example.com",
+        "subject" => "Hello from PHP",
+        "message" => "Sent securely from PHP server."
+    ]),
+    CURLOPT_TIMEOUT => 20
 ]);
 
 $response = curl_exec($ch);
-$status   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
-if ($response !== false && $status >= 200 && $status < 300) {
-    header("Location: thank-you.html"); // or: echo "Message sent!";
-    exit;
+if ($status < 200 || $status >= 300) {
+    throw new RuntimeException("Send failed (HTTP {$status}): {$response}");
 }
-
-http_response_code(502);
-echo "Sorry, your message could not be sent. Please try again.";`;
+echo $response;`;
     }
-    if (tab === "python") {
-        return `# pip install requests flask
-import requests
-from flask import Flask, request, jsonify
 
-API_URL = "${url}"
-API_KEY = "${key}"
+    if (tab === "go") {
+        return `package main
 
-# 1) Send from any Python script
-def send_message(name, email, subject, message):
-    res = requests.post(
-        API_URL,
-        headers={"x-api-key": API_KEY},
-        json={"name": name, "email": email, "subject": subject, "message": message},
-        timeout=30,
-    )
-    return res.status_code, res.json()
+import (
+\t"bytes"
+\t"encoding/json"
+\t"fmt"
+\t"io"
+\t"net/http"
+\t"os"
+)
 
-# print(send_message("John Doe", "john@example.com", "Hello", "Sent from Python"))
+func main() {
+\tpayload, _ := json.Marshal(map[string]string{
+\t\t"name": "John Doe", "email": "john@example.com",
+\t\t"subject": "Hello from Go", "message": "Sent from Go backend.",
+\t})
+\treq, _ := http.NewRequest("POST", "${url}", bytes.NewBuffer(payload))
+\treq.Header.Set("Content-Type", "application/json")
+\tkey := os.Getenv("EMAIL_SENDER_KEY")
+\tif key == "" { key = "${key}" }
+\treq.Header.Set("x-api-key", key)
 
-# 2) Or a Flask endpoint for your website's form
-app = Flask(__name__)
-
-@app.post("/contact")
-def contact():
-    data = request.get_json(silent=True) or request.form
-    status, body = send_message(
-        data.get("name", ""), data.get("email", ""),
-        data.get("subject", ""), data.get("message", ""),
-    )
-    return jsonify(body), status
-
-if __name__ == "__main__":
-    app.run(port=5000)`;
+\tresp, err := http.DefaultClient.Do(req)
+\tif err != nil { panic(err) }
+\tdefer resp.Body.Close()
+\tbody, _ := io.ReadAll(resp.Body)
+\tfmt.Printf("HTTP %d: %s\\n", resp.StatusCode, string(body))
+}`;
     }
+
+    if (tab === "rust") {
+        return `// Rust (reqwest + serde_json)
+use reqwest::Client;
+use serde_json::json;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let api_key = std::env::var("EMAIL_SENDER_KEY").unwrap_or_else(|_| "${key}".into());
+    let res = Client::new()
+        .post("${url}")
+        .header("x-api-key", api_key)
+        .json(&json!({
+            "name": "John Doe",
+            "email": "john@example.com",
+            "subject": "Hello from Rust",
+            "message": "Sent securely from Rust."
+        }))
+        .send()
+        .await?;
+
+    let status = res.status();
+    let text = res.text().await?;
+    if !status.is_success() {
+        return Err(format!("Failed (HTTP {}): {}", status, text).into());
+    }
+    println!("Email sent: {}", text);
+    Ok(())
+}`;
+    }
+
     if (tab === "java") {
-        return `// Java 15+ (java.net.http + text block)
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+        return `import java.net.URI;
+import java.net.http.*;
 
 public class SendMail {
     public static void main(String[] args) throws Exception {
         String json = """
-            {"name":"John Doe","email":"john@example.com","subject":"Hello","message":"Sent from Java"}
+            {"name":"John Doe","email":"john@example.com","subject":"Hello","message":"Sent from Java."}
             """;
-
-        HttpRequest request = HttpRequest.newBuilder(URI.create("${url}"))
+        HttpRequest req = HttpRequest.newBuilder(URI.create("${url}"))
             .header("Content-Type", "application/json")
             .header("x-api-key", "${key}")
             .POST(HttpRequest.BodyPublishers.ofString(json))
             .build();
 
-        HttpResponse<String> response = HttpClient.newHttpClient()
-            .send(request, HttpResponse.BodyHandlers.ofString());
-
-        System.out.println(response.statusCode() + " " + response.body());
+        HttpResponse<String> res = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() < 200 || res.statusCode() >= 300) {
+            throw new RuntimeException("Send failed (HTTP " + res.statusCode() + "): " + res.body());
+        }
+        System.out.println(res.body());
     }
 }`;
     }
+
+    if (tab === "kotlin") {
+        return `// Kotlin (Ktor Client)
+import io.ktor.client.*
+import io.ktor.client.engine.cio.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+
+suspend fun sendEmail() {
+    val client = HttpClient(CIO)
+    val res: HttpResponse = client.post("${url}") {
+        contentType(ContentType.Application.Json)
+        header("x-api-key", System.getenv("EMAIL_SENDER_KEY") ?: "${key}")
+        setBody("""{"name":"John Doe","email":"john@example.com","subject":"Hello from Kotlin","message":"Sent via Ktor."}""")
+    }
+    if (!res.status.isSuccess()) {
+        error("Send failed (HTTP \${res.status.value}): \${res.bodyAsText()}")
+    }
+    println(res.bodyAsText())
+    client.close()
+}`;
+    }
+
     if (tab === "csharp") {
-        return `// C# / .NET 6+
-using System.Net.Http;
-using System.Text;
-using System.Text.Json;
+        return `using System.Net.Http.Json;
 
-var client = new HttpClient();
-client.DefaultRequestHeaders.Add("x-api-key", "${key}");
+using var http = new HttpClient();
+http.DefaultRequestHeaders.Add("x-api-key", "${key}");
 
-var json = JsonSerializer.Serialize(new
-{
+var res = await http.PostAsJsonAsync("${url}", new {
     name = "John Doe",
     email = "john@example.com",
-    subject = "Hello",
-    message = "Sent from C#"
+    subject = "Hello from C#",
+    message = "Sent securely from .NET."
 });
 
-var response = await client.PostAsync(
-    "${url}",
-    new StringContent(json, Encoding.UTF8, "application/json"));
-
-Console.WriteLine((int)response.StatusCode + " " + await response.Content.ReadAsStringAsync());`;
+var body = await res.Content.ReadAsStringAsync();
+if (!res.IsSuccessStatusCode) throw new Exception($"Failed (HTTP {(int)res.StatusCode}): {body}");
+Console.WriteLine(body);`;
     }
-    if (tab === "go") {
-        return `package main
 
-import (
-	"bytes"
-	"encoding/json"
-	"fmt"
-	"io"
-	"net/http"
-)
-
-func main() {
-	payload, _ := json.Marshal(map[string]string{
-		"name":    "John Doe",
-		"email":   "john@example.com",
-		"subject": "Hello",
-		"message": "Sent from Go",
-	})
-
-	req, _ := http.NewRequest("POST", "${url}", bytes.NewBuffer(payload))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-api-key", "${key}")
-
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		panic(err)
-	}
-	defer res.Body.Close()
-
-	body, _ := io.ReadAll(res.Body)
-	fmt.Println(res.StatusCode, string(body))
-}`;
-    }
     if (tab === "ruby") {
-        return `# Ruby (works in Rails controllers too)
-require "net/http"
+        return `require "net/http"
 require "json"
-require "uri"
 
 uri = URI("${url}")
-req = Net::HTTP::Post.new(uri, "Content-Type" => "application/json", "x-api-key" => "${key}")
-req.body = {
-  name: "John Doe",
-  email: "john@example.com",
-  subject: "Hello",
-  message: "Sent from Ruby"
-}.to_json
+req = Net::HTTP::Post.new(uri, {
+  "Content-Type" => "application/json",
+  "x-api-key" => ENV.fetch("EMAIL_SENDER_KEY", "${key}")
+})
+req.body = { name: "John Doe", email: "john@example.com", subject: "Hello", message: "Sent from Ruby." }.to_json
 
-res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http|
-  http.request(req)
-end
-
-puts "#{res.code} #{res.body}"`;
+res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") { |http| http.request(req) }
+raise "Send failed (HTTP #{res.code}): #{res.body}" unless res.is_a?(Net::HTTPSuccess)
+puts res.body`;
     }
-    if (tab === "dart") {
-        return `// Flutter / Dart — run: flutter pub add http
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 
-Future<void> sendMessage() async {
-  final res = await http.post(
-    Uri.parse('${url}'),
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': '${key}',
-    },
-    body: jsonEncode({
-      'name': 'John Doe',
-      'email': 'john@example.com',
-      'subject': 'Hello',
-      'message': 'Sent from Flutter',
-    }),
-  );
-  print(res.statusCode.toString() + ' ' + res.body);
-}`;
+    if (tab === "elixir") {
+        return `# Elixir (using Req)
+api_key = System.get_env("EMAIL_SENDER_KEY", "${key}")
+
+case Req.post("${url}",
+       headers: [{"x-api-key", api_key}],
+       json: %{
+         name: "John Doe",
+         email: "john@example.com",
+         subject: "Hello from Elixir",
+         message: "Sent securely from Elixir."
+       }
+     ) do
+  {:ok, %{status: status, body: body}} when status in 200..299 ->
+    IO.inspect(body, label: "Email sent")
+  {:ok, %{status: status, body: body}} ->
+    raise "Send failed (HTTP #{status}): #{inspect(body)}"
+  {:error, reason} ->
+    raise "Network error: #{inspect(reason)}"
+end`;
     }
+
+    // Default: cURL
     return `curl -X POST "${url}" \\
   -H "Content-Type: application/json" \\
   -H "x-api-key: ${key}" \\
-  -d '{"name":"John Doe","email":"john@example.com","subject":"Hello","message":"Sent from cURL"}'`;
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "subject": "Hello from cURL",
+    "message": "Testing the Email Sender API."
+  }'`;
 }
-
-export const previewDoc = (theme, dark) =>
-    `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0}body{padding:20px;font-family:system-ui,sans-serif;background:${dark ? "#07121f" : "#eef4ff"}}${ES_CSS}</style></head>
-<body>${buildForm({ key: "", action: "#", theme, logo: LOGO_URL, home: "#" })}<script>${PREVIEW_JS}</script></body></html>`;
