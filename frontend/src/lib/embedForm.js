@@ -166,7 +166,25 @@ export const ES_JS = `(function () {
     btnText.textContent = label;
   }
 
-  // Wait naturally for the real server response (never fake success early)
+  async function sendOnce(params) {
+    try {
+      var res = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: params,
+      });
+      var payload = null;
+      try {
+        payload = await res.json();
+      } catch (err) {}
+      return { ok: res.ok, status: res.status, message: payload && payload.message };
+    } catch (err) {
+      return { ok: false, status: 0, message: "" };
+    }
+  }
+
+  // Wait naturally for the real server response (never fake success early).
+  // Automatically retries once on transient network or 5xx errors with the same submissionId.
   form.addEventListener("submit", async function (e) {
     e.preventDefault();
     msg.classList.remove("show");
@@ -177,38 +195,35 @@ export const ES_JS = `(function () {
     var data = new FormData(form);
     data.set("submissionId", uid());
     data.set("pageUrl", window.location.href);
+    var params = new URLSearchParams(data);
 
     try {
-      var res = await fetch(form.action, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: new URLSearchParams(data),
-      });
-      var payload = null;
-      try {
-        payload = await res.json();
-      } catch (err) {}
+      var r = await sendOnce(params);
+      if (!r.ok && (r.status === 0 || r.status >= 500)) {
+        btnText.textContent = "Retrying...";
+        await new Promise(function (resolve) {
+          setTimeout(resolve, 2000);
+        });
+        r = await sendOnce(params);
+      }
 
-      if (res.ok) {
+      if (r.ok) {
         showSent();
-      } else if (res.status === 429) {
+      } else if (r.status === 0) {
+        showError("Network error. Please check your internet connection and try again.");
+      } else if (r.status === 429) {
         showError(
-          (payload && payload.message) ||
-            "Too many messages. Please try again in a little while."
+          r.message || "Too many messages. Please try again in a little while."
         );
-      } else if (res.status === 401 || res.status === 403) {
+      } else if (r.status === 401 || r.status === 403) {
         showError(
-          (payload && payload.message) ||
-            "Invalid or inactive API key. Please check your form setup."
+          r.message || "Invalid or inactive API key. Please check your form setup."
         );
       } else {
         showError(
-          (payload && payload.message) ||
-            "Could not send message (HTTP " + res.status + "). Please try again."
+          r.message || "Could not send message (HTTP " + r.status + "). Please try again."
         );
       }
-    } catch (err) {
-      showError("Network error. Please check your internet connection and try again.");
     } finally {
       idle();
     }
@@ -507,6 +522,72 @@ const pageWrap = (title, body, extraHead = "") => `<!DOCTYPE html>
 ${body}
 </body>
 </html>`;
+
+// The stylesheet is stored minified (it is also used by the live preview).
+// For the copy box we expand it once, the way Prettier would print it.
+let prettyCss = "";
+const getPrettyCss = () => {
+    if (!prettyCss) prettyCss = formatCss(ES_CSS);
+    return prettyCss;
+};
+
+// Everything inside <style> / <script> is indented one level, like Prettier
+const indent = (text, n) =>
+    text
+        .split("\n")
+        .map(l => (l ? " ".repeat(n) + l : l))
+        .join("\n");
+
+// ---------------------------------------------------------------------
+// Full HTML5 page (boilerplate). The pasted file works on its own: save it
+// as contact.html, open it, done. The page background follows the form
+// colours (Auto = light/dark by the visitor's device).
+// ---------------------------------------------------------------------
+const pageBg = theme => {
+    if (theme === "dark") return `background: #07121f;`;
+    if (theme === "light") return `background: #eef4ff;`;
+    return `background: #eef4ff;`;
+};
+
+const pageBase = theme => {
+    const auto =
+        theme === "auto"
+            ? `\n\n@media (prefers-color-scheme: dark) {\n  body {\n    background: #07121f;\n  }\n}`
+            : "";
+    return `* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  ${pageBg(theme)}
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.es-form {
+  width: 100%;
+}${auto}`;
+};
+
+const wrapPage = ({ title, head, body }) => `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>${title}</title>
+${head}
+  </head>
+  <body>
+${body}
+  </body>
+</html>
+`;
 
 export function buildSnippet(tab, key, theme = "auto", mode = "page") {
     const url = endpoint();
@@ -1521,3 +1602,8 @@ end`;
     "message": "Testing the Email Sender API."
   }'`;
 }
+
+export const previewDoc = (theme, dark) =>
+    `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0}body{padding:20px;font-family:system-ui,sans-serif;background:${dark ? "#07121f" : "#eef4ff"}}${ES_CSS}</style></head>
+<body>${buildForm({ key: "", action: "#", theme, logo: LOGO_URL, home: "#" })}<script>${PREVIEW_JS}</script></body></html>`;
