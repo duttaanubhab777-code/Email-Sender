@@ -19,7 +19,7 @@ export default function MenuPopup({
 }) {
     const [q, setQ] = useState("");
     const [closing, setClosing] = useState(false);
-    const [pos, setPos] = useState({ top: 64, right: 16 });
+    const [top, setTop] = useState(68);
     const boxRef = useRef(null);
 
     const close = () => {
@@ -31,15 +31,13 @@ export default function MenuPopup({
         }, 160);
     };
 
-    // বাটনের ঠিক নিচে বসানো (ডেস্কটপ)
+    // ডেস্কটপে টপবারের ঠিক নিচে হরাইজন্টালি মাঝখানে বসানো
     useLayoutEffect(() => {
         if (!open) return;
         const r = anchorRef?.current?.getBoundingClientRect();
-        if (r)
-            setPos({
-                top: Math.round(r.bottom + 10),
-                right: Math.max(12, Math.round(window.innerWidth - r.right - 8))
-            });
+        if (r) {
+            setTop(Math.min(Math.max(12, Math.round(r.bottom + 10)), 110));
+        }
     }, [open, anchorRef]);
 
     useEffect(() => {
@@ -75,7 +73,7 @@ export default function MenuPopup({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Menu"
-                style={{ "--mp-top": `${pos.top}px`, "--mp-right": `${pos.right}px` }}
+                style={{ "--mp-top": `${top}px` }}
             >
                 <div className="mp-grab" aria-hidden="true">
                     <span />

@@ -863,10 +863,12 @@
 }
 .mp-box {
     position: absolute;
-    top: var(--mp-top);
-    right: var(--mp-right);
+    top: var(--mp-top, 68px);
+    left: 0;
+    right: 0;
+    margin-inline: auto;
     width: min(560px, calc(100vw - 24px));
-    max-height: calc(100dvh - var(--mp-top) - 16px);
+    max-height: calc(100dvh - var(--mp-top, 68px) - 16px);
     display: flex;
     flex-direction: column;
     background: var(--panel);
@@ -874,7 +876,7 @@
     border-radius: 18px;
     box-shadow: var(--shadow-lg);
     overflow: hidden;
-    transform-origin: top right;
+    transform-origin: top center;
     animation: mp-in 0.24s var(--ease) both;
 }
 .mp-root.closing .mp-box {
