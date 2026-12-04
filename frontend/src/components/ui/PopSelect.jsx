@@ -51,7 +51,7 @@ export default function PopSelect({
         const s = q.trim().toLowerCase();
         if (!s) return options;
         return options.filter(o =>
-            `${o.label} ${o.desc || ""}`.toLowerCase().includes(s)
+            `${o.label} ${o.tag || ""} ${o.desc || ""} ${o.keywords || ""}`.toLowerCase().includes(s)
         );
     }, [options, q]);
 
@@ -292,7 +292,7 @@ export default function PopSelect({
                                                 </span>
                                             )}
                                             <span className="pop-opt-text">
-                                                <b>{o.label}</b>
+                                                <span className="pop-opt-head"><b>{o.label}</b>{o.tag && <span className="pop-opt-tag">{o.tag}</span>}</span>
                                                 {(o.desc || (o.disabled && o.note)) && (
                                                     <small>
                                                         {o.disabled && o.note ? o.note : o.desc}

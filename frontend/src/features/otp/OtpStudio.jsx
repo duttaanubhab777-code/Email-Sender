@@ -725,7 +725,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         }
     }
 
-    const isDarkPreview = ["dark", "neon", "terminal", "aurora"].includes(theme);
+    const isDarkPreview = ["dark", "neon", "terminal", "aurora", "tech", "gaming", "crypto"].includes(theme);
     const [frameHeight, setFrameHeight] = useState(660);
     const previewHtml = renderThemeHtml(theme, {
         company: app.companyName,

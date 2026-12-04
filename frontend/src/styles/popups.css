@@ -1130,3 +1130,24 @@
         animation-delay: 0ms !important;
     }
 }
+
+/* Category / audience tag badge inside PopSelect options (e.g. Email Theme picker) */
+.pop-opt-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.pop-opt-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: color-mix(in srgb, var(--brand, #1a6dff) 12%, transparent);
+    color: var(--brand, #1a6dff);
+    border: 1px solid color-mix(in srgb, var(--brand, #1a6dff) 24%, transparent);
+    line-height: 1.3;
+}

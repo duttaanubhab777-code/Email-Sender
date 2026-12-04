@@ -54,7 +54,7 @@ export default function Splash({ text }) {
                     />
                 </div>
                 <div className="sp-title">
-                    <BrandWordmark height={36} />
+                    <BrandWordmark height={32} />
                 </div>
                 <div className="sp-bar">
                     <i />

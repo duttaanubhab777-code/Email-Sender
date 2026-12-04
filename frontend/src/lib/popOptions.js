@@ -44,7 +44,9 @@ export const OTP_CHANNEL_OPTIONS = [
 export const THEME_OPTIONS = THEMES.map(t => ({
     value: t.id,
     label: t.label,
+    tag: t.tag,
     desc: t.desc,
     icon: t.icon,
-    tone: t.tone
+    tone: t.tone,
+    keywords: t.keywords || ""
 }));
