@@ -412,6 +412,7 @@ export const OTP_API_BASE = (
 ).replace(/\/+$/, "");
 
 export const getOtpApps = signal => request("/otp-apps", { signal });
+export const getSyncCardThemes = signal => request("/otp-apps/sync-themes", { signal });
 export const createOtpApp = formData =>
     request("/otp-apps", { method: "POST", body: formData });
 export const updateOtpApp = (id, body) =>

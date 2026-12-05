@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { api } from "../../../lib/api.js";
+import { getSyncCardThemes } from "../../../services/api";
 
 // মডিউল লেভেলে ক্যাশ (একবার লোড হলে বারবার রিকোয়েস্ট যাবে না)
 let cachedCataloguePromise = null;
 
 const fetchSyncThemesOnce = () => {
     if (!cachedCataloguePromise) {
-        cachedCataloguePromise = api
-            .get("/otp-apps/sync-themes")
-            .then(res => res?.data?.data || null)
+        cachedCataloguePromise = getSyncCardThemes()
+            .then(data => data || null)
             .catch(() => null);
     }
     return cachedCataloguePromise;
