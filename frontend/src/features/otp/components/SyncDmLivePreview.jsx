@@ -25,6 +25,7 @@ export default function SyncDmLivePreview({
     app,
     themeId,
     syncThemes = [],
+    themeOptions = [],
     sampleOtp = "482910",
     expiryMinutes = 10,
     headline = "",
@@ -38,9 +39,12 @@ export default function SyncDmLivePreview({
 }) {
     const [showCustomize, setShowCustomize] = useState(false);
 
-    const cleanId = String(themeId || "modern").toLowerCase();
+    const emailThemeId = String(themeId || "modern").toLowerCase();
+    const customThemeId = String(syncDm?.theme || "").trim().toLowerCase();
+    const effectiveThemeId = customThemeId || emailThemeId;
+
     const matched =
-        syncThemes.find(t => t.id === cleanId) ||
+        syncThemes.find(t => t.id === effectiveThemeId) ||
         syncThemes.find(t => t.id === "modern") ||
         null;
     const pal = matched?.palette || FALLBACK_PALETTE;
@@ -52,24 +56,48 @@ export default function SyncDmLivePreview({
     const isTerminal = layout === "terminal";
     const isEditorial = layout === "editorial";
 
+    const company = app?.companyName || "Your App";
+    const interpolate = str =>
+        String(str || "")
+            .replace(/\{\{\s*companyName\s*\}\}/g, company)
+            .replace(/\{\{\s*expiry\s*\}\}/g, `${expiryMinutes} minutes`);
+
     const effectiveKicker = String(syncDm?.kicker || "").trim() || kickerDefault;
     const effectiveFooter = String(syncDm?.footerNote || "").trim() || footerDefault;
     const showCta = syncDm?.showCta !== false;
-    const resolvedHeadline =
-        String(headline || "").replace(/\{\{companyName\}\}/g, app?.companyName || "Your App") ||
-        `Welcome to ${app?.companyName || "Your App"}`;
-    const resolvedIntro =
-        String(bodyText || "")
-            .replace(/\{\{companyName\}\}/g, app?.companyName || "Your App")
-            .replace(/\{\{expiry\}\}/g, `${expiryMinutes} minutes`) ||
-        `Enter the one-time code below to verify your email for ${app?.companyName || "Your App"}.`;
-    const resolvedCta = String(ctaLabel || "").replace(
-        /\{\{companyName\}\}/g,
-        app?.companyName || "Your App"
-    );
 
-    const isApproved = app?.syncIdentity?.verification === "approved" && app?.syncIdentity?.syncDeliveryEnabled;
+    const rawHeadline = String(syncDm?.headline || "").trim() || headline;
+    const resolvedHeadline = interpolate(rawHeadline).trim() || `Welcome to ${company}`;
+
+    const rawIntro = String(syncDm?.intro || "").trim() || bodyText;
+    const resolvedIntro =
+        interpolate(rawIntro).trim() ||
+        `Enter the one-time code below to verify your email for ${company}.`;
+
+    const resolvedCta = interpolate(ctaLabel).trim();
+
+    const isApproved =
+        app?.syncIdentity?.verification === "approved" && app?.syncIdentity?.syncDeliveryEnabled;
     const avatarSrc = isApproved && app?.logoUrl ? app.logoUrl : logoMark;
+
+    const dropdownThemes =
+        syncThemes.length > 0
+            ? syncThemes
+                  .filter(t => t.id && t.status !== "deleted")
+                  .map(t => ({ value: t.id, label: t.label || t.id }))
+            : themeOptions.map(o => ({ value: o.value, label: o.label || o.value }));
+
+    const emailThemeLabel =
+        dropdownThemes.find(t => t.value === emailThemeId)?.label || emailThemeId;
+
+    const hasCustomOverrides = Boolean(
+        customThemeId ||
+            String(syncDm?.kicker || "").trim() ||
+            String(syncDm?.headline || "").trim() ||
+            String(syncDm?.intro || "").trim() ||
+            String(syncDm?.footerNote || "").trim() ||
+            syncDm?.showCta === false
+    );
 
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "8px 4px" }}>
@@ -88,7 +116,7 @@ export default function SyncDmLivePreview({
                         ? `4px 4px 0 0 ${pal.borderColor}`
                         : "0 8px 24px rgba(0,0,0,0.28)",
                     fontFamily: isTerminal
-                        ? 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
+                        ? "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
                         : "inherit"
                 }}
             >
@@ -110,7 +138,7 @@ export default function SyncDmLivePreview({
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
                         <img
                             src={avatarSrc}
-                            alt={app?.companyName || "Email Sender"}
+                            alt={company}
                             style={{
                                 width: "26px",
                                 height: "26px",
@@ -121,12 +149,22 @@ export default function SyncDmLivePreview({
                             }}
                         />
                         <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontWeight: 700, fontSize: "13px" }}>
-                                <span>{app?.companyName || "Your App"}</span>
+                            <span
+                                style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                    fontWeight: 700,
+                                    fontSize: "13px"
+                                }}
+                            >
+                                <span>{company}</span>
                                 <EmailSenderBadge size={14} />
                             </span>
                             {!isApproved && (
-                                <span style={{ fontSize: "10.5px", opacity: 0.8 }}>via Email Sender</span>
+                                <span style={{ fontSize: "10.5px", opacity: 0.8 }}>
+                                    via Email Sender
+                                </span>
                             )}
                         </div>
                     </div>
@@ -181,14 +219,24 @@ export default function SyncDmLivePreview({
                             fontWeight: 800,
                             lineHeight: 1.25,
                             textTransform: isBrutal ? "uppercase" : "none",
-                            fontFamily: isNotebook || isEditorial ? 'Georgia, "Times New Roman", serif' : "inherit",
+                            fontFamily:
+                                isNotebook || isEditorial
+                                    ? 'Georgia, "Times New Roman", serif'
+                                    : "inherit",
                             color: pal.cardText
                         }}
                     >
                         {resolvedHeadline}
                     </h4>
 
-                    <p style={{ margin: 0, fontSize: "12.5px", lineHeight: 1.45, color: pal.mutedText }}>
+                    <p
+                        style={{
+                            margin: 0,
+                            fontSize: "12.5px",
+                            lineHeight: 1.45,
+                            color: pal.mutedText
+                        }}
+                    >
                         {resolvedIntro}
                     </p>
 
@@ -209,11 +257,34 @@ export default function SyncDmLivePreview({
                             gap: "6px"
                         }}
                     >
-                        <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: pal.codeText, opacity: 0.82 }}>
+                        <div
+                            style={{
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                letterSpacing: "0.12em",
+                                textTransform: "uppercase",
+                                color: pal.codeText,
+                                opacity: 0.82
+                            }}
+                        >
                             {codeLabelDefault}
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-                            <code style={{ fontSize: "21px", fontWeight: 800, letterSpacing: "0.16em", color: pal.codeText }}>
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px"
+                            }}
+                        >
+                            <code
+                                style={{
+                                    fontSize: "21px",
+                                    fontWeight: 800,
+                                    letterSpacing: "0.16em",
+                                    color: pal.codeText
+                                }}
+                            >
                                 {sampleOtp}
                             </code>
                             <span
@@ -266,7 +337,8 @@ export default function SyncDmLivePreview({
                         }}
                     >
                         <p style={{ margin: 0 }}>
-                            <b>Security notice:</b> Never share this code with anyone. No company will ask you to forward it.
+                            <b>Security notice:</b> Never share this code with anyone. No company
+                            will ask you to forward it.
                         </p>
                         {effectiveFooter && (
                             <p style={{ margin: "4px 0 0", opacity: 0.9 }}>{effectiveFooter}</p>
@@ -284,7 +356,11 @@ export default function SyncDmLivePreview({
                         style={{ width: "100%" }}
                         onClick={() => setShowCustomize(v => !v)}
                     >
-                        {showCustomize ? "Hide Sync DM customization" : "Customize Sync DM card"}
+                        {showCustomize
+                            ? "Hide Sync DM customization"
+                            : hasCustomOverrides
+                              ? "Customize Sync DM card (customized)"
+                              : "Customize Sync DM card"}
                     </button>
 
                     {showCustomize && (
@@ -301,6 +377,28 @@ export default function SyncDmLivePreview({
                         >
                             <div className="field" style={{ margin: 0 }}>
                                 <label className="label" style={{ fontSize: "11.5px" }}>
+                                    Sync DM theme (defaults to saved Email theme)
+                                </label>
+                                <select
+                                    className="input"
+                                    value={customThemeId}
+                                    onChange={e =>
+                                        onChangeSyncDm({ ...syncDm, theme: e.target.value })
+                                    }
+                                >
+                                    <option value="">
+                                        Same as Email theme ({emailThemeLabel})
+                                    </option>
+                                    {dropdownThemes.map(t => (
+                                        <option key={t.value} value={t.value}>
+                                            {t.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="field" style={{ margin: 0 }}>
+                                <label className="label" style={{ fontSize: "11.5px" }}>
                                     Sync badge kicker (optional)
                                 </label>
                                 <input
@@ -313,6 +411,41 @@ export default function SyncDmLivePreview({
                                     }
                                 />
                             </div>
+
+                            <div className="field" style={{ margin: 0 }}>
+                                <label className="label" style={{ fontSize: "11.5px" }}>
+                                    Sync headline (optional — blank uses Email headline)
+                                </label>
+                                <input
+                                    className="input"
+                                    maxLength={100}
+                                    placeholder={interpolate(headline) || `Welcome to ${company}`}
+                                    value={syncDm?.headline || ""}
+                                    onChange={e =>
+                                        onChangeSyncDm({ ...syncDm, headline: e.target.value })
+                                    }
+                                />
+                            </div>
+
+                            <div className="field" style={{ margin: 0 }}>
+                                <label className="label" style={{ fontSize: "11.5px" }}>
+                                    Sync message intro (optional — blank uses Email body)
+                                </label>
+                                <textarea
+                                    className="input"
+                                    rows={2}
+                                    maxLength={500}
+                                    placeholder={
+                                        interpolate(bodyText) ||
+                                        `Enter the one-time code below for ${company}.`
+                                    }
+                                    value={syncDm?.intro || ""}
+                                    onChange={e =>
+                                        onChangeSyncDm({ ...syncDm, intro: e.target.value })
+                                    }
+                                />
+                            </div>
+
                             <div className="field" style={{ margin: 0 }}>
                                 <label className="label" style={{ fontSize: "11.5px" }}>
                                     Sync footer note (optional)
@@ -327,6 +460,7 @@ export default function SyncDmLivePreview({
                                     }
                                 />
                             </div>
+
                             <label
                                 style={{
                                     display: "inline-flex",
@@ -345,9 +479,39 @@ export default function SyncDmLivePreview({
                                 />
                                 <span>Show CTA button in Sync DM</span>
                             </label>
-                            <small style={{ fontSize: "11px", opacity: 0.75 }}>
-                                Click <b>Save</b> below to apply these Sync DM customizations.
-                            </small>
+
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "space-between",
+                                    gap: "8px",
+                                    marginTop: "2px"
+                                }}
+                            >
+                                <small style={{ fontSize: "11px", opacity: 0.75 }}>
+                                    Click <b>Save</b> below to apply.
+                                </small>
+                                {hasCustomOverrides && (
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm"
+                                        style={{ fontSize: "11px", padding: "3px 8px" }}
+                                        onClick={() =>
+                                            onChangeSyncDm({
+                                                theme: "",
+                                                kicker: "",
+                                                headline: "",
+                                                intro: "",
+                                                footerNote: "",
+                                                showCta: true
+                                            })
+                                        }
+                                    >
+                                        Reset to Email defaults
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>

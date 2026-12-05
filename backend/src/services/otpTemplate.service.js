@@ -375,11 +375,13 @@ export function buildSyncOtpCardContent({ app, purpose, expiryMinutes, email = "
     const syncDm = tpl.syncDm && typeof tpl.syncDm === "object" ? tpl.syncDm : {};
     const defaultKicker = meta?.badge ? String(meta.badge).replace(/^[^A-Za-z0-9]+/, "").trim() : "";
     const kicker = String(syncDm.kicker || "").trim() || defaultKicker;
-    const headline = interpolate(copy.headline || `Welcome to ${vars.companyName}`, vars).trim();
-    const intro = interpolate(
-        copy.bodyText || `Enter the one-time code below to verify your email for ${vars.companyName}.`,
-        vars
-    ).trim();
+    const rawHeadline = String(syncDm.headline || "").trim() || copy.headline || `Welcome to ${vars.companyName}`;
+    const headline = interpolate(rawHeadline, vars).trim();
+    const rawIntro =
+        String(syncDm.intro || "").trim() ||
+        copy.bodyText ||
+        `Enter the one-time code below to verify your email for ${vars.companyName}.`;
+    const intro = interpolate(rawIntro, vars).trim();
     const codeLabel = meta?.codeLabel || "EMAIL VERIFICATION CODE";
     const footerNote = String(syncDm.footerNote || "").trim() || meta?.note || "";
 

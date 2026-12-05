@@ -604,7 +604,10 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
     const t0 = app.template || {};
     const [theme, setTheme] = useState(t0.theme || "modern");
     const [syncDm, setSyncDm] = useState(() => ({
+        theme: t0.syncDm?.theme || "",
         kicker: t0.syncDm?.kicker || "",
+        headline: t0.syncDm?.headline || "",
+        intro: t0.syncDm?.intro || "",
         footerNote: t0.syncDm?.footerNote || "",
         showCta: t0.syncDm?.showCta !== false
     }));
@@ -842,11 +845,18 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                         app={app}
                         themeId={theme}
                         syncThemes={syncThemes}
+                        themeOptions={mergedThemeOptions}
                         sampleOtp={sampleOtp}
                         expiryMinutes={expiryMinutes}
                         headline={headline}
                         bodyText={bodyText}
                         ctaLabel={ctaLabel}
+                        kickerDefault={
+                            String(meta?.badge || "").replace(/^[^A-Za-z0-9]+/, "").trim() ||
+                            "VERIFICATION"
+                        }
+                        codeLabelDefault={meta?.codeLabel || "VERIFICATION CODE"}
+                        footerDefault={meta?.note || ""}
                         syncDm={syncDm}
                         onChangeSyncDm={setSyncDm}
                     />

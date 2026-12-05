@@ -351,11 +351,16 @@ const updateOtpTemplate = asyncHandler(async (req, res) => {
         syncDm:
             t.syncDm && typeof t.syncDm === "object"
                 ? {
+                      theme: /^[a-z0-9_-]{2,40}$/.test(String(t.syncDm.theme || "").trim().toLowerCase())
+                          ? String(t.syncDm.theme).trim().toLowerCase()
+                          : "",
                       kicker: String(t.syncDm.kicker || "").trim().slice(0, 40),
+                      headline: String(t.syncDm.headline || "").trim().slice(0, 100),
+                      intro: String(t.syncDm.intro || "").trim().slice(0, 500),
                       footerNote: String(t.syncDm.footerNote || "").trim().slice(0, 220),
                       showCta: t.syncDm.showCta !== false
                   }
-                : cur.syncDm || { kicker: "", footerNote: "", showCta: true },
+                : cur.syncDm || { theme: "", kicker: "", headline: "", intro: "", footerNote: "", showCta: true },
         supportEmail:
             typeof t.supportEmail === "string"
                 ? t.supportEmail.trim().slice(0, 120)
@@ -566,7 +571,7 @@ async function dispatchOtpCore({
                     code,
                     ttlSeconds: mins * 60,
                     esAppId: String(app._id),
-                    themeId: app.template?.theme || "modern",
+                    themeId: app.template?.syncDm?.theme || app.template?.theme || "modern",
                     ...buildSyncOtpCardContent({ app, purpose: cleanPurpose, expiryMinutes: mins, email: cleanEmail }),
                     brand: {
                         name: app.companyName,
