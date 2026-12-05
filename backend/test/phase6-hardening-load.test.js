@@ -178,3 +178,165 @@ test("syncThemes cache prioritizes THEME_SERVICE_URL and falls back to Sync API 
     assert.equal(cat.source, "theme_service");
     assert.equal(calls[0], "https://themes.example.com/api/themes");
 });
+
+test("vercel-themes /api/render-otp renders full HTML themes, escapes XSS, and falls back on unknown theme", async () => {
+    const { default: renderOtp } = await import("../../vercel-themes/api/render-otp.js");
+    const makeRes = () => ({
+        statusCode: 200,
+        headers: {},
+        body: null,
+        setHeader(k, v) {
+            this.headers[k.toLowerCase()] = v;
+        },
+        status(c) {
+            this.statusCode = c;
+            return this;
+        },
+        json(o) {
+            this.body = o;
+            return this;
+        },
+        end() {
+            return this;
+        }
+    });
+
+    const res = makeRes();
+    renderOtp(
+        {
+            method: "POST",
+            body: {
+                theme: "brutal",
+                ctx: {
+                    company: "Beyonder Ai",
+                    domain: "beyonder.app",
+                    website: "https://beyonder.app",
+                    headline: "Welcome <script>alert(1)</script>",
+                    body: "Your code is below",
+                    otp: "482910",
+                    mins: 10
+                }
+            }
+        },
+        res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.data.theme, "brutal");
+    assert.ok(res.body.data.html.includes("482910"));
+    assert.ok(!res.body.data.html.includes("<script>alert(1)</script>"), "XSS must be escaped");
+
+    const resUnknown = makeRes();
+    renderOtp({ method: "POST", body: { theme: "nonexistent", ctx: { otp: "111222" } } }, resUnknown);
+    assert.equal(resUnknown.statusCode, 200);
+    assert.equal(resUnknown.body.data.theme, "modern");
+    assert.equal(resUnknown.body.data.fallback, true);
+});
+
+test("vercel-themes /api/render-lead renders full Lead HTML themes and escapes XSS", async () => {
+    const { default: renderLead } = await import("../../vercel-themes/api/render-lead.js");
+    const makeRes = () => ({
+        statusCode: 200,
+        headers: {},
+        body: null,
+        setHeader(k, v) {
+            this.headers[k.toLowerCase()] = v;
+        },
+        status(c) {
+            this.statusCode = c;
+            return this;
+        },
+        json(o) {
+            this.body = o;
+            return this;
+        },
+        end() {
+            return this;
+        }
+    });
+
+    const res = makeRes();
+    renderLead(
+        {
+            method: "POST",
+            body: {
+                theme: "education",
+                opts: {
+                    senderName: "Anubhab",
+                    senderEmail: "user@example.com",
+                    subject: "Hello <b>World</b>",
+                    message: "Test inquiry"
+                }
+            }
+        },
+        res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.data.theme, "education");
+    assert.ok(res.body.data.html.includes("Test inquiry"));
+    assert.ok(!res.body.data.html.includes("<b>World</b>"), "HTML in subject must be escaped");
+});
+
+test("Thin emailThemes & leadEmailThemes clients use remote server and gracefully fall back when offline", async () => {
+    const { renderThemeHtmlRemote } = await import("../src/services/emailThemes.js");
+    const { renderLeadThemeHtmlRemote } = await import("../src/services/leadEmailThemes.js");
+
+    const remoteOtp = await renderThemeHtmlRemote(
+        "brutal",
+        { company: "Beyonder Ai", otp: "123456", mins: 5 },
+        {
+            baseUrl: "https://themes.example.com",
+            fetchImpl: async () => ({
+                ok: true,
+                json: async () => ({
+                    success: true,
+                    data: { html: "<!DOCTYPE html><html><body>REMOTE_BRUTAL_OTP_123456_TEMPLATE_OK</body></html>" }
+                })
+            })
+        }
+    );
+    assert.ok(remoteOtp.includes("REMOTE_BRUTAL_OTP_123456"));
+
+    const fallbackOtp = await renderThemeHtmlRemote(
+        "brutal",
+        { company: "Beyonder Ai", otp: "654321", mins: 5 },
+        {
+            baseUrl: "https://themes.example.com",
+            fetchImpl: async () => {
+                throw new Error("network down");
+            }
+        }
+    );
+    assert.ok(fallbackOtp.includes("654321"), "Fallback HTML must still contain OTP code");
+
+    const fallbackLead = await renderLeadThemeHtmlRemote(
+        "classic",
+        { senderName: "Test", senderEmail: "a@b.com", subject: "Hi", message: "Lead body text" },
+        {
+            baseUrl: "https://themes.example.com",
+            fetchImpl: async () => ({ ok: false, status: 503 })
+        }
+    );
+    assert.ok(fallbackLead.includes("Lead body text"), "Fallback Lead HTML must still contain message");
+});
+
+test("renderCoBrandedOtpEmail (async) produces subject, html, and text cleanly", async () => {
+    const { renderCoBrandedOtpEmail } = await import("../src/services/otpTemplate.service.js");
+    const out = await renderCoBrandedOtpEmail({
+        app: {
+            companyName: "Beyonder Ai",
+            domain: "beyonder.app",
+            websiteUrl: "https://beyonder.app",
+            logoUrl: "https://beyonder.app/logo.png",
+            template: { theme: "brutal", expiryMinutes: 10 }
+        },
+        otp: "998877",
+        email: "user@example.com",
+        expiryMinutes: 10,
+        purpose: "register"
+    });
+    assert.ok(out.subject.includes("998877"));
+    assert.ok(out.html.includes("998877"));
+    assert.ok(out.text.includes("998877"));
+});

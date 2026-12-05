@@ -163,7 +163,7 @@ export default async function handler(req, res) {
                 }
             }
             if (finalChannel !== "sync") {
-                const rendered = renderCoBrandedOtpEmail({
+                const rendered = await renderCoBrandedOtpEmail({
                     app,
                     otp: code,
                     email: cleanEmail,

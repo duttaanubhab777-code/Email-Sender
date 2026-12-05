@@ -9,7 +9,7 @@
 // mailer.service.js ও email.service.js দুটোই নিরাপদে এটা ব্যবহার করতে পারে।
 // =====================================================================
 
-import { renderLeadThemeHtml } from "./leadEmailThemes.js";
+import { renderLeadThemeHtmlRemote } from "./leadEmailThemes.js";
 
 // Cloudinary তে আপলোড করা badge logo (frontend এর embedForm.js এর সাথে একই ছবি)
 const DEFAULT_LOGO =
@@ -100,7 +100,7 @@ ${body}
 // ---------------------------------------------------------------------
 // 1) নতুন লিড (কন্টাক্ট ফর্ম থেকে মেসেজ এলে মালিকের কাছে যায় — ২৫টি থিম)
 // ---------------------------------------------------------------------
-export const buildLeadHtml = ({
+export const buildLeadHtml = async ({
     senderName,
     senderEmail,
     subject,
@@ -109,7 +109,7 @@ export const buildLeadHtml = ({
     sourceUrl,
     emailTheme = "classic"
 }) =>
-    renderLeadThemeHtml(emailTheme, {
+    renderLeadThemeHtmlRemote(emailTheme, {
         senderName,
         senderEmail,
         subject,

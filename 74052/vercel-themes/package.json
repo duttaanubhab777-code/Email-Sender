@@ -1,0 +1,7 @@
+{
+  "name": "email-sender-theme-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dedicated lightweight Vercel Theme Service shared by Email Sender and Sync (zero DB, zero cronjobs)"
+}

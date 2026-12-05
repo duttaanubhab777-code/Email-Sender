@@ -57,7 +57,7 @@ import SmartHelperModals from "./components/SmartHelperModals";
 import LivePlaygroundAccordion from "./components/LivePlaygroundAccordion";
 import SyncVerificationCard from "./components/SyncVerificationCard.jsx";
 import logoMark from "../../assets/logo-mark.png";
-import { renderThemeHtml } from "../../lib/emailThemes";
+import { renderThemeHtml, renderThemeHtmlRemote } from "../../lib/emailThemes";
 import { FLOW_META, FROM_NAME_OPTIONS } from "../../lib/otpFlowMeta";
 import {
     DELIVERY_POLICY_OPTIONS,
@@ -612,11 +612,18 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         showCta: t0.syncDm?.showCta !== false
     }));
     const [syncThemes, setSyncThemes] = useState([]);
+    const [themeServiceUrl, setThemeServiceUrl] = useState(
+        () => String(import.meta.env.VITE_THEME_SERVICE_URL || "").trim().replace(/\/+$/, "")
+    );
     useEffect(() => {
         let alive = true;
         getSyncCardThemes()
             .then(data => {
-                if (alive && Array.isArray(data?.themes)) setSyncThemes(data.themes);
+                if (!alive) return;
+                if (Array.isArray(data?.themes)) setSyncThemes(data.themes);
+                if (data?.themeServiceUrl) {
+                    setThemeServiceUrl(String(data.themeServiceUrl).trim().replace(/\/+$/, ""));
+                }
             })
             .catch(() => {});
         return () => { alive = false; };
@@ -763,26 +770,69 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
 
     const isDarkPreview = ["dark", "neon", "terminal", "aurora", "tech", "gaming", "crypto", "realestate"].includes(theme);
     const [frameHeight, setFrameHeight] = useState(660);
-    const previewHtml = renderThemeHtml(theme, {
-        company: app.companyName,
-        domain: app.domain,
-        website: app.websiteUrl,
-        logo: app.logoUrl,
-        senderLogo: logoMark,
-        join: "/handshake-badge.png",
-        accent: accentColor,
-        headline: interp(headline, vars),
-        body: interp(bodyText, vars),
-        cta: ctaLabel.trim() ? interp(ctaLabel, vars) : "",
-        codeLabel: meta?.codeLabel || "One-time verification code",
-        badge: meta?.badge || "",
-        note: meta?.note || "",
-        otp: sampleOtp,
-        mins: Number(expiryMinutes) || 5,
-        support: supportEmail.trim(),
-        subject: interp(subject, vars),
-        preheader: ""
-    });
+    const previewCtx = useMemo(
+        () => ({
+            company: app.companyName,
+            domain: app.domain,
+            website: app.websiteUrl,
+            logo: app.logoUrl,
+            senderLogo: logoMark,
+            join: "/handshake-badge.png",
+            accent: accentColor,
+            headline: interp(headline, vars),
+            body: interp(bodyText, vars),
+            cta: ctaLabel.trim() ? interp(ctaLabel, vars) : "",
+            codeLabel: meta?.codeLabel || "One-time verification code",
+            badge: meta?.badge || "",
+            note: meta?.note || "",
+            otp: sampleOtp,
+            mins: Number(expiryMinutes) || 5,
+            support: supportEmail.trim(),
+            subject: interp(subject, vars),
+            preheader: ""
+        }),
+        [
+            app.companyName,
+            app.domain,
+            app.websiteUrl,
+            app.logoUrl,
+            accentColor,
+            headline,
+            bodyText,
+            ctaLabel,
+            meta?.codeLabel,
+            meta?.badge,
+            meta?.note,
+            sampleOtp,
+            expiryMinutes,
+            supportEmail,
+            subject
+        ]
+    );
+    const fallbackPreviewHtml = useMemo(
+        () => renderThemeHtml(theme, previewCtx),
+        [theme, previewCtx]
+    );
+    const [remotePreviewHtml, setRemotePreviewHtml] = useState("");
+    useEffect(() => {
+        if (!themeServiceUrl) {
+            setRemotePreviewHtml("");
+            return;
+        }
+        let cancelled = false;
+        const timer = setTimeout(() => {
+            renderThemeHtmlRemote(theme, previewCtx, { baseUrl: themeServiceUrl })
+                .then(html => {
+                    if (!cancelled && html) setRemotePreviewHtml(html);
+                })
+                .catch(() => {});
+        }, 200);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [theme, previewCtx, themeServiceUrl]);
+    const previewHtml = remotePreviewHtml || fallbackPreviewHtml;
 
     const handleFrameLoad = e => {
         try {

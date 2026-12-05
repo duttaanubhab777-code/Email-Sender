@@ -6,7 +6,7 @@ const oneLine = v => String(v ?? "").replace(/[\r\n]+/g, " ").trim();
 
 // ফর্ম পূরণকারী যা-ই লিখুক, ইমেইলে HTML হিসেবে চলবে না (emailTheme এর ভেতরে সব escape করা হয়)
 const sendEmailService = async options => {
-    const html = buildLeadHtml({
+    const html = await buildLeadHtml({
         senderName: options.senderName,
         senderEmail: options.senderEmail,
         subject: options.subject,

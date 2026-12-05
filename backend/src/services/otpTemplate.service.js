@@ -1,4 +1,4 @@
-import { renderThemeHtml, isTheme } from "./emailThemes.js";
+import { renderThemeHtmlRemote, isTheme } from "./emailThemes.js";
 
 // Co-Branded OTP Email Template Renderer + 1-Click Auto-Generator
 // Locked defaults: Co-Branded Collaboration Header ([Company Logo] 🤝 [Email Sender]),
@@ -277,7 +277,7 @@ export function copyForPurpose(app, purpose) {
     };
 }
 
-export function renderCoBrandedOtpEmail({
+export async function renderCoBrandedOtpEmail({
     app,
     otp,
     email,
@@ -317,7 +317,7 @@ export function renderCoBrandedOtpEmail({
     const badge = meta ? meta.badge : "";
     const supportEmail = tpl.supportEmail ? String(tpl.supportEmail).trim() : "";
 
-    const html = renderThemeHtml(theme, {
+    const html = await renderThemeHtmlRemote(theme, {
         company: app.companyName,
         domain: app.domain,
         website: app.websiteUrl,

@@ -58,6 +58,7 @@ export const createSyncThemesCache = ({
                     cachedUrl = url;
                     cached = {
                         source: sourceName,
+                        themeServiceUrl: trimUrl(getThemeServiceUrl()),
                         defaultThemeId: data.defaultThemeId || "modern",
                         etag,
                         themes: data.themes
@@ -98,6 +99,7 @@ export const createSyncThemesCache = ({
 
         return {
             source: "fallback",
+            themeServiceUrl: trimUrl(getThemeServiceUrl()),
             defaultThemeId: "modern",
             etag: "",
             themes: fallbackThemes(),

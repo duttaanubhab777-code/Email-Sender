@@ -26,7 +26,8 @@ import { LEAD_THEME_OPTIONS } from "../../lib/popOptions";
 import {
     LEAD_THEMES,
     getLeadThemeMeta,
-    renderLeadThemeHtml
+    renderLeadThemeHtml,
+    renderLeadThemeHtmlRemote
 } from "../../lib/leadEmailThemes";
 import MailLanguageSheet from "./MailLanguageSheet";
 import { LangBrandIcon } from "../otp/components/OtpBrandIcons";
@@ -170,11 +171,18 @@ export default function MailSend() {
     // Gmail template theme state (persisted per API key — select only, no edit fields)
     const [themeByKey, setThemeByKey] = useState({});
     const [syncLeadThemes, setSyncLeadThemes] = useState([]);
+    const [themeServiceUrl, setThemeServiceUrl] = useState(
+        () => String(import.meta.env.VITE_THEME_SERVICE_URL || "").trim().replace(/\/+$/, "")
+    );
     useEffect(() => {
         let alive = true;
         getSyncCardThemes()
             .then(res => {
-                if (alive && Array.isArray(res?.themes)) setSyncLeadThemes(res.themes);
+                if (!alive) return;
+                if (Array.isArray(res?.themes)) setSyncLeadThemes(res.themes);
+                if (res?.themeServiceUrl) {
+                    setThemeServiceUrl(String(res.themeServiceUrl).trim().replace(/\/+$/, ""));
+                }
             })
             .catch(() => {});
         return () => { alive = false; };
@@ -295,24 +303,41 @@ export default function MailSend() {
     const previewMessage =
         form.message.trim() || "This is a test message from my dashboard.";
 
-    const mailPreviewHtml = useMemo(
-        () =>
-            renderLeadThemeHtml(emailTheme, {
-                senderName: previewSenderName,
-                senderEmail: previewSenderEmail,
-                subject: previewSubject,
-                message: previewMessage,
-                ipAddress: "203.0.113.42",
-                sourceUrl: "https://yourwebsite.com/contact"
-            }),
-        [
-            emailTheme,
-            previewSenderName,
-            previewSenderEmail,
-            previewSubject,
-            previewMessage
-        ]
+    const leadPreviewOpts = useMemo(
+        () => ({
+            senderName: previewSenderName,
+            senderEmail: previewSenderEmail,
+            subject: previewSubject,
+            message: previewMessage,
+            ipAddress: "203.0.113.42",
+            sourceUrl: "https://yourwebsite.com/contact"
+        }),
+        [previewSenderName, previewSenderEmail, previewSubject, previewMessage]
     );
+    const fallbackMailPreviewHtml = useMemo(
+        () => renderLeadThemeHtml(emailTheme, leadPreviewOpts),
+        [emailTheme, leadPreviewOpts]
+    );
+    const [remoteMailPreviewHtml, setRemoteMailPreviewHtml] = useState("");
+    useEffect(() => {
+        if (!themeServiceUrl) {
+            setRemoteMailPreviewHtml("");
+            return;
+        }
+        let cancelled = false;
+        const timer = setTimeout(() => {
+            renderLeadThemeHtmlRemote(emailTheme, leadPreviewOpts, { baseUrl: themeServiceUrl })
+                .then(html => {
+                    if (!cancelled && html) setRemoteMailPreviewHtml(html);
+                })
+                .catch(() => {});
+        }, 200);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [emailTheme, leadPreviewOpts, themeServiceUrl]);
+    const mailPreviewHtml = remoteMailPreviewHtml || fallbackMailPreviewHtml;
 
     const handleMailFrameLoad = e => {
         try {
