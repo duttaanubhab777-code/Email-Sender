@@ -121,3 +121,37 @@ curl -s "<SYNC_URL>/api/v1/health"
 curl -s "<ES_RENDER_URL>/api/v1/otp-apps/sync-themes" \
   -H "Authorization: Bearer <ES_USER_JWT>"
 ```
+
+
+## 6. Phase 4 — App Link & Verification Additions
+
+| Deployment | Env Variable | Status | Default | Purpose |
+|---|---|---|---|---|
+| **Sync `vercel-api`** | `SYNC_PHASE4_APP_LINKS_ENABLED` | **New (Phase 4)** | `"false"` | Enables `/api/v1/app-links` provisioning & domain verification endpoint |
+| **Sync `vercel-api`** | `SYNC_PROVISIONING_KEY` | **New (Phase 4)** | `""` | Separate scoped secret (min 16 chars) shared ONLY between ES Render backend and Sync `vercel-api` |
+| **Sync `vercel-api`** | `SYNC_REQUIRE_APPROVAL_MODE` | **New (Phase 4)** | `"false"` | Single switch: `"false"` = `auto_approved` mode, `"true"` = new apps start in `pending` admin queue |
+| **ES `backend` (Render)** | `SYNC_PROVISIONING_KEY` | **New (Phase 4)** | `""` | Must match `SYNC_PROVISIONING_KEY` on Sync `vercel-api` |
+
+### Phase 4 Manual Test (`curl`)
+
+```bash
+# 1. Verify Sync health shows appLinks: true and provisioningConfigured: true
+curl -s "<SYNC_URL>/api/v1/health"
+
+# 2. Request Sync verification for an ES OTP App (returns .well-known token)
+curl -s -X POST "<ES_RENDER_URL>/api/v1/otp-apps/<APP_ID>/sync-verification/request" \
+  -H "Authorization: Bearer <ES_USER_JWT>"
+
+# 3. Verify .well-known/sync-verify.txt domain ownership
+curl -s -X POST "<ES_RENDER_URL>/api/v1/otp-apps/<APP_ID>/sync-verification/verify-domain" \
+  -H "Authorization: Bearer <ES_USER_JWT>" \
+  -H "Content-Type: application/json" \
+  -d '{"method":"well_known"}'
+
+# 4. List pending ES apps in Sync shared admin queue & approve
+curl -s "<SYNC_RENDER_URL>/api/v1/admin/app-links?status=pending" \
+  -H "Authorization: Bearer <SYNC_ADMIN_JWT>"
+
+curl -s -X POST "<SYNC_RENDER_URL>/api/v1/admin/app-links/<LINK_ID>/approve" \
+  -H "Authorization: Bearer <SYNC_ADMIN_JWT>"
+```

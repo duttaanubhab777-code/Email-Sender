@@ -52,6 +52,20 @@ const otpAppSchema = new mongoose.Schema(
             unique: true,
             index: true
         },
+        // ---- Sync Identity & Verification (Phase 4 — মালিক সরাসরি approved করতে পারবে না) ----
+        syncIdentity: {
+            syncDeliveryEnabled: { type: Boolean, default: false },
+            verification: {
+                type: String,
+                enum: ["auto_approved", "pending", "approved", "rejected", "revoked"],
+                default: "auto_approved"
+            },
+            domainVerified: { type: Boolean, default: false },
+            domainVerifyToken: { type: String, default: "" },
+            reviewNote: { type: String, default: "" },
+            lastSyncedAt: { type: Date, default: null }
+        },
+
         isActive: {
             type: Boolean,
             default: true

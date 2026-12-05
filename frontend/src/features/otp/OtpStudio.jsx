@@ -54,6 +54,7 @@ import EndpointField from "./components/EndpointField";
 import HostTestSheet from "./components/HostTestSheet";
 import SmartHelperModals from "./components/SmartHelperModals";
 import LivePlaygroundAccordion from "./components/LivePlaygroundAccordion";
+import SyncVerificationCard from "./components/SyncVerificationCard.jsx";
 import logoMark from "../../assets/logo-mark.png";
 import { renderThemeHtml } from "../../lib/emailThemes";
 import { FLOW_META, FROM_NAME_OPTIONS } from "../../lib/otpFlowMeta";
@@ -1711,6 +1712,8 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                     </div>
                 )}
             </section>
+
+            <SyncVerificationCard app={app} />
 
             {/* Live Test Playground — ডিফল্টভাবে collapsed অ্যাকর্ডিয়ন */}
             <LivePlaygroundAccordion

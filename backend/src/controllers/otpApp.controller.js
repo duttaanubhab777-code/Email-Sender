@@ -22,6 +22,14 @@ import {
 } from "../services/sync.service.js";
 import { enforceOtpRateLimit } from "../services/otpRateLimit.service.js";
 import { getSyncThemesCatalogue } from "../services/syncThemes.service.js";
+import {
+    getSyncAppLinkStatus,
+    isProvisioningConfigured,
+    isReservedAppName,
+    requestSyncAppVerification,
+    syncAppLinkUpsert,
+    triggerSyncDomainVerify
+} from "../services/syncProvisioning.service.js";
 import { isTheme } from "../services/emailThemes.js";
 import {
     autoGenerateTemplate,
@@ -158,6 +166,9 @@ const createOtpApp = asyncHandler(async (req, res) => {
     }
 
     const brand = validateBrandFields(req.body);
+    if (isReservedAppName(brand.companyName)) {
+        throw new ApiError(400, `App name '${brand.companyName}' is reserved and cannot be used`);
+    }
     const localLogo = req.file?.path;
     if (!localLogo) {
         throw new ApiError(400, "Company logo image is required");
@@ -216,11 +227,26 @@ const updateOtpApp = asyncHandler(async (req, res) => {
         domain: req.body.domain ?? app.domain,
         websiteUrl: req.body.websiteUrl ?? app.websiteUrl
     });
+    if (isReservedAppName(nextBrand.companyName)) {
+        throw new ApiError(400, `App name '${nextBrand.companyName}' is reserved and cannot be used`);
+    }
+
+    const identityChanged =
+        nextBrand.companyName !== app.companyName ||
+        nextBrand.domain !== app.domain ||
+        Boolean(req.file?.path);
+    const domainChanged = nextBrand.domain !== app.domain;
 
     app.companyName = nextBrand.companyName;
     app.description = nextBrand.description;
     app.domain = nextBrand.domain;
     app.websiteUrl = nextBrand.websiteUrl;
+
+    if (identityChanged && app.syncIdentity?.verification === "approved") {
+        app.syncIdentity.verification = "pending";
+        if (domainChanged) app.syncIdentity.domainVerified = false;
+        app.syncIdentity.reviewNote = "Re-review required after brand/domain/logo update";
+    }
 
     if (req.body.deliveryPolicy === "auto" || req.body.deliveryPolicy === "email_only") {
         app.deliveryPolicy = req.body.deliveryPolicy;
@@ -249,6 +275,9 @@ const updateOtpApp = asyncHandler(async (req, res) => {
     }
 
     await app.save();
+    if (identityChanged && isProvisioningConfigured()) {
+        syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => {});
+    }
     return res
         .status(200)
         .json(new ApiResponse(200, app, "OTP app updated successfully"));
@@ -886,9 +915,134 @@ const listSyncThemes = asyncHandler(async (req, res) => {
     );
 });
 
+
+// 13. Phase 4: Sync Verification Status / Request / Domain Check (.well-known)
+const getAppSyncVerification = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    if (!isProvisioningConfigured()) {
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                {
+                    linked: false,
+                    provisioningConfigured: false,
+                    esAppId: String(app._id),
+                    verification: app.syncIdentity?.verification || "auto_approved",
+                    domainVerified: Boolean(app.syncIdentity?.domainVerified),
+                    domainVerifyToken: app.syncIdentity?.domainVerifyToken || ""
+                },
+                "Local Sync verification status"
+            )
+        );
+    }
+
+    const remote = await getSyncAppLinkStatus(app._id);
+    if (!remote.ok) {
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                {
+                    linked: false,
+                    esAppId: String(app._id),
+                    verification: app.syncIdentity?.verification || "auto_approved",
+                    domainVerified: Boolean(app.syncIdentity?.domainVerified),
+                    domainVerifyToken: app.syncIdentity?.domainVerifyToken || "",
+                    syncWarning: remote.message
+                },
+                "Cached Sync verification status"
+            )
+        );
+    }
+
+    if (remote.data?.linked) {
+        app.syncIdentity = {
+            ...(app.syncIdentity || {}),
+            syncDeliveryEnabled: Boolean(remote.data.syncDeliveryEnabled),
+            verification: remote.data.verification || "auto_approved",
+            domainVerified: Boolean(remote.data.domainVerified),
+            domainVerifyToken: remote.data.domainVerifyToken || "",
+            reviewNote: remote.data.reviewNote || "",
+            lastSyncedAt: new Date()
+        };
+        await app.save();
+    }
+
+    return res.status(200).json(
+        new ApiResponse(200, remote.data, "Sync verification status fetched")
+    );
+});
+
+const requestAppSyncVerification = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    if (isReservedAppName(app.companyName)) {
+        throw new ApiError(400, `App name '${app.companyName}' is reserved and cannot be verified`);
+    }
+    if (!isProvisioningConfigured()) {
+        throw new ApiError(503, "Sync verification is not configured on the server yet");
+    }
+
+    const remote = await requestSyncAppVerification({ app, ownerEmail: req.user?.email || "" });
+    if (!remote.ok) throw new ApiError(remote.status || 502, remote.message);
+
+    app.syncIdentity = {
+        ...(app.syncIdentity || {}),
+        syncDeliveryEnabled: true,
+        verification: remote.data?.verification || "pending",
+        domainVerified: Boolean(remote.data?.domainVerified),
+        domainVerifyToken: remote.data?.domainVerifyToken || "",
+        reviewNote: remote.data?.reviewNote || "",
+        lastSyncedAt: new Date()
+    };
+    await app.save();
+
+    return res.status(200).json(
+        new ApiResponse(200, remote.data, "Sync verification requested")
+    );
+});
+
+const verifyAppSyncDomain = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid app id");
+    const app = await OtpApp.findOne({ _id: id, user: req.user._id });
+    if (!app) throw new ApiError(404, "OTP app not found");
+
+    if (!isProvisioningConfigured()) {
+        throw new ApiError(503, "Sync verification is not configured on the server yet");
+    }
+    const method = req.body?.method === "dns_txt" ? "dns_txt" : "well_known";
+    const remote = await triggerSyncDomainVerify({ esAppId: app._id, method });
+    if (!remote.ok) throw new ApiError(remote.status || 502, remote.message);
+
+    if (remote.data) {
+        app.syncIdentity = {
+            ...(app.syncIdentity || {}),
+            verification: remote.data.verification || app.syncIdentity?.verification || "pending",
+            domainVerified: Boolean(remote.data.domainVerified),
+            domainVerifyToken: remote.data.domainVerifyToken || app.syncIdentity?.domainVerifyToken || "",
+            lastSyncedAt: new Date()
+        };
+        await app.save();
+    }
+
+    return res.status(200).json(
+        new ApiResponse(200, remote.data, remote.data?.domainVerified ? "Domain verified" : "Domain not verified yet")
+    );
+});
+
 export {
     listOtpApps,
     listSyncThemes,
+    getAppSyncVerification,
+    requestAppSyncVerification,
+    verifyAppSyncDomain,
     createOtpApp,
     updateOtpApp,
     updateOtpTemplate,

@@ -413,6 +413,15 @@ export const OTP_API_BASE = (
 
 export const getOtpApps = signal => request("/otp-apps", { signal });
 export const getSyncCardThemes = signal => request("/otp-apps/sync-themes", { signal });
+export const getSyncVerificationStatus = (id, signal) =>
+    request(`/otp-apps/${id}/sync-verification`, { signal });
+export const requestSyncVerification = id =>
+    request(`/otp-apps/${id}/sync-verification/request`, { method: "POST" });
+export const verifySyncAppDomain = (id, method = "well_known") =>
+    request(`/otp-apps/${id}/sync-verification/verify-domain`, {
+        method: "POST",
+        body: { method }
+    });
 export const createOtpApp = formData =>
     request("/otp-apps", { method: "POST", body: formData });
 export const updateOtpApp = (id, body) =>
