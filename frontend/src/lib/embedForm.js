@@ -9,13 +9,59 @@ export const LOGO_URL =
 export const LOGO_FALLBACK =
     "https://res.cloudinary.com/khvkgpxq/image/upload/w_64,h_64,c_fit,f_auto,q_auto/v1791551108/badge-logo.png";
 
+const LIGHT = `--es-bg:#fff;--es-bd:#dde7f6;--es-tx:#0a1b33;--es-mu:#5f7396;--es-in:#f6f9ff;--es-inb:#c9d8ee;--es-ac:#1a6dff;--es-ac2:#19c3ff;--es-or:#ff6a00;--es-or2:#ffa11f;--es-ring:rgba(26,109,255,.2);--es-err:#d92d38;--es-sh:0 18px 50px rgba(20,70,170,.14);--es-link:#0b57c4`;
 const DARK = `--es-bg:#0b1730;--es-bd:#1c3560;--es-tx:#e8f0ff;--es-mu:#93a9cf;--es-in:#071126;--es-inb:#2a4676;--es-ac:#3d94ff;--es-ac2:#22d0ff;--es-or:#ff8a2a;--es-or2:#ffb347;--es-ring:rgba(61,148,255,.3);--es-err:#ff7b7b;--es-sh:0 24px 60px rgba(0,0,0,.55);--es-link:#7ab8ff;`;
 
-export const ES_CSS = `.es-form{--es-bg:#fff;--es-bd:#dde7f6;--es-tx:#0a1b33;--es-mu:#5f7396;--es-in:#f6f9ff;--es-inb:#c9d8ee;--es-ac:#1a6dff;--es-ac2:#19c3ff;--es-or:#ff6a00;--es-or2:#ffa11f;--es-ring:rgba(26,109,255,.2);--es-err:#d92d38;--es-sh:0 18px 50px rgba(20,70,170,.14);--es-link:#0b57c4}
+const POP_CSS = `.es-btn svg,.es-plane{width:19px;height:19px;fill:#fff;transition:transform .35s}
+.es-btn:hover svg{transform:translate(4px,-3px) rotate(-8deg)}
+.es-btn:disabled{opacity:.92;cursor:progress;transform:none}
+.es-form.is-busy .es-btn svg,.es-btn:disabled svg,.es-root.is-busy .es-plane{animation:es-fly 1.15s cubic-bezier(.5,0,.75,.4) infinite}
+@keyframes es-fly{0%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 0 0 rgba(255,255,255,0))}22%{opacity:1;transform:translate(-4px,4px) rotate(-14deg) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 0 0 rgba(255,255,255,0))}60%{opacity:1;transform:translate(46px,-32px) rotate(8deg) scale(.8);filter:drop-shadow(-7px 7px 0 rgba(255,255,255,.4)) drop-shadow(-14px 14px 0 rgba(255,255,255,.2))}78%{opacity:0;transform:translate(84px,-56px) rotate(10deg) scale(.45);filter:drop-shadow(-10px 10px 0 rgba(255,255,255,.2)) drop-shadow(-20px 20px 0 rgba(255,255,255,0))}79%{opacity:0;transform:translate(-64px,46px) rotate(-8deg) scale(.45);filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 0 0 rgba(255,255,255,0))}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 0 0 rgba(255,255,255,0))}}
+.es-hp{position:absolute;left:-9999px;width:0;height:0;opacity:0}
+.es-done{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:20px;text-align:center;outline:none;background:rgba(5,14,32,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.es-form>.es-done,.es-root>.es-done{position:fixed;z-index:2147483000}
+.es-form.is-sent>.es-done,.es-root.is-sent>.es-done{display:flex;animation:es-fade .3s both}
+.es-pop{position:relative;width:100%;max-width:372px;padding:36px 26px 26px;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:28px;box-shadow:0 34px 90px rgba(0,0,0,.5);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:es-pop .65s cubic-bezier(.34,1.56,.64,1) both}
+.es-pop::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--es-ac),var(--es-ac2),var(--es-or2),var(--es-or))}
+.es-pop::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(240px 170px at 50% 0,rgba(26,109,255,.18),transparent 70%)}
+.es-pop>*{position:relative;z-index:1}
+.es-check{position:relative;width:120px;height:120px;margin:0 auto 16px}
+.es-check svg.es-tick{display:block;width:120px;height:120px;overflow:visible;animation:es-bounce .8s .1s cubic-bezier(.34,1.56,.64,1) both}
+.es-tick .es-line{fill:none;stroke:var(--es-ac);stroke-width:2.6;stroke-dasharray:145;stroke-dashoffset:145;animation:es-draw .7s .15s ease forwards}
+.es-tick .es-disc{fill:var(--es-ac);stroke:none;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:es-disc .5s .5s cubic-bezier(.34,1.56,.64,1) forwards}
+.es-tick path{fill:none;stroke:#fff;stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:es-draw .45s .85s ease forwards}
+@keyframes es-draw{to{stroke-dashoffset:0}}
+@keyframes es-disc{to{transform:scale(1)}}
+@keyframes es-fade{from{opacity:0}to{opacity:1}}
+@keyframes es-pop{0%{opacity:0;transform:translateY(26px) scale(.82)}100%{opacity:1;transform:none}}
+@keyframes es-bounce{0%{opacity:0;transform:scale(.4) rotate(-12deg)}100%{opacity:1;transform:none}}
+.es-wave{position:absolute;inset:6px;border-radius:50%;border:2px solid var(--es-ac);opacity:0;animation:es-wave 1.6s .8s ease-out 2}
+.es-wave.w2{animation-delay:1.15s;border-color:var(--es-or)}
+@keyframes es-wave{0%{opacity:.6;transform:scale(.9)}100%{opacity:0;transform:scale(1.9)}}
+.es-sparks{position:absolute;left:50%;top:50%;width:0;height:0}
+.es-sparks i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--es-ac);opacity:0;animation:es-burst .95s .85s ease-out forwards}
+.es-sparks i:nth-child(even){background:var(--es-or)}
+.es-sparks i:nth-child(1){--a:0deg}
+.es-sparks i:nth-child(2){--a:45deg}
+.es-sparks i:nth-child(3){--a:90deg}
+.es-sparks i:nth-child(4){--a:135deg}
+.es-sparks i:nth-child(5){--a:180deg}
+.es-sparks i:nth-child(6){--a:225deg}
+.es-sparks i:nth-child(7){--a:270deg}
+.es-sparks i:nth-child(8){--a:315deg}
+@keyframes es-burst{0%{opacity:1;transform:rotate(var(--a)) translateY(-50px) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-104px) scale(.3)}}
+.es-pop h3{margin:0 0 8px;font-size:25px;font-weight:800;letter-spacing:-.01em;background:linear-gradient(100deg,var(--es-ac),var(--es-ac2));-webkit-background-clip:text;background-clip:text;color:transparent;animation:es-up .5s .8s both}
+.es-pop p{margin:0 auto 22px;max-width:300px;font-size:15px;line-height:1.6;color:var(--es-mu);animation:es-up .5s .92s both}
+.es-again{display:block;width:100%;padding:13px 18px;font:inherit;font-size:15.5px;font-weight:800;color:#fff;background:linear-gradient(110deg,var(--es-ac),var(--es-ac2));border:0;border-radius:14px;cursor:pointer;box-shadow:0 10px 22px var(--es-ring);transition:transform .15s,box-shadow .25s;animation:es-up .5s 1.05s both}
+.es-again:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(255,106,0,.3)}
+.es-again:active{transform:translateY(0)}
+@keyframes es-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}`;
+
+export const ES_CSS = `.es-form{${LIGHT}}
 @media (prefers-color-scheme:dark){.es-form:not([data-theme="light"]){${DARK}}}
 .es-form[data-theme="dark"]{${DARK}}
 .es-form,.es-form *{box-sizing:border-box}
-.es-form{position:relative;max-width:480px;margin:0 auto;padding:30px 28px 20px;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:24px;box-shadow:var(--es-sh);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .25s,border-color .25s;animation:es-in .75s cubic-bezier(.22,1,.36,1) both}
+.es-form{position:relative;max-width:480px;margin:0 auto;padding:30px 28px 20px;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:24px;box-shadow:var(--es-sh);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .25s,border-color .25s;animation:es-in .75s cubic-bezier(.22,1,.36,1) backwards}
 .es-form::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--es-ac),var(--es-ac2),var(--es-or2),var(--es-or),var(--es-ac));background-size:300% 100%;animation:es-bar 6s linear infinite}
 .es-form::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(260px 200px at 100% 0,rgba(255,122,26,.13),transparent 70%),radial-gradient(280px 220px at 0 100%,rgba(26,109,255,.14),transparent 70%)}
 .es-form>*{position:relative;z-index:1}
@@ -49,27 +95,7 @@ export const ES_CSS = `.es-form{--es-bg:#fff;--es-bd:#dde7f6;--es-tx:#0a1b33;--e
 @keyframes es-shine{0%,55%{left:-70%}100%{left:140%}}
 .es-btn:hover{transform:translateY(-2px);background-position:100% 0;box-shadow:0 14px 28px rgba(255,106,0,.32)}
 .es-btn:active{transform:translateY(0)}
-.es-btn svg{width:19px;height:19px;fill:#fff;transition:transform .35s}
-.es-btn:hover svg{transform:translate(4px,-3px) rotate(-8deg)}
-.es-btn:disabled{opacity:.85;cursor:progress;transform:none}
-.es-form.is-busy .es-btn svg{animation:es-take .9s ease-in infinite}
-@keyframes es-take{0%{transform:translate(0,0)}70%{transform:translate(26px,-18px);opacity:0}71%{transform:translate(-18px,12px);opacity:0}100%{transform:translate(0,0);opacity:1}}
-.es-hp{position:absolute;left:-9999px;width:0;height:0;opacity:0}
-.es-done{display:none;position:relative;text-align:center;padding:10px 0 6px;outline:none}
-.es-form.is-sent .es-body{display:none}
-.es-form.is-sent .es-done{display:block;animation:es-up .5s both}
-.es-done svg.es-tick{width:84px;height:84px;margin-bottom:8px}
-.es-done circle{fill:rgba(26,109,255,.08);stroke:var(--es-ac);stroke-width:2.5;stroke-dasharray:145;stroke-dashoffset:145;animation:es-draw .7s ease forwards}
-.es-done path{fill:none;stroke:var(--es-or);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:es-draw .45s .55s ease forwards}
-@keyframes es-draw{to{stroke-dashoffset:0}}
-.es-sparks{position:absolute;left:50%;top:44px;width:0;height:0}
-.es-sparks i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--es-ac);opacity:0;animation:es-burst .95s .55s ease-out forwards}
-.es-sparks i:nth-child(even){background:var(--es-or)}
-@keyframes es-burst{0%{opacity:1;transform:rotate(var(--a)) translateY(-30px) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-70px) scale(.3)}}
-.es-done h3{margin:0 0 6px;font-size:23px;font-weight:800;background:linear-gradient(100deg,var(--es-ac),var(--es-ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.es-done p{margin:0 auto 18px;max-width:300px;font-size:15px;line-height:1.6;color:var(--es-mu)}
-.es-again{padding:10px 18px;font:inherit;font-size:14px;font-weight:700;color:var(--es-tx);background:transparent;border:1.5px solid var(--es-inb);border-radius:12px;cursor:pointer;transition:.2s}
-.es-again:hover{border-color:var(--es-ac);color:var(--es-ac);transform:translateY(-1px)}
+${POP_CSS}
 .es-badge{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;padding-top:14px;border-top:1px dashed var(--es-bd);font-size:12.5px;color:var(--es-mu);text-decoration:none}
 .es-badge img{width:34px;height:34px;object-fit:contain;transition:transform .4s}
 .es-badge:hover img{transform:rotate(-10deg) scale(1.12)}
@@ -83,6 +109,13 @@ export const ES_CSS = `.es-form{--es-bg:#fff;--es-bd:#dde7f6;--es-tx:#0a1b33;--e
 // what the "Copy code" box shows and copies.
 // It sends with fetch (no redirect). URLSearchParams = urlencoded body, which
 // the backend's express.urlencoded() can read.
+// Tailwind snippet: no .es-form card, so the popup and plane need their own colour variables
+const TW_CSS = `.es-root{${LIGHT}}
+@media (prefers-color-scheme:dark){.es-root:not([data-theme="light"]){${DARK}}}
+.es-root[data-theme="dark"]{${DARK}}
+@keyframes es-in{from{opacity:0}to{opacity:1}}
+${POP_CSS}`;
+
 export const ES_JS = `(function () {
   var form = document.getElementById("es-form");
   var msg = form.querySelector(".es-msg");
@@ -192,6 +225,7 @@ export const ES_JS = `(function () {
     btn.disabled = true;
     btnText.textContent = "Sending...";
 
+    var started = Date.now();
     var data = new FormData(form);
     data.set("submissionId", uid());
     data.set("pageUrl", window.location.href);
@@ -208,6 +242,10 @@ export const ES_JS = `(function () {
       }
 
       if (r.ok) {
+        // let the paper plane finish one flight, so the animation never looks cut off
+        await new Promise(function (resolve) {
+          setTimeout(resolve, Math.max(0, 1150 - (Date.now() - started)));
+        });
         showSent();
       } else if (r.status === 0) {
         showError("Network error. Please check your internet connection and try again.");
@@ -229,16 +267,29 @@ export const ES_JS = `(function () {
     }
   });
 
+  function closeSent() {
+    form.classList.remove("is-sent");
+    var first = form.querySelector("input[name=name]");
+    if (first) first.focus();
+  }
+
   var again = form.querySelector(".es-again");
-  if (again) {
-    again.addEventListener("click", function () {
-      form.classList.remove("is-sent");
+  if (again) again.addEventListener("click", closeSent);
+
+  // click on the dark backdrop or press Esc to close the popup too
+  var popup = form.querySelector(".es-done");
+  if (popup) {
+    popup.addEventListener("click", function (e) {
+      if (e.target === popup) closeSent();
     });
   }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && form.classList.contains("is-sent")) closeSent();
+  });
 })();`;
 
 // Preview তে আসল request যায় না — শুধু সফল হওয়ার অ্যানিমেশন দেখায়
-const PREVIEW_JS = `(function(){var f=document.getElementById("es-form");var a=f.querySelector("textarea"),c=f.querySelector(".es-count");function u(){if(a&&c)c.textContent=a.value.length+" / "+(a.maxLength>0?a.maxLength:1000)}if(a){a.addEventListener("input",u);u()}f.addEventListener("submit",function(e){e.preventDefault();f.classList.add("is-sent");f.querySelector(".es-done").focus()});f.querySelectorAll("input,textarea").forEach(function(el){el.addEventListener("blur",function(){var p=el.closest(".es-field");if(p)p.classList.add("touched")})});f.querySelector(".es-again").addEventListener("click",function(){f.classList.remove("is-sent")})})();`;
+const PREVIEW_JS = `(function(){var f=document.getElementById("es-form");var a=f.querySelector("textarea"),c=f.querySelector(".es-count"),b=f.querySelector(".es-btn"),t=f.querySelector(".es-btn-t"),d=f.querySelector(".es-done");function u(){if(a&&c)c.textContent=a.value.length+" / "+(a.maxLength>0?a.maxLength:1000)}if(a){a.addEventListener("input",u);u()}function x(){f.classList.remove("is-sent")}f.addEventListener("submit",function(e){e.preventDefault();f.classList.add("is-busy");b.disabled=true;t.textContent="Sending...";setTimeout(function(){f.classList.remove("is-busy");b.disabled=false;t.textContent="Send message";f.classList.add("is-sent");d.focus()},1500)});f.querySelectorAll("input,textarea").forEach(function(el){el.addEventListener("blur",function(){var p=el.closest(".es-field");if(p)p.classList.add("touched")})});f.querySelector(".es-again").addEventListener("click",x);d.addEventListener("click",function(e){if(e.target===d)x()});document.addEventListener("keydown",function(e){if(e.key==="Escape")x()})})();`;
 
 /* ------------------------------------------------------------------ */
 /* Prettier-style HTML helpers                                         */
@@ -303,7 +354,36 @@ const ICON = {
 
 const icon = (name, pad) => ICON[name].map(l => pad + l).join("\n");
 
-const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315];
+
+// Telegram-style paper plane (used in every "Send" button)
+const PLANE =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.2 2.9 10.4c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-2.7 4.6 3.4c.8.6 1.9.1 2.1-.8L23.4 4.9c.2-1.1-.8-1.9-1.9-1.7z" /><path d="M8.4 14.2 18.6 6.6l-7.7 9.6z" fill="#0b57c4" opacity=".4" /></svg>';
+
+// Success popup: big animated tick + "Send another message".
+// cls = "class" (HTML/Vue/Svelte/Angular) or "className" (React);
+// again = the framework's click handler that closes the popup.
+const donePopup = ({ cls = "class", again = "", root = "", pad = "" } = {}) =>
+    [
+        `<div ${cls}="es-done" role="dialog" aria-modal="true" aria-label="Message sent"${root}>`,
+        `  <div ${cls}="es-pop">`,
+        `    <div ${cls}="es-check" aria-hidden="true">`,
+        `      <span ${cls}="es-wave"></span>`,
+        `      <span ${cls}="es-wave w2"></span>`,
+        `      <div ${cls}="es-sparks">${"<i></i>".repeat(8)}</div>`,
+        `      <svg ${cls}="es-tick" viewBox="0 0 52 52">`,
+        `        <circle ${cls}="es-disc" cx="26" cy="26" r="20" />`,
+        `        <circle ${cls}="es-line" cx="26" cy="26" r="23" />`,
+        `        <path d="M15 27l8 8 14-16" />`,
+        `      </svg>`,
+        `    </div>`,
+        `    <h3>Message sent!</h3>`,
+        `    <p>Thank you for reaching out. We will get back to you soon.</p>`,
+        `    <button type="button" ${cls}="es-again"${again ? " " + again : ""}>Send another message</button>`,
+        `  </div>`,
+        `</div>`
+    ]
+        .map(l => pad + l)
+        .join("\n");
 
 export const buildForm = ({ key, action, theme, logo, home }) => `${tag(
     "",
@@ -425,24 +505,11 @@ ${tag("        ", "textarea", [
     <p class="es-msg" role="alert"></p>
     <button type="submit" class="es-btn">
       <span class="es-btn-t">Send message</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 11.5 21 4l-7.5 17-2.4-7.1L3 11.5z" />
-      </svg>
+      ${PLANE}
     </button>
   </div>
 
-  <div class="es-done" role="status" aria-live="polite" tabindex="-1">
-    <div class="es-sparks" aria-hidden="true">
-${SPARKS.map(a => `      <i style="--a: ${a}deg"></i>`).join("\n")}
-    </div>
-    <svg class="es-tick" viewBox="0 0 52 52" aria-hidden="true">
-      <circle cx="26" cy="26" r="23" />
-      <path d="M15 27l8 8 14-16" />
-    </svg>
-    <h3>Message sent!</h3>
-    <p>Thank you for reaching out. We will get back to you soon.</p>
-    <button type="button" class="es-again">Send another message</button>
-  </div>
+${donePopup({ pad: "  ", root: ' tabindex="-1"' })}
 
 ${tag("  ", "a", [
     `class="es-badge"`,
@@ -745,7 +812,7 @@ export function buildSnippet(tab, key, theme = "auto", mode = "page") {
         const inCls = theme === "dark"
             ? "bg-slate-950 border-slate-700 text-white placeholder-slate-400"
             : "bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400";
-        const formBlock = `<form id="es-tw-form" class="relative w-full max-w-md mx-auto overflow-hidden rounded-3xl border p-7 shadow-xl ${darkCls}">
+        const formBlock = `<form id="es-tw-form" class="es-root relative w-full max-w-md mx-auto overflow-hidden rounded-3xl border p-7 shadow-xl ${darkCls}"${themeAttr}>
   <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-blue-600 via-sky-400 to-orange-500"></div>
   <div class="text-center mb-6">
     <img src="${LOGO_URL}" alt="Email Sender" class="w-20 h-20 mx-auto mb-2 object-contain" />
@@ -753,7 +820,6 @@ export function buildSnippet(tab, key, theme = "auto", mode = "page") {
     <p class="text-sm opacity-70 mt-1">We usually reply within a day.</p>
   </div>
   <div id="es-tw-err" class="hidden mb-4 rounded-xl border border-red-400 bg-red-500/10 px-4 py-3 text-sm text-red-500"></div>
-  <div id="es-tw-ok" class="hidden mb-4 rounded-xl border border-emerald-400 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-600 font-semibold">Message sent! Thank you for reaching out.</div>
   <div class="space-y-4">
     <div>
       <label class="block text-xs font-bold mb-1.5">Your name</label>
@@ -771,18 +837,25 @@ export function buildSnippet(tab, key, theme = "auto", mode = "page") {
       <label class="block text-xs font-bold mb-1.5">Message</label>
       <textarea name="message" rows="4" required placeholder="Write your message here..." class="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 ${inCls}"></textarea>
     </div>
-    <button id="es-tw-btn" type="submit" class="w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 text-sm font-extrabold text-white shadow-lg hover:opacity-95 disabled:opacity-60">Send message</button>
+    <button id="es-tw-btn" type="submit" class="flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 text-sm font-extrabold text-white shadow-lg hover:opacity-95 disabled:opacity-80"><span id="es-tw-label">Send message</span>${PLANE.replace("<svg ", '<svg class="es-plane" ')}</button>
   </div>
+${donePopup({ pad: "  ", root: ' tabindex="-1"' })}
 </form>
+<style>
+${TW_CSS}
+</style>
 <script>
 document.getElementById("es-tw-form").addEventListener("submit", async function (e) {
   e.preventDefault();
   var form = e.currentTarget, btn = document.getElementById("es-tw-btn");
-  var errBox = document.getElementById("es-tw-err"), okBox = document.getElementById("es-tw-ok");
-  errBox.classList.add("hidden"); okBox.classList.add("hidden");
-  btn.disabled = true; btn.textContent = "Sending...";
+  var label = document.getElementById("es-tw-label");
+  var errBox = document.getElementById("es-tw-err");
+  var started = Date.now();
+  errBox.classList.add("hidden");
+  btn.disabled = true; label.textContent = "Sending..."; form.classList.add("is-busy");
   try {
     var payload = Object.fromEntries(new FormData(form));
+    payload.pageUrl = window.location.href; // "Source page" in the email
     var res = await fetch("${url}", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
@@ -790,15 +863,25 @@ document.getElementById("es-tw-form").addEventListener("submit", async function 
     });
     var data = await res.json().catch(function () { return {}; });
     if (!res.ok) throw new Error(data.message || "Request failed (" + res.status + ")");
+    // let the paper plane finish one flight, then show the success popup
+    await new Promise(function (r) { setTimeout(r, Math.max(0, 1150 - (Date.now() - started))); });
     form.reset();
-    okBox.classList.remove("hidden");
+    form.classList.add("is-sent");
   } catch (err) {
     errBox.textContent = err.message || "Network error. Please try again.";
     errBox.classList.remove("hidden");
   } finally {
-    btn.disabled = false; btn.textContent = "Send message";
+    btn.disabled = false; label.textContent = "Send message"; form.classList.remove("is-busy");
   }
 });
+(function () {
+  var form = document.getElementById("es-tw-form");
+  var popup = form.querySelector(".es-done");
+  function close() { form.classList.remove("is-sent"); }
+  form.querySelector(".es-again").addEventListener("click", close);
+  popup.addEventListener("click", function (e) { if (e.target === popup) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
 </script>`;
         if (!isPage) return formBlock;
         return pageWrap("Contact Us", formBlock, `\n  <script src="https://cdn.tailwindcss.com"></script>`);
@@ -810,6 +893,7 @@ document.getElementById("es-tw-form").addEventListener("submit", async function 
         return `// Vanilla JavaScript — waits naturally for the real server response
 async function sendContactForm(formEl) {
   const payload = Object.fromEntries(new FormData(formEl));
+  payload.pageUrl = window.location.href; // the page the visitor used ("Source page" in the email)
   const res = await fetch("${url}", {
     method: "POST",
     headers: {
@@ -849,7 +933,7 @@ export default function ContactForm() {
           "Content-Type": "application/json",
           "x-api-key": "${key}"
         },
-        body: JSON.stringify(form)
+        body: JSON.stringify({ ...form, pageUrl: window.location.href })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || \`Failed to send (HTTP \${res.status})\`);
@@ -890,14 +974,11 @@ export default function ContactForm() {
           </div>
           <button className="es-btn" type="submit" disabled={status === "sending"}>
             {status === "sending" ? "Sending..." : "Send message"}
+            ${PLANE}
           </button>
         </div>
 
-        <div className="es-done">
-          <h3>Message sent</h3>
-          <p>Thanks for reaching out. We will get back to you soon.</p>
-          <button type="button" className="es-again" onClick={() => setStatus("idle")}>Send another</button>
-        </div>
+${donePopup({ cls: "className", again: 'onClick={() => setStatus("idle")}', pad: "        " })}
       </form>
     </div>
   );
@@ -909,9 +990,12 @@ export default function ContactForm() {
         const cssNote = isPage ? `\n      <style>{\`${ES_CSS.replace(/`/g, "\\`")}\`}</style>` : "";
         return `// app/contact/actions.js
 "use server";
+import { headers } from "next/headers";
 
 export async function sendContactAction(_prevState, formData) {
   try {
+    // the browser sends the page you are on as Referer ("Source page" in the email)
+    const pageUrl = formData.get("pageUrl") || (await headers()).get("referer") || "";
     const res = await fetch("${url}", {
       method: "POST",
       headers: {
@@ -922,7 +1006,8 @@ export async function sendContactAction(_prevState, formData) {
         name: formData.get("name"),
         email: formData.get("email"),
         subject: formData.get("subject"),
-        message: formData.get("message")
+        message: formData.get("message"),
+        pageUrl
       }),
       cache: "no-store"
     });
@@ -936,14 +1021,15 @@ export async function sendContactAction(_prevState, formData) {
 
 // app/contact/page.jsx
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { sendContactAction } from "./actions";
 
 export default function ContactPage() {
   const [state, action, pending] = useActionState(sendContactAction, { ok: false, error: "" });
+  const [closed, setClosed] = useState(false);
   return (
     <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>${cssNote}
-      <form action={action} className={\`es-form \${state.ok ? "is-sent" : ""}\`}${themeAttr}>
+      <form action={action} onSubmit={() => setClosed(false)} className={\`es-form \${state.ok && !closed && !pending ? "is-sent" : ""}\`}${themeAttr}>
         <div className="es-head">
           <img className="es-logo" src="${LOGO_URL}" alt="Email Sender" />
           <h2 className="es-title">Send us a message</h2>
@@ -955,9 +1041,9 @@ export default function ContactPage() {
           <div className="es-field"><label>Email</label><input name="email" type="email" required placeholder="john@example.com" style={{ paddingLeft: 14 }} /></div>
           <div className="es-field"><label>Subject</label><input name="subject" required placeholder="Subject" style={{ paddingLeft: 14 }} /></div>
           <div className="es-field"><label>Message</label><textarea name="message" required placeholder="Write your message..." style={{ paddingLeft: 14 }} /></div>
-          <button className="es-btn" type="submit" disabled={pending}>{pending ? "Sending..." : "Send message"}</button>
+          <button className="es-btn" type="submit" disabled={pending}>{pending ? "Sending..." : "Send message"}${PLANE}</button>
         </div>
-        <div className="es-done"><h3>Message sent</h3><p>Thank you! We received your message.</p></div>
+${donePopup({ cls: "className", again: 'onClick={() => setClosed(true)}', pad: "        " })}
       </form>
     </main>
   );
@@ -981,7 +1067,7 @@ async function onSubmit() {
     const res = await fetch("${url}", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
-      body: JSON.stringify(form)
+      body: JSON.stringify({ ...form, pageUrl: window.location.href })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
@@ -1007,13 +1093,9 @@ async function onSubmit() {
       <div class="es-field"><label>Email</label><input v-model="form.email" type="email" required placeholder="john@example.com" style="padding-left:14px" /></div>
       <div class="es-field"><label>Subject</label><input v-model="form.subject" required placeholder="What is this about?" style="padding-left:14px" /></div>
       <div class="es-field"><label>Message</label><textarea v-model="form.message" required placeholder="Write your message..." style="padding-left:14px"></textarea></div>
-      <button class="es-btn" type="submit" :disabled="status === 'sending'">{{ status === "sending" ? "Sending..." : "Send message" }}</button>
+      <button class="es-btn" type="submit" :disabled="status === 'sending'">{{ status === "sending" ? "Sending..." : "Send message" }}${PLANE}</button>
     </div>
-    <div class="es-done">
-      <h3>Message sent</h3>
-      <p>Thanks for reaching out. We will reply soon.</p>
-      <button type="button" class="es-again" @click="status = 'idle'">Send another</button>
-    </div>
+${donePopup({ again: '@click="status = \'idle\'"', pad: "    " })}
   </form>
 </template>${styleBlock}`;
     }
@@ -1032,7 +1114,7 @@ async function onSubmit() {
       const res = await fetch("${url}", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
-        body: JSON.stringify({ name, email, subject, message })
+        body: JSON.stringify({ name, email, subject, message, pageUrl: window.location.href })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
@@ -1057,13 +1139,9 @@ async function onSubmit() {
     <div class="es-field"><label>Email</label><input type="email" bind:value={email} required placeholder="john@example.com" style="padding-left:14px" /></div>
     <div class="es-field"><label>Subject</label><input bind:value={subject} required placeholder="Subject" style="padding-left:14px" /></div>
     <div class="es-field"><label>Message</label><textarea bind:value={message} required placeholder="Write your message..." style="padding-left:14px"></textarea></div>
-    <button class="es-btn" type="submit" disabled={status === "sending"}>{status === "sending" ? "Sending..." : "Send message"}</button>
+    <button class="es-btn" type="submit" disabled={status === "sending"}>{status === "sending" ? "Sending..." : "Send message"}${PLANE}</button>
   </div>
-  <div class="es-done">
-    <h3>Message sent</h3>
-    <p>Thanks for reaching out. We will reply soon.</p>
-    <button type="button" class="es-again" on:click={() => (status = "idle")}>Send another</button>
-  </div>
+${donePopup({ again: 'on:click={() => (status = "idle")}', pad: "  " })}
 </form>${styleBlock}`;
     }
 
@@ -1091,13 +1169,9 @@ ${cssEntry}  template: \`
         <div class="es-field"><label>Email</label><input name="email" type="email" [(ngModel)]="form.email" required style="padding-left:14px" /></div>
         <div class="es-field"><label>Subject</label><input name="subject" [(ngModel)]="form.subject" required style="padding-left:14px" /></div>
         <div class="es-field"><label>Message</label><textarea name="message" [(ngModel)]="form.message" required style="padding-left:14px"></textarea></div>
-        <button class="es-btn" type="submit" [disabled]="sending">{{ sending ? "Sending..." : "Send message" }}</button>
+        <button class="es-btn" type="submit" [disabled]="sending">{{ sending ? "Sending..." : "Send message" }}${PLANE}</button>
       </div>
-      <div class="es-done">
-        <h3>Message sent</h3>
-        <p>Thank you for reaching out.</p>
-        <button type="button" class="es-again" (click)="sent = false">Send another</button>
-      </div>
+${donePopup({ again: '(click)="sent = false"', pad: "      " })}
     </form>
   \`
 })
@@ -1114,7 +1188,7 @@ export class ContactFormComponent {
       const res = await fetch("${url}", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
-        body: JSON.stringify(this.form)
+        body: JSON.stringify({ ...this.form, pageUrl: window.location.href })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
@@ -1141,8 +1215,8 @@ ${inner}`;
 
     // 12. React Native
     if (tab === "react-native") {
-        return `import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+        return `import React, { useEffect, useRef, useState } from "react";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, Animated, Easing } from "react-native";
 
 export default function ContactFormScreen() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
@@ -1150,19 +1224,63 @@ export default function ContactFormScreen() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
+  const fly = useRef(new Animated.Value(0)).current; // paper plane flight (0 -> 1, loops)
+  const pop = useRef(new Animated.Value(0)).current; // success card
+  const tick = useRef(new Animated.Value(0)).current; // big tick
+
+  // the plane flies away while the message is being sent
+  useEffect(() => {
+    if (!sending) {
+      fly.stopAnimation();
+      fly.setValue(0);
+      return undefined;
+    }
+    const loop = Animated.loop(
+      Animated.timing(fly, { toValue: 1, duration: 1100, easing: Easing.in(Easing.quad), useNativeDriver: true })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [sending, fly]);
+
+  // success popup: card pops in, then the tick bounces in
+  useEffect(() => {
+    if (!sent) {
+      pop.setValue(0);
+      tick.setValue(0);
+      return;
+    }
+    Animated.sequence([
+      Animated.spring(pop, { toValue: 1, friction: 7, useNativeDriver: true }),
+      Animated.spring(tick, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true })
+    ]).start();
+  }, [sent, pop, tick]);
+
+  const planeStyle = {
+    opacity: fly.interpolate({ inputRange: [0, 0.6, 0.8, 0.81, 1], outputRange: [1, 1, 0, 0, 1] }),
+    transform: [
+      { translateX: fly.interpolate({ inputRange: [0, 0.8, 0.81, 1], outputRange: [0, 70, -50, 0] }) },
+      { translateY: fly.interpolate({ inputRange: [0, 0.8, 0.81, 1], outputRange: [0, -46, 34, 0] }) },
+      { rotate: "-25deg" }
+    ]
+  };
+
   async function handleSend() {
     setSending(true);
     setError("");
+    const started = Date.now();
     try {
       const res = await fetch("${url}", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-api-key": "${key}" },
+        // a mobile app has no web page. Optional: add pageUrl: "https://..." to show a link as "Source page"
         body: JSON.stringify(form)
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
-      setSent(true);
+      // let the plane finish one flight before the popup
+      await new Promise(r => setTimeout(r, Math.max(0, 1100 - (Date.now() - started))));
       setForm({ name: "", email: "", subject: "", message: "" });
+      setSent(true);
     } catch (err) {
       setError(err.message || "Network error. Please check your connection.");
     } finally {
@@ -1175,24 +1293,29 @@ export default function ContactFormScreen() {
       <Text style={styles.title}>Send us a message</Text>
       <Text style={styles.sub}>We usually reply within a day.</Text>
       {error ? <Text style={styles.err}>{error}</Text> : null}
-      {sent ? (
-        <View style={styles.done}>
-          <Text style={styles.doneTitle}>Message sent!</Text>
-          <TouchableOpacity style={styles.btn} onPress={() => setSent(false)}>
-            <Text style={styles.btnTxt}>Send another</Text>
-          </TouchableOpacity>
+      <TextInput style={styles.input} placeholder="Your name" value={form.name} onChangeText={v => setForm({ ...form, name: v })} />
+      <TextInput style={styles.input} placeholder="Email address" keyboardType="email-address" autoCapitalize="none" value={form.email} onChangeText={v => setForm({ ...form, email: v })} />
+      <TextInput style={styles.input} placeholder="Subject" value={form.subject} onChangeText={v => setForm({ ...form, subject: v })} />
+      <TextInput style={[styles.input, { height: 110, textAlignVertical: "top" }]} multiline placeholder="Write your message..." value={form.message} onChangeText={v => setForm({ ...form, message: v })} />
+      <TouchableOpacity style={[styles.btn, sending && { opacity: 0.9 }]} onPress={handleSend} disabled={sending}>
+        <Text style={styles.btnTxt}>{sending ? "Sending..." : "Send message"}</Text>
+        <Animated.Text style={[styles.plane, planeStyle]}>➤</Animated.Text>
+      </TouchableOpacity>
+
+      <Modal visible={sent} transparent animationType="fade" onRequestClose={() => setSent(false)}>
+        <View style={styles.backdrop}>
+          <Animated.View style={[styles.pop, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }]}>
+            <Animated.View style={[styles.disc, { transform: [{ scale: tick }, { rotate: tick.interpolate({ inputRange: [0, 1], outputRange: ["-25deg", "0deg"] }) }] }]}>
+              <Text style={styles.check}>✓</Text>
+            </Animated.View>
+            <Text style={styles.doneTitle}>Message sent!</Text>
+            <Text style={styles.doneText}>Thank you for reaching out. We will get back to you soon.</Text>
+            <TouchableOpacity style={[styles.btn, { alignSelf: "stretch" }]} onPress={() => setSent(false)}>
+              <Text style={styles.btnTxt}>Send another message</Text>
+            </TouchableOpacity>
+          </Animated.View>
         </View>
-      ) : (
-        <>
-          <TextInput style={styles.input} placeholder="Your name" value={form.name} onChangeText={v => setForm({ ...form, name: v })} />
-          <TextInput style={styles.input} placeholder="Email address" keyboardType="email-address" value={form.email} onChangeText={v => setForm({ ...form, email: v })} />
-          <TextInput style={styles.input} placeholder="Subject" value={form.subject} onChangeText={v => setForm({ ...form, subject: v })} />
-          <TextInput style={[styles.input, { height: 110, textAlignVertical: "top" }]} multiline placeholder="Write your message..." value={form.message} onChangeText={v => setForm({ ...form, message: v })} />
-          <TouchableOpacity style={styles.btn} onPress={handleSend} disabled={sending}>
-            {sending ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnTxt}>Send message</Text>}
-          </TouchableOpacity>
-        </>
-      )}
+      </Modal>
     </View>
   );
 }
@@ -1202,11 +1325,16 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: "800", color: "#1a6dff", textAlign: "center" },
   sub: { fontSize: 13, color: "#5f7396", textAlign: "center", marginBottom: 18 },
   input: { backgroundColor: "#f6f9ff", borderWidth: 1.5, borderColor: "#c9d8ee", borderRadius: 12, padding: 12, marginBottom: 12, fontSize: 15 },
-  btn: { backgroundColor: "#1a6dff", borderRadius: 12, padding: 14, alignItems: "center", marginTop: 4 },
+  btn: { flexDirection: "row", justifyContent: "center", alignItems: "center", backgroundColor: "#1a6dff", borderRadius: 12, padding: 14, marginTop: 4, overflow: "hidden" },
   btnTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  plane: { color: "#fff", fontSize: 16, marginLeft: 8 },
   err: { color: "#d92d38", borderWidth: 1, borderColor: "#d92d38", borderRadius: 10, padding: 10, marginBottom: 12 },
-  done: { alignItems: "center", paddingVertical: 16 },
-  doneTitle: { fontSize: 20, fontWeight: "800", color: "#1a6dff", marginBottom: 12 }
+  backdrop: { flex: 1, backgroundColor: "rgba(5,14,32,0.6)", alignItems: "center", justifyContent: "center", padding: 24 },
+  pop: { width: "100%", maxWidth: 360, backgroundColor: "#fff", borderRadius: 28, padding: 28, alignItems: "center" },
+  disc: { width: 104, height: 104, borderRadius: 52, backgroundColor: "#1a6dff", alignItems: "center", justifyContent: "center", marginBottom: 16 },
+  check: { color: "#fff", fontSize: 64, fontWeight: "800", lineHeight: 74 },
+  doneTitle: { fontSize: 24, fontWeight: "800", color: "#1a6dff", marginBottom: 6 },
+  doneText: { fontSize: 15, color: "#5f7396", textAlign: "center", marginBottom: 20, lineHeight: 22 }
 });`;
     }
 
@@ -1222,17 +1350,40 @@ class ContactFormWidget extends StatefulWidget {
   State<ContactFormWidget> createState() => _ContactFormWidgetState();
 }
 
-class _ContactFormWidgetState extends State<ContactFormWidget> {
+class _ContactFormWidgetState extends State<ContactFormWidget>
+    with SingleTickerProviderStateMixin {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _subject = TextEditingController();
   final _message = TextEditingController();
+  // drives the paper plane that flies away while sending
+  late final AnimationController _fly = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
   bool _sending = false;
-  bool _sent = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _fly.dispose();
+    _name.dispose();
+    _email.dispose();
+    _subject.dispose();
+    _message.dispose();
+    super.dispose();
+  }
+
+  void _idle() {
+    _fly.stop();
+    _fly.reset();
+    if (mounted) setState(() => _sending = false);
+  }
 
   Future<void> _submit() async {
     setState(() { _sending = true; _error = null; });
+    _fly.repeat();
+    final started = DateTime.now();
     try {
       final res = await http.post(
         Uri.parse('${url}'),
@@ -1242,18 +1393,82 @@ class _ContactFormWidgetState extends State<ContactFormWidget> {
           'email': _email.text.trim(),
           'subject': _subject.text.trim(),
           'message': _message.text.trim(),
+          // an app has no web page. Optional: add 'pageUrl': 'https://...' to show a link as "Source page"
         }),
       );
       final body = jsonDecode(res.body);
       if (res.statusCode < 200 || res.statusCode >= 300) {
         throw Exception(body['message'] ?? 'Failed (HTTP \${res.statusCode})');
       }
-      setState(() { _sent = true; });
+      // let the plane finish one flight before the popup
+      final left = 1100 - DateTime.now().difference(started).inMilliseconds;
+      if (left > 0) await Future.delayed(Duration(milliseconds: left));
+      if (!mounted) return;
+      for (final c in [_name, _email, _subject, _message]) { c.clear(); }
+      _idle();
+      await _showSuccess();
     } catch (e) {
-      setState(() { _error = e.toString().replaceFirst('Exception: ', ''); });
-    } finally {
-      setState(() { _sending = false; });
+      if (mounted) setState(() { _error = e.toString().replaceFirst('Exception: ', ''); });
+      _idle();
     }
+  }
+
+  // success popup: card pops in, big tick bounces in
+  Future<void> _showSuccess() {
+    return showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Message sent',
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 450),
+      pageBuilder: (_, __, ___) => const SizedBox.shrink(),
+      transitionBuilder: (ctx, anim, _, __) {
+        return FadeTransition(
+          opacity: anim,
+          child: ScaleTransition(
+            scale: CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 340),
+                child: Material(
+                  color: Theme.of(ctx).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(28),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(26, 32, 26, 24),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 900),
+                        curve: Curves.elasticOut,
+                        builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                        child: Container(
+                          width: 100,
+                          height: 100,
+                          decoration: const BoxDecoration(color: Color(0xFF1A6DFF), shape: BoxShape.circle),
+                          child: const Icon(Icons.check_rounded, color: Colors.white, size: 68),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      const Text('Message sent!', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF1A6DFF))),
+                      const SizedBox(height: 8),
+                      const Text('Thank you for reaching out. We will get back to you soon.', textAlign: TextAlign.center),
+                      const SizedBox(height: 22),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: const Text('Send another message'),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -1262,26 +1477,38 @@ class _ContactFormWidgetState extends State<ContactFormWidget> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: Padding(
         padding: const EdgeInsets.all(22),
-        child: _sent
-            ? Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Message sent!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                ElevatedButton(onPressed: () => setState(() => _sent = false), child: const Text('Send another')),
-              ])
-            : Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Send us a message', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 14),
-                if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
-                TextField(controller: _name, decoration: const InputDecoration(labelText: 'Your name')),
-                TextField(controller: _email, decoration: const InputDecoration(labelText: 'Email')),
-                TextField(controller: _subject, decoration: const InputDecoration(labelText: 'Subject')),
-                TextField(controller: _message, maxLines: 4, decoration: const InputDecoration(labelText: 'Message')),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: _sending ? null : _submit,
-                  child: Text(_sending ? 'Sending...' : 'Send message'),
-                ),
-              ]),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Send us a message', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 14),
+          if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Your name')),
+          TextField(controller: _email, decoration: const InputDecoration(labelText: 'Email')),
+          TextField(controller: _subject, decoration: const InputDecoration(labelText: 'Subject')),
+          TextField(controller: _message, maxLines: 4, decoration: const InputDecoration(labelText: 'Message')),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _sending ? null : _submit,
+            label: Text(_sending ? 'Sending...' : 'Send message'),
+            icon: AnimatedBuilder(
+              animation: _fly,
+              child: const Icon(Icons.send_rounded, size: 18),
+              builder: (_, child) {
+                final t = _fly.value;
+                final away = t < 0.8 ? t / 0.8 : 0.0; // flying out
+                final back = t >= 0.8 ? (t - 0.8) / 0.2 : 1.0; // flying back in
+                return Opacity(
+                  opacity: t < 0.8 ? 1 - away * away : back,
+                  child: Transform.translate(
+                    offset: t < 0.8
+                        ? Offset(60 * away, -40 * away)
+                        : Offset(-40 * (1 - back), 30 * (1 - back)),
+                    child: child,
+                  ),
+                );
+              },
+            ),
+          ),
+        ]),
       ),
     );
   }
@@ -1319,7 +1546,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         "name" => trim($_POST["name"] ?? ""),
         "email" => trim($_POST["email"] ?? ""),
         "subject" => trim($_POST["subject"] ?? ""),
-        "message" => trim($_POST["message"] ?? "")
+        "message" => trim($_POST["message"] ?? ""),
+        // full link of this page, shown as "Source page" in the email
+        "pageUrl" => (isset($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off" ? "https" : "http")
+            . "://" . $_SERVER["HTTP_HOST"] . $_SERVER["REQUEST_URI"]
     ]);
     $ch = curl_init("${url}");
     curl_setopt_array($ch, [
@@ -1341,7 +1571,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 ?>
 ${isPage ? `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contact Us</title>${bodyCss}</head><body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f3f7ff;">` : bodyCss}
-<form method="POST" class="es-form <?= $sent ? 'is-sent' : '' ?>"${themeAttr}>
+<form method="POST" class="es-form <?= $sent ? 'is-sent' : '' ?>"${themeAttr} onsubmit="this.classList.add('is-busy')">
   <div class="es-head">
     <img class="es-logo" src="${LOGO_URL}" alt="Email Sender" />
     <h2 class="es-title">Send us a message</h2>
@@ -1353,9 +1583,9 @@ ${isPage ? `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta nam
     <div class="es-field"><label>Email</label><input name="email" type="email" required style="padding-left:14px" /></div>
     <div class="es-field"><label>Subject</label><input name="subject" required style="padding-left:14px" /></div>
     <div class="es-field"><label>Message</label><textarea name="message" required style="padding-left:14px"></textarea></div>
-    <button class="es-btn" type="submit">Send message</button>
+    <button class="es-btn" type="submit">Send message ${PLANE}</button>
   </div>
-  <div class="es-done"><h3>Message sent</h3><p>Thank you! We received your message.</p></div>
+${donePopup({ again: 'onclick="this.closest(\'form\').classList.remove(\'is-sent\')"', pad: "  " })}
 </form>
 ${isPage ? `</body></html>` : ""}`;
     }
@@ -1379,6 +1609,8 @@ def contact_view(request):
                     "email": request.POST.get("email", ""),
                     "subject": request.POST.get("subject", ""),
                     "message": request.POST.get("message", ""),
+                    # full link of this page, shown as "Source page" in the email
+                    "pageUrl": request.build_absolute_uri(),
                 },
                 timeout=20,
             )
@@ -1393,8 +1625,13 @@ def contact_view(request):
 
 # templates/contact.html
 # <!-- Paste the styled HTML form markup inside your Django template with {% csrf_token %} -->
-# {% if error %}<div class="es-msg show">{{ error }}</div>{% endif %}
-# {% if sent %}<div class="es-done" style="display:block"><h3>Message sent</h3></div>{% endif %}`;
+# <form method="post" class="es-form {% if sent %}is-sent{% endif %}" onsubmit="this.classList.add('is-busy')">
+#   {% csrf_token %}
+#   {% if error %}<div class="es-msg show">{{ error }}</div>{% endif %}
+#   ...name / email / subject / message fields...
+#   <button class="es-btn" type="submit">Send message ${PLANE}</button>
+${donePopup({ again: 'onclick="this.closest(\'form\').classList.remove(\'is-sent\')"', pad: "#   " })}
+# </form>`;
     }
 
     // 17. Flask (Jinja HTML + Route — Full-stack)
@@ -1413,7 +1650,8 @@ def contact():
         r = requests.post(
             "${url}",
             headers={"x-api-key": os.getenv("EMAIL_SENDER_KEY", "${key}")},
-            json=request.form.to_dict(),
+            # pageUrl = full link of the page the visitor used ("Source page" in the email)
+            json={**request.form.to_dict(), "pageUrl": request.form.get("pageUrl") or request.referrer or request.url},
             timeout=20,
         )
         return (r.json(), r.status_code)
@@ -1425,45 +1663,55 @@ if __name__ == "__main__":
 
     // ==================== BACKEND / SERVER-SIDE SNIPPETS ====================
     if (tab === "node") {
-        return `// Node.js 18+ (Server-side — API key stays private)
-const res = await fetch("${url}", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "x-api-key": process.env.EMAIL_SENDER_KEY || "${key}"
-  },
-  body: JSON.stringify({
-    name: "John Doe",
-    email: "john@example.com",
-    subject: "Hello from Node.js",
-    message: "Sent securely from my Node backend."
-  })
+        return `// Node.js + Express: your page posts to this route, the API key stays private.
+// The visitor's page ("Source page" in the email) is picked up automatically.
+import express from "express";
+
+const app = express();
+app.use(express.json());
+
+app.post("/api/contact", async (req, res) => {
+  const r = await fetch("${url}", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": process.env.EMAIL_SENDER_KEY || "${key}",
+      "x-page-url": req.body.pageUrl || req.get("referer") || ""
+    },
+    body: JSON.stringify(req.body)
+  });
+  const data = await r.json().catch(() => ({}));
+  res.status(r.status).json(data);
 });
 
-const data = await res.json().catch(() => ({}));
-if (!res.ok) throw new Error(data.message || \`Failed (HTTP \${res.status})\`);
-console.log("Email sent:", data);`;
+app.listen(3000);`;
     }
 
     if (tab === "bun") {
-        return `// Bun (Server-side TypeScript)
-const res = await fetch("${url}", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "x-api-key": Bun.env.EMAIL_SENDER_KEY ?? "${key}"
-  },
-  body: JSON.stringify({
-    name: "John Doe",
-    email: "john@example.com",
-    subject: "Hello from Bun",
-    message: "Sent securely from my Bun server."
-  })
-});
-
-const data = await res.json().catch(() => ({}));
-if (!res.ok) throw new Error(data.message ?? \`Failed (HTTP \${res.status})\`);
-console.log("Email sent:", data);`;
+        return `// Bun: your page posts to this route, the API key stays private.
+// The visitor's page ("Source page" in the email) is picked up automatically.
+Bun.serve({
+  port: 3000,
+  async fetch(req) {
+    if (req.method !== "POST" || new URL(req.url).pathname !== "/api/contact") {
+      return new Response("Not found", { status: 404 });
+    }
+    const body = await req.json();
+    const r = await fetch("${url}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": Bun.env.EMAIL_SENDER_KEY ?? "${key}",
+        "x-page-url": body.pageUrl ?? req.headers.get("referer") ?? ""
+      },
+      body: JSON.stringify(body)
+    });
+    return new Response(await r.text(), {
+      status: r.status,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+});`;
     }
 
     if (tab === "flask") {
@@ -1484,6 +1732,8 @@ def send_contact():
             "email": payload.get("email", ""),
             "subject": payload.get("subject", ""),
             "message": payload.get("message", ""),
+            # the page your visitor used ("Source page" in the email)
+            "pageUrl": payload.get("pageUrl") or request.referrer or "",
         },
         timeout=20,
     )
@@ -1499,6 +1749,8 @@ from django.views.decorators.http import require_POST
 @require_POST
 def send_contact(request):
     body = json.loads(request.body or "{}")
+    # the page your visitor used ("Source page" in the email)
+    body["pageUrl"] = body.get("pageUrl") or request.META.get("HTTP_REFERER", "")
     r = requests.post(
         "${url}",
         headers={"x-api-key": os.getenv("EMAIL_SENDER_KEY", "${key}")},
@@ -1511,7 +1763,8 @@ def send_contact(request):
     if (tab === "fastapi") {
         return `# Python (FastAPI) — Async server-side endpoint
 import os, httpx
-from fastapi import FastAPI, HTTPException
+from typing import Optional
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, EmailStr
 
 app = FastAPI()
@@ -1521,14 +1774,18 @@ class ContactPayload(BaseModel):
     email: EmailStr
     subject: str
     message: str
+    pageUrl: Optional[str] = None  # full link of the page the visitor used
 
 @app.post("/api/contact")
-async def send_contact(payload: ContactPayload):
+async def send_contact(payload: ContactPayload, request: Request):
+    data_in = payload.model_dump()
+    # "Source page" in the email: the page link, or the Referer the browser sent
+    data_in["pageUrl"] = data_in.get("pageUrl") or request.headers.get("referer", "")
     async with httpx.AsyncClient(timeout=20) as client:
         r = await client.post(
             "${url}",
             headers={"x-api-key": os.getenv("EMAIL_SENDER_KEY", "${key}")},
-            json=payload.model_dump(),
+            json=data_in,
         )
     data = r.json() if r.content else {}
     if not r.is_success:
@@ -1538,196 +1795,278 @@ async def send_contact(payload: ContactPayload):
 
     if (tab === "php") {
         return `<?php
-// PHP (cURL) — Server-side POST
+// PHP (cURL) - contact.php: your page posts here, the API key stays private.
+// The visitor's page ("Source page" in the email) is picked up automatically.
+$input = json_decode(file_get_contents("php://input"), true) ?: $_POST;
+$pageUrl = $input["pageUrl"] ?? ($_SERVER["HTTP_REFERER"] ?? "");
+$pageUrl = str_replace(["\\r", "\\n"], "", $pageUrl);
+
 $ch = curl_init("${url}");
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
         "Content-Type: application/json",
-        "x-api-key: " . (getenv("EMAIL_SENDER_KEY") ?: "${key}")
+        "x-api-key: " . (getenv("EMAIL_SENDER_KEY") ?: "${key}"),
+        "x-page-url: " . $pageUrl
     ],
-    CURLOPT_POSTFIELDS => json_encode([
-        "name" => "John Doe",
-        "email" => "john@example.com",
-        "subject" => "Hello from PHP",
-        "message" => "Sent securely from PHP server."
-    ]),
+    CURLOPT_POSTFIELDS => json_encode($input),
     CURLOPT_TIMEOUT => 20
 ]);
 
 $response = curl_exec($ch);
-$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$status = curl_getinfo($ch, CURLINFO_HTTP_CODE) ?: 502;
 curl_close($ch);
 
-if ($status < 200 || $status >= 300) {
-    throw new RuntimeException("Send failed (HTTP {$status}): {$response}");
-}
-echo $response;`;
+http_response_code($status);
+header("Content-Type: application/json");
+echo $response ?: '{"message":"Could not reach Email Sender"}';`;
     }
 
     if (tab === "go") {
         return `package main
 
 import (
-\t"bytes"
-\t"encoding/json"
-\t"fmt"
-\t"io"
-\t"net/http"
-\t"os"
+	"bytes"
+	"io"
+	"net/http"
+	"os"
 )
 
-func main() {
-\tpayload, _ := json.Marshal(map[string]string{
-\t\t"name": "John Doe", "email": "john@example.com",
-\t\t"subject": "Hello from Go", "message": "Sent from Go backend.",
-\t})
-\treq, _ := http.NewRequest("POST", "${url}", bytes.NewBuffer(payload))
-\treq.Header.Set("Content-Type", "application/json")
-\tkey := os.Getenv("EMAIL_SENDER_KEY")
-\tif key == "" { key = "${key}" }
-\treq.Header.Set("x-api-key", key)
+// Your page posts to /api/contact, the API key stays private.
+// The visitor's page ("Source page" in the email) is picked up automatically.
+func contact(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	key := os.Getenv("EMAIL_SENDER_KEY")
+	if key == "" {
+		key = "${key}"
+	}
 
-\tresp, err := http.DefaultClient.Do(req)
-\tif err != nil { panic(err) }
-\tdefer resp.Body.Close()
-\tbody, _ := io.ReadAll(resp.Body)
-\tfmt.Printf("HTTP %d: %s\\n", resp.StatusCode, string(body))
+	req, _ := http.NewRequest("POST", "${url}", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", key)
+	req.Header.Set("x-page-url", r.Referer())
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		http.Error(w, "Could not reach Email Sender", http.StatusBadGateway)
+		return
+	}
+	defer resp.Body.Close()
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(resp.StatusCode)
+	io.Copy(w, resp.Body)
+}
+
+func main() {
+	http.HandleFunc("/api/contact", contact)
+	http.ListenAndServe(":3000", nil)
 }`;
     }
 
     if (tab === "rust") {
-        return `// Rust (reqwest + serde_json)
-use reqwest::Client;
-use serde_json::json;
+        return `// Rust (axum + reqwest). Cargo.toml:
+//   axum = "0.7"
+//   tokio = { version = "1", features = ["full"] }
+//   reqwest = "0.12"
+//
+// Your page posts to /api/contact, the API key stays private.
+// The visitor's page ("Source page" in the email) is picked up automatically.
+use axum::{body::Bytes, http::{HeaderMap, StatusCode}, routing::post, Router};
+
+async fn contact(headers: HeaderMap, body: Bytes) -> (StatusCode, String) {
+    let api_key = std::env::var("EMAIL_SENDER_KEY").unwrap_or_else(|_| "${key}".into());
+    let page = headers.get("referer").and_then(|v| v.to_str().ok()).unwrap_or("");
+
+    let res = reqwest::Client::new()
+        .post("${url}")
+        .header("content-type", "application/json")
+        .header("x-api-key", api_key)
+        .header("x-page-url", page)
+        .body(body)
+        .send()
+        .await;
+
+    match res {
+        Ok(r) => {
+            let status = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+            (status, r.text().await.unwrap_or_default())
+        }
+        Err(_) => (StatusCode::BAD_GATEWAY, "Could not reach Email Sender".into()),
+    }
+}
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let api_key = std::env::var("EMAIL_SENDER_KEY").unwrap_or_else(|_| "${key}".into());
-    let res = Client::new()
-        .post("${url}")
-        .header("x-api-key", api_key)
-        .json(&json!({
-            "name": "John Doe",
-            "email": "john@example.com",
-            "subject": "Hello from Rust",
-            "message": "Sent securely from Rust."
-        }))
-        .send()
-        .await?;
-
-    let status = res.status();
-    let text = res.text().await?;
-    if !status.is_success() {
-        return Err(format!("Failed (HTTP {}): {}", status, text).into());
-    }
-    println!("Email sent: {}", text);
-    Ok(())
+async fn main() {
+    let app = Router::new().route("/api/contact", post(contact));
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
 }`;
     }
 
     if (tab === "java") {
-        return `import java.net.URI;
+        return `import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.net.URI;
 import java.net.http.*;
+import java.nio.charset.StandardCharsets;
 
+// Your page posts to /api/contact, the API key stays private.
+// The visitor's page ("Source page" in the email) is picked up automatically.
 public class SendMail {
     public static void main(String[] args) throws Exception {
-        String json = """
-            {"name":"John Doe","email":"john@example.com","subject":"Hello","message":"Sent from Java."}
-            """;
-        HttpRequest req = HttpRequest.newBuilder(URI.create("${url}"))
-            .header("Content-Type", "application/json")
-            .header("x-api-key", "${key}")
-            .POST(HttpRequest.BodyPublishers.ofString(json))
-            .build();
+        HttpClient client = HttpClient.newHttpClient();
+        String apiKey = System.getenv().getOrDefault("EMAIL_SENDER_KEY", "${key}");
+        HttpServer server = HttpServer.create(new InetSocketAddress(3000), 0);
 
-        HttpResponse<String> res = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() < 200 || res.statusCode() >= 300) {
-            throw new RuntimeException("Send failed (HTTP " + res.statusCode() + "): " + res.body());
-        }
-        System.out.println(res.body());
+        server.createContext("/api/contact", ex -> {
+            String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String page = ex.getRequestHeaders().getFirst("Referer");
+
+            HttpRequest req = HttpRequest.newBuilder(URI.create("${url}"))
+                .header("Content-Type", "application/json")
+                .header("x-api-key", apiKey)
+                .header("x-page-url", page == null ? "" : page)
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+            try {
+                HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+                byte[] out = res.body().getBytes(StandardCharsets.UTF_8);
+                ex.getResponseHeaders().add("Content-Type", "application/json");
+                ex.sendResponseHeaders(res.statusCode(), out.length);
+                ex.getResponseBody().write(out);
+            } catch (Exception e) {
+                ex.sendResponseHeaders(502, -1);
+            }
+            ex.close();
+        });
+        server.start();
     }
 }`;
     }
 
     if (tab === "kotlin") {
-        return `// Kotlin (Ktor Client)
+        return `// Kotlin (Ktor server + Ktor client)
+// Your page posts to /api/contact, the API key stays private.
+// The visitor's page ("Source page" in the email) is picked up automatically.
 import io.ktor.client.*
 import io.ktor.client.engine.cio.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
+import io.ktor.server.engine.*
+import io.ktor.server.netty.*
+import io.ktor.server.request.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
 
-suspend fun sendEmail() {
-    val client = HttpClient(CIO)
-    val res: HttpResponse = client.post("${url}") {
-        contentType(ContentType.Application.Json)
-        header("x-api-key", System.getenv("EMAIL_SENDER_KEY") ?: "${key}")
-        setBody("""{"name":"John Doe","email":"john@example.com","subject":"Hello from Kotlin","message":"Sent via Ktor."}""")
-    }
-    if (!res.status.isSuccess()) {
-        error("Send failed (HTTP \${res.status.value}): \${res.bodyAsText()}")
-    }
-    println(res.bodyAsText())
-    client.close()
+val client = HttpClient(CIO)
+
+fun main() {
+    embeddedServer(Netty, port = 3000) {
+        routing {
+            post("/api/contact") {
+                val body = call.receiveText()
+                val res: HttpResponse = client.post("${url}") {
+                    contentType(ContentType.Application.Json)
+                    header("x-api-key", System.getenv("EMAIL_SENDER_KEY") ?: "${key}")
+                    header("x-page-url", call.request.header(HttpHeaders.Referrer) ?: "")
+                    setBody(body)
+                }
+                call.respondText(res.bodyAsText(), ContentType.Application.Json, res.status)
+            }
+        }
+    }.start(wait = true)
 }`;
     }
 
     if (tab === "csharp") {
-        return `using System.Net.Http.Json;
+        return `// C# (.NET 8 minimal API)
+// Your page posts to /api/contact, the API key stays private.
+// The visitor's page ("Source page" in the email) is picked up automatically.
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+var http = new HttpClient();
 
-using var http = new HttpClient();
-http.DefaultRequestHeaders.Add("x-api-key", "${key}");
+app.MapPost("/api/contact", async (HttpRequest request) =>
+{
+    using var content = new StreamContent(request.Body);
+    content.Headers.ContentType = new("application/json");
 
-var res = await http.PostAsJsonAsync("${url}", new {
-    name = "John Doe",
-    email = "john@example.com",
-    subject = "Hello from C#",
-    message = "Sent securely from .NET."
+    using var msg = new HttpRequestMessage(HttpMethod.Post, "${url}") { Content = content };
+    msg.Headers.Add("x-api-key", Environment.GetEnvironmentVariable("EMAIL_SENDER_KEY") ?? "${key}");
+    msg.Headers.TryAddWithoutValidation("x-page-url", request.Headers.Referer.ToString());
+
+    var res = await http.SendAsync(msg);
+    var text = await res.Content.ReadAsStringAsync();
+    return Results.Content(text, "application/json", System.Text.Encoding.UTF8, (int)res.StatusCode);
 });
 
-var body = await res.Content.ReadAsStringAsync();
-if (!res.IsSuccessStatusCode) throw new Exception($"Failed (HTTP {(int)res.StatusCode}): {body}");
-Console.WriteLine(body);`;
+app.Run("http://localhost:3000");`;
     }
 
     if (tab === "ruby") {
-        return `require "net/http"
-require "json"
+        return `# Ruby (Sinatra)
+# Your page posts to /api/contact, the API key stays private.
+# The visitor's page ("Source page" in the email) is picked up automatically.
+require "sinatra"
+require "net/http"
 
-uri = URI("${url}")
-req = Net::HTTP::Post.new(uri, {
-  "Content-Type" => "application/json",
-  "x-api-key" => ENV.fetch("EMAIL_SENDER_KEY", "${key}")
-})
-req.body = { name: "John Doe", email: "john@example.com", subject: "Hello", message: "Sent from Ruby." }.to_json
+post "/api/contact" do
+  uri = URI("${url}")
+  req = Net::HTTP::Post.new(uri, {
+    "Content-Type" => "application/json",
+    "x-api-key" => ENV.fetch("EMAIL_SENDER_KEY", "${key}"),
+    "x-page-url" => request.referer.to_s
+  })
+  req.body = request.body.read
 
-res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") { |http| http.request(req) }
-raise "Send failed (HTTP #{res.code}): #{res.body}" unless res.is_a?(Net::HTTPSuccess)
-puts res.body`;
+  res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") { |http| http.request(req) }
+  status res.code.to_i
+  content_type :json
+  res.body
+end`;
     }
 
     if (tab === "elixir") {
-        return `# Elixir (using Req)
-api_key = System.get_env("EMAIL_SENDER_KEY", "${key}")
+        return `# Elixir (Plug + Req). mix.exs deps:
+#   {:plug_cowboy, "~> 2.7"}, {:req, "~> 0.5"}, {:jason, "~> 1.4"}
+#
+# Your page posts to /api/contact, the API key stays private.
+# The visitor's page ("Source page" in the email) is picked up automatically.
+defmodule ContactRouter do
+  use Plug.Router
 
-case Req.post("${url}",
-       headers: [{"x-api-key", api_key}],
-       json: %{
-         name: "John Doe",
-         email: "john@example.com",
-         subject: "Hello from Elixir",
-         message: "Sent securely from Elixir."
-       }
-     ) do
-  {:ok, %{status: status, body: body}} when status in 200..299 ->
-    IO.inspect(body, label: "Email sent")
-  {:ok, %{status: status, body: body}} ->
-    raise "Send failed (HTTP #{status}): #{inspect(body)}"
-  {:error, reason} ->
-    raise "Network error: #{inspect(reason)}"
-end`;
+  plug Plug.Parsers, parsers: [:json], json_decoder: Jason
+  plug :match
+  plug :dispatch
+
+  post "/api/contact" do
+    referer = conn |> get_req_header("referer") |> List.first() || ""
+    page = Map.get(conn.body_params, "pageUrl") || referer
+
+    case Req.post("${url}",
+           headers: [
+             {"x-api-key", System.get_env("EMAIL_SENDER_KEY", "${key}")},
+             {"x-page-url", page}
+           ],
+           json: conn.body_params
+         ) do
+      {:ok, %{status: status, body: body}} ->
+        conn |> put_resp_content_type("application/json") |> send_resp(status, Jason.encode!(body))
+
+      {:error, _} ->
+        send_resp(conn, 502, ~s({"message":"Could not reach Email Sender"}))
+    end
+  end
+
+  match _ do
+    send_resp(conn, 404, "Not found")
+  end
+end
+
+# Start it: Plug.Cowboy.http(ContactRouter, [], port: 3000)`;
     }
 
     // Default: cURL

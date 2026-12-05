@@ -732,7 +732,7 @@ curl -X POST "https://YOUR-VERCEL-DOMAIN.vercel.app/api/v1/mail/send" \
 | `message` | ✅ | 5,000 chars | |
 | API key | ✅ | — | Send it as the `x-api-key` header, the `access_key` field, or the `apiKey` query parameter |
 | `submissionId` | optional | 8–64 chars: letters, digits, `_`, `-` | Same id twice = one email only |
-| `pageUrl` | optional | `http(s)` links only | Full page link. If missing, the browser's `Referer`/`Origin` is used |
+| `pageUrl` | optional | `http(s)` links only | Full page link (also accepted as the `X-Page-Url` header). The dashboard's server-side snippets forward the visitor's page automatically (incoming `Referer` → `X-Page-Url`); a bare cURL test has no visitor, so it shows "Not recorded" |
 | `botcheck` | optional | — | Hidden honeypot. **Leave empty** in real forms |
 | `redirect` | optional | same website only | If given (and from the same origin), the server answers `303` and sends the browser there |
 

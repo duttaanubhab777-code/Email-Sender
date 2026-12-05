@@ -103,6 +103,10 @@ KILL_SWITCH_PASSWORD_HASH, KILL_ALLOW_CODE_DELETE, KILL_DRY_RUN, KILL_COUNTDOWN_
   It is saved as `sourceUrl`, shown in the email (SOURCE PAGE row), the dashboard and the admin panel.
   If `pageUrl` is missing, the `Referer` / `Origin` header is used instead (browsers usually send only
   `http://host:port` cross-site, so add `pageUrl` to get the full path). Only `http(s)` links are accepted.
+  Calling from a **server** (Node, PHP, Python, Go, Java, Rust, ...)? Your server sits between the visitor and
+  Email Sender, so the visitor's page has to be passed on. The ready-made backend snippets in the dashboard do this
+  automatically: they read the visitor's `pageUrl` (or the incoming `Referer` header) and forward it as the
+  `X-Page-Url` header — nothing to edit. Without it the source page shows "Not recorded".
 - `GET /api/v1/mail/ping` returns `204` — call it when a form opens to wake a sleeping host.
 
 ## Login session (token) behaviour
