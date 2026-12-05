@@ -1,50 +1,54 @@
-import { Link } from "react-router-dom";
 import Icon from "./Icons";
+import { DOCS_URL } from "../services/api";
 
-// ইন-অ্যাপ ফাস্ট Docs রাউট (/guide ও /guide/otp) — React Router দিয়ে 0ms-এ অ্যাপের ভেতরেই খোলে!
-const props = { to: "/guide" };
+// Cloudflare Workers-এ হোস্ট করা একক Shared Developer Documentation লিংক
+const extProps = {
+    href: DOCS_URL,
+    target: "_blank",
+    rel: "noopener noreferrer"
+};
 
 // Login / Register এর উপরে: নিবন্ধন না করা ইউজারও দেখতে পায়
 export function DocsPill() {
     return (
-        <Link {...props} className="docs-pill" title="Open the documentation book">
+        <a {...extProps} className="docs-pill" title="Open the shared developer documentation">
             <Icon name="fileText" size={15} />
             <span>Docs</span>
-        </Link>
+        </a>
     );
 }
 
 // Console এর টপবারে (মোবাইলেও দেখা যায়, কারণ sidebar লুকানো থাকে)
 export function DocsIconLink() {
     return (
-        <Link
-            {...props}
+        <a
+            {...extProps}
             className="btn-icon docs-icon-link"
             style={{ width: 38 }}
             aria-label="Open documentation"
             title="Documentation"
         >
             <Icon name="fileText" size={18} />
-        </Link>
+        </a>
     );
 }
 
 // Sidebar এর ছোট লিংক
 export function DocsSideLink() {
     return (
-        <Link {...props} className="side-link">
+        <a {...extProps} className="side-link">
             <Icon name="fileText" size={17} />
             <span>Documentation</span>
-        </Link>
+        </a>
     );
 }
 
 // Account মেনুর ভেতরে
 export function DocsMenuItem() {
     return (
-        <Link {...props} className="menu-item" role="menuitem">
+        <a {...extProps} className="menu-item" role="menuitem">
             <Icon name="fileText" size={16} /> Documentation
-        </Link>
+        </a>
     );
 }
 
@@ -52,9 +56,9 @@ export function DocsMenuItem() {
 export function DocsFootLink() {
     return (
         <p className="auth-foot docs-foot">
-            <Link {...props} className="link">
+            <a {...extProps} className="link">
                 <Icon name="fileText" size={14} /> Read the documentation
-            </Link>
+            </a>
         </p>
     );
 }
