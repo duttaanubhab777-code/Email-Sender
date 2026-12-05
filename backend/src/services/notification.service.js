@@ -51,7 +51,8 @@ export const notify = async (
         themeId = "",
         brand = null,
         cardContent = null,
-        cta = null
+        cta = null,
+        syncText = ""
     }
 ) => {
     try {
@@ -105,7 +106,7 @@ export const notify = async (
                               return sendSyncNotification({
                                   email,
                                   title: card.title,
-                                  text: card.text,
+                                  text: syncText ? String(syncText).trim().slice(0, 1200) : card.text,
                                   tag: card.tag,
                                   themeId: resolvedThemeId,
                                   ...(brand ? { brand } : {}),

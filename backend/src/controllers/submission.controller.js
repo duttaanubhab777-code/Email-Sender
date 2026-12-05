@@ -125,13 +125,21 @@ const sendEmail = asyncHandler(async (req, res) => {
         type: "email_received",
         title: `New email from ${senderName}`,
         body: subject,
+        syncText: message,
         link: "/users/dashboard",
         themeId: emailTheme,
         cardContent: {
-            kicker: "CONTACT FORM",
-            headline: `New email from ${senderName}`,
-            intro: "You received a new contact form message via Email Sender.",
-            footerNote: "Open Email Sender to view the full message and reply."
+            kicker: "NEW CONTACT LEAD",
+            headline: subject,
+            intro: `New contact form message from ${senderName}.`,
+            fields: [
+                { label: "Sender", value: senderName },
+                { label: "Email", value: senderEmail },
+                { label: "Subject", value: subject },
+                { label: "Source", value: sourceUrl || "Not recorded" },
+                { label: "IP", value: clientIp || "N/A" }
+            ],
+            footerNote: "Open Email Sender to view history or reply."
         }
     });
     notifyAdmins(

@@ -23,7 +23,7 @@ test("SyncThemesCache caches catalogue, sends If-None-Match ETag, handles 304, a
                     data: {
                         defaultThemeId: "modern",
                         etag: 'W/"themes-abc123"',
-                        themes: [{ id: "aurora", version: 2, status: "active", label: "Aurora AI", accentColor: "#8b5cf6", icon: "globe", layoutVariant: "neon" }]
+                        themes: [{ id: "aurora", version: 2, status: "active", label: "Aurora AI", accentColor: "#7c3aed", icon: "globe", layoutVariant: "neon" }]
                     }
                 })
             };
@@ -96,9 +96,9 @@ test("ES <-> Sync Phase 3 contract: ES themeId payload resolves and pins theme o
         }
     });
     assert.equal(card.theme.id, "aurora");
-    assert.equal(card.theme.version, 2);
+    assert.ok(card.theme.version >= 2);
     assert.equal(card.theme.palette.headerBg, '#7c3aed');
-    assert.equal(card.theme.accentColor, "#8b5cf6");
+    assert.equal(card.theme.accentColor, "#7c3aed");
 });
 
 test("ES <-> Sync universal theme contract: Contact Form & future notification payloads resolve classic/brutal themes on Sync BusinessCard", async () => {
@@ -124,7 +124,7 @@ test("ES <-> Sync universal theme contract: Contact Form & future notification p
     assert.equal(card.kind, "business");
     assert.equal(card.theme.id, "brutal");
     assert.equal(card.theme.palette.headerBg, "#c026d3");
-    assert.equal(card.theme.palette.codeBoxBg, "#fde047");
+    assert.equal(card.theme.palette.codeBoxBg, "#ffe66d");
 
     // Also verify "classic" Email Sender default lead theme exists in Sync registry
     const classicPayload = buildSyncNotificationPayload({

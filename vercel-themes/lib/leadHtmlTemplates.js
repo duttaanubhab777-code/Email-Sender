@@ -839,7 +839,7 @@ const brutal = c => {
     return doc(
         c, yellow, SANS,
         card(544, `background:#ffffff;border:3px solid ${k};box-shadow:8px 8px 0 ${k};`, `
-<tr><td bgcolor="#1a6dff" style="background:#1a6dff;padding:20px 22px;border-bottom:3px solid ${k};">
+<tr><td bgcolor="#c026d3" style="background:#c026d3;padding:20px 22px;border-bottom:3px solid ${k};">
 <div style="display:inline-block;padding:4px 10px;background:${k};font-size:11px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:${yellow};margin-bottom:8px;">NEW CONTACT LEAD</div>
 <h1 style="margin:0;font-size:25px;line-height:1.18;font-weight:900;text-transform:uppercase;color:#ffffff;text-shadow:2px 2px 0 ${k};">${c.subject}</h1>
 </td></tr>
