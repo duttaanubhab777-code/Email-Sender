@@ -1,7 +1,7 @@
 import { Notification } from "../models/notification.model.js";
 import { User } from "../models/user.model.js";
 import { pushNotifications } from "./push.service.js";
-import { isSyncConfigured, sendSyncNotification } from "./sync.service.js";
+import { isSyncConfigured, sendSyncNotification, buildSyncCard } from "./sync.service.js";
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 
@@ -13,10 +13,12 @@ const clip = (v, n) => String(v ?? "").trim().slice(0, n);
  * (পুরনো কোড ফেরত মান ব্যবহার করে না, তাই কিছু ভাঙবে না)
  *
  * alert: true মানে Admin এর গুরুত্বপূর্ণ নোটিশ — শুধু এতেই ইউজারের screen এ পপআপ আসে
+ * sync: false হলে Sync DM যাবে না (অ্যাপের ভেতরের bell + phone push তখনও যাবে)।
+ *       Sync এ মেসেজ যায় শুধু ঘটনাটা যে ইউজারের নিজের — অন্য কারো কার্যকলাপের কপি নয়।
  */
 export const notify = async (
     recipientIds,
-    { type, title, body = "", link = "", alert = false, announcement = null, senderName = "" }
+    { type, title, body = "", link = "", alert = false, announcement = null, senderName = "", sync = true }
 ) => {
     try {
         const ids = [...new Set((recipientIds || []).map(String))];
@@ -43,7 +45,7 @@ export const notify = async (
 
         // সব Notification / Alert Sync DM-এও পাঠানো (push-এর সাথে একসাথে await হয় যাতে Vercel waitUntil না কেটে দেয়)
         const syncDm =
-            isSyncConfigured() && docs.length
+            sync && isSyncConfigured() && docs.length
                 ? (async () => {
                       const users = await User.find({ _id: { $in: ids } })
                           .select("_id email")
@@ -55,11 +57,12 @@ export const notify = async (
                           docs.map(doc => {
                               const email = emailById.get(String(doc.recipient));
                               if (!email) return null;
+                              const card = buildSyncCard(doc);
                               return sendSyncNotification({
                                   email,
-                                  title: doc.title,
-                                  text: doc.body || doc.title,
-                                  tag: doc.alert ? "Alert" : doc.type || "Update",
+                                  title: card.title,
+                                  text: card.text,
+                                  tag: card.tag,
                                   idempotencyKey: `es-notif-${doc._id}`
                               });
                           })
@@ -87,6 +90,7 @@ export const notify = async (
 export const notifyUser = (userId, data) => notify([userId], data);
 
 // সব Admin কে (superOnly হলে শুধু Super Admin)। exclude = যে নিজে কাজটা করেছে তাকে বাদ দেওয়া
+// Admin রা অন্যের কার্যকলাপের খবর শুধু অ্যাপের bell/push এ পায় — Sync DM এ নয় (সেটা শুধু সংশ্লিষ্ট ইউজারের)
 export const notifyAdmins = async (data, { superOnly = false, exclude = [] } = {}) => {
     try {
         const filter = superOnly
@@ -96,7 +100,7 @@ export const notifyAdmins = async (data, { superOnly = false, exclude = [] } = {
         const skip = new Set(exclude.map(String));
         return await notify(
             admins.map(a => a._id).filter(id => !skip.has(String(id))),
-            data
+            { ...data, sync: false }
         );
     } catch (error) {
         console.error("[notifyAdmins] failed:", error.message);
