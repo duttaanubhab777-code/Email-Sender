@@ -14,7 +14,9 @@ import {
     removeAdmin,
     getUserDirectory,
     getLoginHistory,
-    getAllEmails
+    getAllEmails,
+    getOtpRateLimits,
+    updateOtpRateLimits
 } from "../controllers/admin.controller.js";
 
 const router = Router();
@@ -29,6 +31,7 @@ router.route("/users").get(getAdminUsers);
 router.route("/directory").get(getUserDirectory); // সব ইউজারের email + API key
 router.route("/login-history").get(getLoginHistory); // সব ইউজারের login (IP + সময়)
 router.route("/emails").get(getAllEmails); // সব ইউজারের email (IP সহ)
+router.route("/otp-limits").get(getOtpRateLimits).put(updateOtpRateLimits);
 // গুরুত্বপূর্ণ নোটিশ পাঠানো (ফোন push + bell + ৫ সেকেন্ডের পপআপ) — Admin + Super Admin দুজনেই সরাসরি
 router
     .route("/broadcast")

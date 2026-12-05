@@ -20,6 +20,7 @@ import {
     isSyncConfigured,
     sendSyncOtp
 } from "../services/sync.service.js";
+import { enforceOtpRateLimit } from "../services/otpRateLimit.service.js";
 import { isTheme } from "../services/emailThemes.js";
 import {
     autoGenerateTemplate,
@@ -478,6 +479,9 @@ async function dispatchOtpCore({
         }
     }
 
+    // সেন্ট্রাল রেট-লিমিটার (email + Sync দুটোতেই আগে চলে — Sync fail হলেও লিমিট বাইপাস হয় না)
+    await enforceOtpRateLimit({ appId: String(app._id), email: cleanEmail });
+
     // Decide channel: Sync vs Email
     let finalChannel = "email";
     let fallback = false;
@@ -500,21 +504,29 @@ async function dispatchOtpCore({
         if (hasSync) finalChannel = "sync";
     }
 
-    // Deliver
+    // Deliver (Sync ব্যর্থ হলে নিরাপদে ইমেইলে fallback — কোনো OTP কখনো হারাবে না)
     try {
         if (finalChannel === "sync") {
-            await sendSyncOtp({
-                email: cleanEmail,
-                code,
-                ttlSeconds: mins * 60,
-                brand: {
-                    name: app.companyName,
-                    domain: app.domain,
-                    logoUrl: app.logoUrl,
-                    websiteUrl: app.websiteUrl
-                }
-            });
-        } else {
+            try {
+                await sendSyncOtp({
+                    email: cleanEmail,
+                    code,
+                    ttlSeconds: mins * 60,
+                    esAppId: String(app._id),
+                    brand: {
+                        name: app.companyName,
+                        domain: app.domain,
+                        logoUrl: app.logoUrl,
+                        websiteUrl: app.websiteUrl
+                    }
+                });
+            } catch (syncErr) {
+                console.error("[OTP App] Sync DM failed, falling back to email:", syncErr?.message || syncErr);
+                finalChannel = "email";
+                fallback = true;
+            }
+        }
+        if (finalChannel !== "sync") {
             const rendered = renderCoBrandedOtpEmail({
                 app,
                 otp: code,

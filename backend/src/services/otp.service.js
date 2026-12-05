@@ -3,6 +3,7 @@ import { Otp } from "../models/otp.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { queueOtpEmail } from "./mailQueue.service.js";
 import { isSyncConfigured, sendSyncOtp } from "./sync.service.js";
+import { enforceOtpRateLimit } from "./otpRateLimit.service.js";
 import {
     OTP_EXPIRY_MINUTES,
     OTP_RESEND_COOLDOWN_SECONDS,
@@ -37,7 +38,7 @@ export const assertCanSend = async (email, purpose) => {
     return existing;
 };
 
-// OTP বানিয়ে DB তে (hash করে) রাখে এবং email এ পাঠায়
+// OTP বানিয়ে DB তে (hash করে) রাখে এবং email বা Sync এ পাঠায়
 export const createAndSendOtp = async ({
     email,
     purpose,
@@ -47,6 +48,10 @@ export const createAndSendOtp = async ({
 }) => {
     const cleanChannel = channel === "sync" && isSyncConfigured() ? "sync" : "email";
     const existing = await assertCanSend(email, purpose);
+
+    // সেন্ট্রাল রেট-লিমিটার সবার আগে চলে (email + Sync দুটোতেই) — তাই Sync fail হলে কখনো লিমিট বাইপাস হবে না
+    await enforceOtpRateLimit({ appId: "internal", email });
+
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
 
     await Otp.findOneAndUpdate(
@@ -64,8 +69,6 @@ export const createAndSendOtp = async ({
         { upsert: true }
     );
 
-    // ইমেইল আগে DB তে pending সেভ হয়, তারপর পাঠানো হয় (সর্বোচ্চ ৮ সেকেন্ড অপেক্ষা)।
-    // relay ধীর/ঘুমন্ত থাকলেও OTP হারায় না — ব্যাকগ্রাউন্ডে retry চলে। শুধু DB তে সেভ না হলেই error।
     try {
         if (cleanChannel === "sync") {
             try {
@@ -73,7 +76,8 @@ export const createAndSendOtp = async ({
                     email,
                     code,
                     ttlSeconds: expiryMinutes * 60,
-                    idempotencyKey: `es-otp-${purpose}-${email}-${Date.now()}`
+                    idempotencyKey: `es-otp-${purpose}-${email}-${Date.now()}`,
+                    esAppId: "internal"
                 });
                 return { channel: "sync" };
             } catch (syncErr) {

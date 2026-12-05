@@ -4,6 +4,7 @@ import { fail, hashOtp, ok, parseBody, setCors } from "../../../../src/auth.js";
 import { ExternalOtp, OtpApp, OtpLog, OtpSession } from "../../../../src/models.js";
 import { sendMail } from "../../../../src/mailer.js";
 import { checkSyncRecipient, isSyncConfigured, sendSyncOtp } from "../../../../src/sync.js";
+import { enforceOtpRateLimit } from "../../../../src/otpRateLimit.js";
 import { renderCoBrandedOtpEmail, resolveFromName } from "../../../../src/template.js";
 
 const RESEND_COOLDOWN_MS = 30_000;
@@ -65,6 +66,19 @@ export default async function handler(req, res) {
                 });
             }
 
+            // সেন্ট্রাল রেট-লিমিটার (email + Sync দুটোতেই আগে চলে — Sync fail হলেও লিমিট বাইপাস হয় না)
+            const limitCheck = await enforceOtpRateLimit({
+                appId: String(app._id),
+                email: session.email
+            });
+            if (!limitCheck.allowed) {
+                res.setHeader("Retry-After", String(limitCheck.retryAfter));
+                return fail(res, 429, limitCheck.message, {
+                    retryAfter: limitCheck.retryAfter,
+                    scope: limitCheck.scope
+                });
+            }
+
             const requested = String(body.channel || "auto").toLowerCase();
             const allowSync = app.deliveryPolicy !== "email_only" && isSyncConfigured();
             let finalChannel = "email";
@@ -80,18 +94,25 @@ export default async function handler(req, res) {
 
             try {
                 if (finalChannel === "sync") {
-                    await sendSyncOtp({
-                        email: session.email,
-                        code,
-                        ttlSeconds: mins * 60,
-                        brand: {
-                            name: app.companyName,
-                            domain: app.domain,
-                            logoUrl: app.logoUrl,
-                            websiteUrl: app.websiteUrl
-                        }
-                    });
-                } else {
+                    try {
+                        await sendSyncOtp({
+                            email: session.email,
+                            code,
+                            ttlSeconds: mins * 60,
+                            esAppId: String(app._id),
+                            brand: {
+                                name: app.companyName,
+                                domain: app.domain,
+                                logoUrl: app.logoUrl,
+                                websiteUrl: app.websiteUrl
+                            }
+                        });
+                    } catch (syncErr) {
+                        console.error("[vercel-otp/session/action] Sync DM failed, falling back to email:", syncErr?.message || syncErr);
+                        finalChannel = "email";
+                    }
+                }
+                if (finalChannel !== "sync") {
                     const rendered = renderCoBrandedOtpEmail({
                         app,
                         otp: code,

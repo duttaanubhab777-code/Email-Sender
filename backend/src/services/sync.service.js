@@ -1,27 +1,26 @@
 import crypto from "crypto";
+import {
+    buildSyncNotificationPayload,
+    buildSyncOtpPayload,
+    getSyncConfig,
+    getSyncConfigStatus,
+    logSyncConfigStatus
+} from "./syncConfig.js";
 
 // Sync Business Messaging API ক্লায়েন্ট (OTP, Notification DM ও Sync অ্যাকাউন্ট চেক)
-const DEFAULT_SYNC_URL = "https://sync-vercel-api.vercel.app";
-
-const getBaseUrl = () =>
-    String(process.env.SYNC_API_URL || DEFAULT_SYNC_URL)
-        .trim()
-        .replace(/\/+$/, "");
-
-const getApiKey = () => String(process.env.SYNC_API_KEY || "").trim();
-
-export const isSyncConfigured = () => Boolean(getApiKey());
+export const isSyncConfigured = () => getSyncConfig().configured;
+export { getSyncConfigStatus, logSyncConfigStatus };
 
 // ১) এই ইমেইলে Sync অ্যাকাউন্ট আছে কিনা চেক (থাকলে ফ্রন্টএন্ডে Sync + Gmail দুটো অপশন দেখাবে)
 export const checkSyncRecipient = async email => {
-    const apiKey = getApiKey();
+    const { apiUrl, apiKey } = getSyncConfig();
     const clean = String(email || "").trim().toLowerCase();
     if (!apiKey || !clean) return false;
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     try {
-        const res = await fetch(`${getBaseUrl()}/api/v1/check-recipient`, {
+        const res = await fetch(`${apiUrl}/api/v1/check-recipient`, {
             method: "POST",
             headers: {
                 Authorization: `Bearer ${apiKey}`,
@@ -46,28 +45,25 @@ export const sendSyncOtp = async ({
     code,
     ttlSeconds = 600,
     idempotencyKey,
-    brand
+    brand,
+    esAppId
 }) => {
-    const apiKey = getApiKey();
+    const { apiUrl, apiKey } = getSyncConfig();
     if (!apiKey) throw new Error("SYNC_API_KEY is not configured");
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
-        const res = await fetch(`${getBaseUrl()}/api/v1/messages`, {
+        const res = await fetch(`${apiUrl}/api/v1/messages`, {
             method: "POST",
             headers: {
                 Authorization: `Bearer ${apiKey}`,
                 "Content-Type": "application/json",
                 "Idempotency-Key": idempotencyKey || crypto.randomUUID()
             },
-            body: JSON.stringify({
-                to: { email: String(email || "").trim().toLowerCase() },
-                kind: "otp",
-                code: String(code),
-                ttlSeconds: Math.min(Math.max(Number(ttlSeconds) || 300, 60), 900),
-                ...(brand ? { brand } : {})
-            }),
+            body: JSON.stringify(
+                buildSyncOtpPayload({ email, code, ttlSeconds, brand, esAppId })
+            ),
             signal: controller.signal
         });
         if (!res.ok) {
@@ -81,8 +77,6 @@ export const sendSyncOtp = async ({
 };
 
 // ---- Sync কার্ডের টেমপ্লেট ----
-// আগে raw type (যেমন "email_activity") সরাসরি tag হয়ে কার্ডে ভেঙে ভেঙে দেখাত।
-// এখন প্রতিটা ধরনের জন্য ছোট, পড়ার মতো tag + পরিষ্কার লেখা।
 const SYNC_TAGS = {
     email_received: "New Email",
     welcome: "Welcome",
@@ -116,7 +110,6 @@ export const buildSyncCard = ({ type, title, body, alert = false }) => {
 
     let text;
     if (type === "email_received") {
-        // body = ফর্মের subject
         text = cleanBody ? `Subject: ${oneLine(cleanBody)}` : "You have a new message in your inbox.";
     } else {
         text = cleanBody || SYNC_HINTS[type] || cleanTitle;
@@ -132,28 +125,21 @@ export const sendSyncNotification = async ({
     tag = "Update",
     idempotencyKey
 }) => {
-    const apiKey = getApiKey();
-    const cleanEmail = String(email || "").trim().toLowerCase();
-    const cleanText = String(text || title || "").trim().slice(0, 500);
-    if (!apiKey || !cleanEmail || !cleanText) return false;
+    const { apiUrl, apiKey } = getSyncConfig();
+    const payload = buildSyncNotificationPayload({ email, title, text, tag });
+    if (!apiKey || !payload.to.email || !payload.text) return false;
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
-        const res = await fetch(`${getBaseUrl()}/api/v1/messages`, {
+        const res = await fetch(`${apiUrl}/api/v1/messages`, {
             method: "POST",
             headers: {
                 Authorization: `Bearer ${apiKey}`,
                 "Content-Type": "application/json",
                 "Idempotency-Key": idempotencyKey || crypto.randomUUID()
             },
-            body: JSON.stringify({
-                to: { email: cleanEmail },
-                kind: "notification",
-                title: String(title || "Email Sender").trim().slice(0, 80),
-                text: cleanText,
-                tag: String(tag || "Update").trim().slice(0, 30)
-            }),
+            body: JSON.stringify(payload),
             signal: controller.signal
         });
         if (!res.ok) {

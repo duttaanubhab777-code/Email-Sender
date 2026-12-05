@@ -6,6 +6,8 @@ import connectDB, { prepareDatabase } from "./db/index.js";
 import { initKillSwitch } from "./services/killSwitch.service.js";
 import { startMailQueue } from "./services/mailQueue.service.js";
 import { mailProvider, mailConfigProblem } from "./services/mailer.service.js";
+import { logSyncConfigStatus } from "./services/sync.service.js";
+import "./models/otpRateLimit.model.js";
 
 // একটা অপ্রত্যাশিত error এ পুরো server যেন বন্ধ না হয়ে যায়
 process.on("unhandledRejection", reason => {
@@ -28,6 +30,10 @@ connectDB()
         console.log(`[mail] provider = ${mailProvider()}`);
         const problem = mailConfigProblem();
         if (problem) console.warn(`[mail] ⚠ ${problem}`);
+        logSyncConfigStatus("es-backend");
+        console.log(
+            `[otp-limiter] central limiter = ${String(process.env.OTP_CENTRAL_LIMITER_ENABLED || "false").toLowerCase() === "true" ? "ON" : "OFF"}`
+        );
         if (!process.env.CRON_SECRET) console.warn("[cron] CRON_SECRET not set — /api/v1/system/cron is disabled");
 
         // Render নতুন deploy এর সময় SIGTERM দেয় — চলমান request শেষ করে সুন্দরভাবে বন্ধ

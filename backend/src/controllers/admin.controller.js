@@ -14,6 +14,7 @@ import { Otp } from "../models/otp.model.js";
 import { OtpApp } from "../models/otpApp.model.js";
 import { OtpLog } from "../models/otpLog.model.js";
 import { notifyUser, notifyAdmins } from "../services/notification.service.js";
+import { getOtpLimitSettings, updateOtpLimitSettings } from "../services/otpRateLimit.service.js";
 import { PASSWORD_MIN_LENGTH, USERNAME_REGEX } from "../constants.js";
 
 const SAFE = "-password -refreshToken";
@@ -1213,6 +1214,34 @@ const getEmailSendAnalytics = asyncHandler(async (req, res) => {
     );
 });
 
+// সেন্ট্রাল OTP রেট-লিমিট সেটিংস দেখা ও আপডেট করা (Admin + Super Admin, redeploy ছাড়াই)
+const getOtpRateLimits = asyncHandler(async (req, res) => {
+    const settings = await getOtpLimitSettings({ fresh: true });
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                ...settings,
+                envEnabled:
+                    String(process.env.OTP_CENTRAL_LIMITER_ENABLED || "false").toLowerCase() === "true"
+            },
+            "OTP rate limit settings fetched successfully"
+        )
+    );
+});
+
+const updateOtpRateLimits = asyncHandler(async (req, res) => {
+    const { enabled, perAppPerMin, perAppPerHour, globalPerHour, globalPerDay, alertPerHour } =
+        req.body || {};
+    const updated = await updateOtpLimitSettings(
+        { enabled, perAppPerMin, perAppPerHour, globalPerHour, globalPerDay, alertPerHour },
+        req.user?._id
+    );
+    return res.status(200).json(
+        new ApiResponse(200, updated, "OTP rate limit settings updated successfully")
+    );
+});
+
 export {
     getAllEmails,
     getAdminStats,
@@ -1225,5 +1254,7 @@ export {
     createAdmin,
     removeAdmin,
     getUserDirectory,
-    getLoginHistory
+    getLoginHistory,
+    getOtpRateLimits,
+    updateOtpRateLimits
 };

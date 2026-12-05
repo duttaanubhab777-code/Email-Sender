@@ -1,20 +1,17 @@
 import crypto from "crypto";
+import {
+    buildSyncNotificationPayload,
+    getSyncConfig,
+    getSyncConfigStatus,
+    logSyncConfigStatus
+} from "./syncConfig.js";
 
-// Vercel Receiver থেকে আসা সব নোটিফিকেশন Sync DM-এ পাঠানোর হালকা ক্লায়েন্ট
-const DEFAULT_SYNC_URL = "https://sync-vercel-api.vercel.app";
+// Cold-start-এ একবার SYNC_API_KEY স্ট্যাটাস লগ (সিক্রেট ছাড়া)
+logSyncConfigStatus("es-vercel-receiver");
 
-const getBaseUrl = () =>
-    String(process.env.SYNC_API_URL || DEFAULT_SYNC_URL)
-        .trim()
-        .replace(/\/+$/, "");
+export const isSyncConfigured = () => getSyncConfig().configured;
+export { getSyncConfigStatus, logSyncConfigStatus };
 
-const getApiKey = () => String(process.env.SYNC_API_KEY || "").trim();
-
-export const isSyncConfigured = () => Boolean(getApiKey());
-
-// ---- Sync কার্ডের টেমপ্লেট ----
-// আগে raw type (যেমন "email_activity") সরাসরি tag হয়ে কার্ডে ভেঙে ভেঙে দেখাত।
-// এখন প্রতিটা ধরনের জন্য ছোট, পড়ার মতো tag + পরিষ্কার লেখা।
 const SYNC_TAGS = {
     email_received: "New Email",
     welcome: "Welcome",
@@ -48,7 +45,6 @@ export const buildSyncCard = ({ type, title, body, alert = false }) => {
 
     let text;
     if (type === "email_received") {
-        // body = ফর্মের subject
         text = cleanBody ? `Subject: ${oneLine(cleanBody)}` : "You have a new message in your inbox.";
     } else {
         text = cleanBody || SYNC_HINTS[type] || cleanTitle;
@@ -63,28 +59,21 @@ export const sendSyncNotification = async ({
     tag = "Update",
     idempotencyKey
 }) => {
-    const apiKey = getApiKey();
-    const cleanEmail = String(email || "").trim().toLowerCase();
-    const cleanText = String(text || title || "").trim().slice(0, 500);
-    if (!apiKey || !cleanEmail || !cleanText) return false;
+    const { apiUrl, apiKey } = getSyncConfig();
+    const payload = buildSyncNotificationPayload({ email, title, text, tag });
+    if (!apiKey || !payload.to.email || !payload.text) return false;
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
-        const res = await fetch(`${getBaseUrl()}/api/v1/messages`, {
+        const res = await fetch(`${apiUrl}/api/v1/messages`, {
             method: "POST",
             headers: {
                 Authorization: `Bearer ${apiKey}`,
                 "Content-Type": "application/json",
                 "Idempotency-Key": idempotencyKey || crypto.randomUUID()
             },
-            body: JSON.stringify({
-                to: { email: cleanEmail },
-                kind: "notification",
-                title: String(title || "Email Sender").trim().slice(0, 80),
-                text: cleanText,
-                tag: String(tag || "Update").trim().slice(0, 30)
-            }),
+            body: JSON.stringify(payload),
             signal: controller.signal
         });
         if (!res.ok) {
