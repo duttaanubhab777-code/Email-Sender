@@ -1,0 +1,232 @@
+/* Sync DM OTP কার্ড — Sync অ্যাপের আসল OtpCard (business.css) থেকে হুবহু নেওয়া নিয়ম।
+   Sync-এর মতো একই ফন্ট (Inter + Hind Siliguri), একই সাইজ ও একই CSS-ভ্যারিয়েবল প্যালেট।
+   `.sdm` স্কোপের ভেতরে থাকে, তাই Email Sender-এর অন্য UI-এর সাথে মেশে না। */
+@import url("https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap");
+
+.sdm {
+    --sdm-font: "Inter", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--sdm-font);
+    font-size: 15px;
+    font-weight: 500;
+    font-optical-sizing: auto;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    line-height: normal;
+    letter-spacing: normal;
+}
+.sdm *,
+.sdm *::before,
+.sdm *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+.sdm .sync-bizmsg-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 220px;
+    max-width: 340px;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--t-card-bg);
+    color: var(--t-card-text);
+    border: 1.5px solid var(--t-border);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.sdm .sync-bizmsg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    background: linear-gradient(135deg, var(--t-header-bg), var(--t-header-bg2));
+    color: var(--t-header-text);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+.sdm .sync-bizmsg-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sdm .sync-bizmsg-brand-text { display: flex; flex-direction: column; min-width: 0; }
+.sdm .sync-bizmsg-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--t-header-text);
+}
+.sdm .sync-bizmsg-via {
+    font-size: 10.5px;
+    opacity: 0.72;
+    font-weight: 400;
+    margin-top: 2px;
+    white-space: nowrap;
+    color: var(--t-header-text);
+}
+.sdm .sync-bizmsg-tag {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    max-width: 55%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(0, 0, 0, 0.28);
+    color: var(--t-header-text);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.sdm .sync-avatar-wrap { position: relative; flex-shrink: 0; border-radius: 50%; }
+.sdm .sync-avatar-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.15); }
+
+.sdm .sync-otpcard-page-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+.sdm .sync-card-kicker-pill {
+    align-self: flex-start;
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--t-accent, #111111);
+    color: var(--t-accent-text, #ffffff);
+}
+.sdm .sync-card-headline {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--t-card-text, inherit);
+}
+.sdm .sync-card-intro {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--t-muted-text, inherit);
+}
+.sdm .sync-card-code-box {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--t-code-bg);
+    border: 1.5px solid var(--t-code-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sdm .sync-otpcard-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--t-code-text);
+    opacity: 0.82;
+}
+.sdm .sync-otpcard-code-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0;
+    background: transparent;
+    border: none;
+}
+.sdm .sync-otpcard-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: var(--t-code-text);
+}
+.sdm .sync-otpcard-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 10px;
+    border: 0;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: var(--t-accent);
+    color: var(--t-accent-text);
+    cursor: pointer;
+}
+.sdm .sync-otpcard-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--t-muted-text);
+}
+.sdm .sync-card-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    align-self: flex-start;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: var(--t-accent, #111111);
+    color: var(--t-accent-text, #ffffff);
+}
+.sdm .sync-otpcard-warn {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--t-notice-bg);
+    border: 1px solid var(--t-notice-border);
+    color: var(--t-notice-text);
+    font-size: 11.5px;
+    line-height: 1.35;
+}
+
+/* লেআউট ভ্যারিয়েন্ট */
+.sdm .sync-bizmsg-card.is-layout-terminal { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.sdm .sync-bizmsg-card.is-layout-ticket .sync-otpcard-code-row,
+.sdm .sync-bizmsg-card.is-layout-ticket .sync-card-code-box { border-style: dashed; border-width: 2px; }
+.sdm .sync-bizmsg-card.is-layout-brutal { border-width: 2.5px; border-radius: 8px; box-shadow: 4px 4px 0 0 var(--t-border); }
+.sdm .sync-bizmsg-card.is-layout-brutal .sync-bizmsg-head { border-bottom: 2.5px solid var(--t-border); }
+.sdm .sync-bizmsg-card.is-layout-brutal .sync-card-headline { text-transform: uppercase; }
+.sdm .sync-bizmsg-card.is-layout-brutal .sync-card-code-box { border-width: 2px; border-radius: 4px; box-shadow: 3px 3px 0 0 var(--t-code-border); }
+.sdm .sync-bizmsg-card.is-layout-brutal .sync-otpcard-warn { border-width: 2px; border-radius: 4px; }
+.sdm .sync-bizmsg-card.is-layout-brutal .sync-card-cta-btn { border-radius: 2px; box-shadow: 3px 3px 0 0 var(--t-header-bg); }
+.sdm .sync-bizmsg-card.is-layout-neon { box-shadow: 0 0 18px color-mix(in srgb, var(--t-accent) 35%, transparent); }
+.sdm .sync-bizmsg-card.is-layout-notebook .sync-otpcard-page-body { border-left: 3px solid #fca5a5; padding-left: 14px; }
+.sdm .sync-bizmsg-card.is-layout-notebook .sync-card-headline { font-family: Georgia, "Times New Roman", serif; }
+.sdm .sync-bizmsg-card.is-layout-notebook .sync-card-code-box { border: 4px solid #92400e; border-radius: 8px; box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.35); }
+.sdm .sync-bizmsg-card.is-layout-notebook .sync-otpcard-copy { background: #fef9c3; color: #14532d; }
+.sdm .sync-bizmsg-card.is-layout-editorial .sync-card-headline { font-family: Georgia, "Times New Roman", serif; }
+.sdm .sync-bizmsg-card.is-layout-editorial .sync-card-code-box { border-style: double; border-width: 3px; }
+
+/* Email/Gmail থিমের হুবহু ফন্ট (body / headline / OTP কোড) — theme.fonts টোকেন থেকে (Sync কার্ডের মতোই) */
+.sdm .sync-bizmsg-card.has-fonts { font-family: var(--t-font-body); }
+.sdm .sync-bizmsg-card.has-fonts .sync-bizmsg-head,
+.sdm .sync-bizmsg-card.has-fonts .sync-card-kicker-pill,
+.sdm .sync-bizmsg-card.has-fonts .sync-card-intro,
+.sdm .sync-bizmsg-card.has-fonts .sync-otpcard-kicker,
+.sdm .sync-bizmsg-card.has-fonts .sync-otpcard-meta,
+.sdm .sync-bizmsg-card.has-fonts .sync-otpcard-copy,
+.sdm .sync-bizmsg-card.has-fonts .sync-card-cta-btn,
+.sdm .sync-bizmsg-card.has-fonts .sync-otpcard-warn { font-family: var(--t-font-body); }
+.sdm .sync-bizmsg-card.has-fonts .sync-card-headline { font-family: var(--t-font-head); }
+.sdm .sync-bizmsg-card.has-fonts .sync-otpcard-code { font-family: var(--t-font-code); }

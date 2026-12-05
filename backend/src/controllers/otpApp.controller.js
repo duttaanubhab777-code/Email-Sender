@@ -571,8 +571,8 @@ async function dispatchOtpCore({
                     code,
                     ttlSeconds: mins * 60,
                     esAppId: String(app._id),
-                    // Sync DM নিজস্ব Sync থিম ব্যবহার করে — Gmail/Email থিম নয়
-                    themeId: app.template?.syncDm?.theme || "classic",
+                    // Sync DM-এ Gmail/Email থিমের হুবহু রঙ-ডিজাইন-ফন্ট (আলাদা Sync থিম বাছা থাকলে সেটা)
+                    themeId: app.template?.syncDm?.theme || app.template?.theme || "modern",
                     ...buildSyncOtpCardContent({ app, purpose: cleanPurpose, expiryMinutes: mins, email: cleanEmail }),
                     brand: {
                         name: app.companyName,

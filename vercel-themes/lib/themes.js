@@ -4,6 +4,141 @@
 
 export const DEFAULT_THEME_ID = "modern";
 
+// ফন্ট টোকেন (Email HTML টেমপ্লেটের আসল ফন্ট থেকে নেওয়া) — শুধু enum, কখনো raw CSS নয়।
+// body = চিঠির মূল লেখা, head = হেডলাইন, code = OTP কোড
+export const FONT_STACKS = Object.freeze({
+    sans: "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
+    serif: "Georgia,'Times New Roman',Times,serif",
+    mono: "ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace"
+});
+const THEME_FONTS = Object.freeze({
+    "modern": {
+        "body": "sans",
+        "head": "sans",
+        "code": "sans"
+    },
+    "minimal": {
+        "body": "sans",
+        "head": "sans",
+        "code": "mono"
+    },
+    "corporate": {
+        "body": "sans",
+        "head": "sans",
+        "code": "mono"
+    },
+    "dark": {
+        "body": "sans",
+        "head": "sans",
+        "code": "sans"
+    },
+    "tech": {
+        "body": "sans",
+        "head": "sans",
+        "code": "mono"
+    },
+    "chat": {
+        "body": "sans",
+        "head": "sans",
+        "code": "mono"
+    },
+    "banking": {
+        "body": "sans",
+        "head": "sans",
+        "code": "sans"
+    },
+    "ecommerce": {
+        "body": "sans",
+        "head": "sans",
+        "code": "mono"
+    },
+    "education": {
+        "body": "sans",
+        "head": "serif",
+        "code": "mono"
+    },
+    "research": {
+        "body": "serif",
+        "head": "serif",
+        "code": "mono"
+    },
+    "healthcare": {
+        "body": "sans",
+        "head": "sans",
+        "code": "sans"
+    },
+    "gaming": {
+        "body": "sans",
+        "head": "sans",
+        "code": "sans"
+    },
+    "crypto": {
+        "body": "mono",
+        "head": "sans",
+        "code": "mono"
+    },
+    "food": {
+        "body": "sans",
+        "head": "serif",
+        "code": "sans"
+    },
+    "realestate": {
+        "body": "serif",
+        "head": "serif",
+        "code": "serif"
+    },
+    "legal": {
+        "body": "serif",
+        "head": "serif",
+        "code": "mono"
+    },
+    "terminal": {
+        "body": "mono",
+        "head": "mono",
+        "code": "mono"
+    },
+    "editorial": {
+        "body": "serif",
+        "head": "serif",
+        "code": "serif"
+    },
+    "aurora": {
+        "body": "sans",
+        "head": "sans",
+        "code": "sans"
+    },
+    "sunset": {
+        "body": "sans",
+        "head": "sans",
+        "code": "sans"
+    },
+    "neon": {
+        "body": "mono",
+        "head": "sans",
+        "code": "mono"
+    },
+    "ticket": {
+        "body": "sans",
+        "head": "sans",
+        "code": "mono"
+    },
+    "soft": {
+        "body": "sans",
+        "head": "sans",
+        "code": "sans"
+    },
+    "brutal": {
+        "body": "sans",
+        "head": "sans",
+        "code": "mono"
+    },
+    "classic": {
+        "body": "sans",
+        "head": "sans",
+        "code": "sans"
+    }
+});
+
 const makeTheme = (id, label, tag, desc, icon, layoutVariant, palette) => ({
     id,
     version: 3,
@@ -14,6 +149,7 @@ const makeTheme = (id, label, tag, desc, icon, layoutVariant, palette) => ({
     accentColor: palette.accentColor,
     icon,
     layoutVariant,
+    fonts: THEME_FONTS[id] || THEME_FONTS.modern,
     scopes: ["otp", "notification", "email_lead"],
     palette
 });

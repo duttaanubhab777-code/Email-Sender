@@ -1,14 +1,23 @@
 import React, { useMemo, useState } from "react";
+import Icon from "../../../components/Icons";
+import "../../../styles/sync-dm-card.css";
 import EmailSenderBadge from "../../../components/EmailSenderBadge.jsx";
 import logoMark from "../../../assets/logo-mark.png";
 import { SYNC_DM_DEFAULT_THEME_ID } from "../../../lib/themeCatalogue.js";
 
-const SYNC_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+// theme.fonts টোকেন → ফন্ট-স্ট্যাক (Email HTML টেমপ্লেট ও Sync কার্ডে একই স্ট্যাক)
+const FONT_STACKS = {
+    sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+    serif: "Georgia, 'Times New Roman', Times, serif",
+    mono: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace"
+};
+
 
 
 // OTP Studio-র লাইভ Sync DM কার্ড প্রিভিউ + Sync DM কাস্টমাইজার (Sync চ্যাটের OtpCard-এর সাথে হুবহু মিল)
 export default function SyncDmLivePreview({
     app,
+    themeId,
     syncThemes = [],
     sampleOtp = "482910",
     expiryMinutes = 10,
@@ -23,7 +32,7 @@ export default function SyncDmLivePreview({
 }) {
     const [showCustomize, setShowCustomize] = useState(false);
 
-    // Sync DM নিজস্ব Sync থিম ব্যবহার করে (Gmail/Email থিম অনুসরণ করে না)।
+    // Sync DM ডিফল্টে Gmail/Email থিমের হুবহু রঙ-ডিজাইন-ফন্ট অনুসরণ করে (আলাদা থিম বাছা থাকলে সেটা)।
     // থিমের ডেটা শুধু vercel-themes ক্যাটালগ থেকে আসে; আসার আগে skeleton দেখানো হয় (ভুল রঙ ফ্ল্যাশ করে না)।
     const catalogue = useMemo(
         () => syncThemes.filter(t => t?.id && t.palette && t.status !== "deleted"),
@@ -31,7 +40,8 @@ export default function SyncDmLivePreview({
     );
 
     const customThemeId = String(syncDm?.theme || "").trim().toLowerCase();
-    const effectiveThemeId = customThemeId || SYNC_DM_DEFAULT_THEME_ID;
+    const emailThemeId = String(themeId || "").trim().toLowerCase();
+    const effectiveThemeId = customThemeId || emailThemeId || SYNC_DM_DEFAULT_THEME_ID;
 
     const matched =
         catalogue.find(t => t.id === effectiveThemeId) ||
@@ -66,13 +76,32 @@ export default function SyncDmLivePreview({
     }
 
     const pal = matched.palette;
+    const themeStyle = {
+        "--t-card-bg": pal.cardBg,
+        "--t-card-text": pal.cardText,
+        "--t-muted-text": pal.mutedText,
+        "--t-header-bg": pal.headerBg,
+        "--t-header-bg2": pal.headerBg2 || pal.headerBg,
+        "--t-header-text": pal.headerText,
+        "--t-code-bg": pal.codeBoxBg,
+        "--t-code-border": pal.codeBoxBorder,
+        "--t-code-text": pal.codeText,
+        "--t-accent": pal.accentColor,
+        "--t-accent-text": pal.accentText,
+        "--t-notice-bg": pal.noticeBg,
+        "--t-notice-border": pal.noticeBorder,
+        "--t-notice-text": pal.noticeText,
+        "--t-border": pal.borderColor || pal.accentColor,
+        "--card-accent": pal.accentColor,
+        ...(matched.fonts
+            ? {
+                  "--t-font-body": FONT_STACKS[matched.fonts.body] || FONT_STACKS.sans,
+                  "--t-font-head": FONT_STACKS[matched.fonts.head] || FONT_STACKS.sans,
+                  "--t-font-code": FONT_STACKS[matched.fonts.code] || FONT_STACKS.sans
+              }
+            : {})
+    };
     const layout = matched.layoutVariant || "standard";
-
-    const isBrutal = layout === "brutal";
-    const isNotebook = layout === "notebook";
-    const isTicket = layout === "ticket";
-    const isTerminal = layout === "terminal";
-    const isEditorial = layout === "editorial";
 
     const company = app?.companyName || "Your App";
     const interpolate = str =>
@@ -102,8 +131,10 @@ export default function SyncDmLivePreview({
         .filter(t => t.id && t.status !== "deleted")
         .map(t => ({ value: t.id, label: t.label || t.id }));
 
-    const defaultThemeLabel =
-        dropdownThemes.find(t => t.value === SYNC_DM_DEFAULT_THEME_ID)?.label || "Classic";
+    const emailThemeLabel =
+        dropdownThemes.find(t => t.value === (emailThemeId || SYNC_DM_DEFAULT_THEME_ID))?.label ||
+        emailThemeId ||
+        "Classic";
 
     const hasCustomOverrides = Boolean(
         customThemeId ||
@@ -116,248 +147,67 @@ export default function SyncDmLivePreview({
 
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "8px 4px" }}>
-            {/* Sync চ্যাট বাবল ফ্রেম */}
-            <div
-                style={{
-                    maxWidth: "360px",
-                    width: "100%",
-                    margin: "0 auto",
-                    borderRadius: isBrutal ? "8px" : "16px",
-                    overflow: "hidden",
-                    background: pal.cardBg,
-                    color: pal.cardText,
-                    border: `${isBrutal ? "2.5px" : "1.5px"} solid ${pal.borderColor}`,
-                    boxShadow: isBrutal
-                        ? `4px 4px 0 0 ${pal.borderColor}`
-                        : "0 8px 24px rgba(0,0,0,0.28)",
-                    fontFamily: isTerminal
-                        ? "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
-                        : SYNC_FONT
-                }}
-            >
-                {/* হিরো হেডার */}
+            {/* Sync চ্যাটের আসল OtpCard-এর হুবহু markup + CSS (styles/sync-dm-card.css) */}
+            <div className="sdm" style={{ display: "flex", justifyContent: "center" }}>
                 <div
-                    style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "8px",
-                        padding: "10px 12px",
-                        background: `linear-gradient(135deg, ${pal.headerBg}, ${pal.headerBg2 || pal.headerBg})`,
-                        color: pal.headerText,
-                        borderBottom: isBrutal
-                            ? `2.5px solid ${pal.borderColor}`
-                            : "1px solid rgba(0,0,0,0.12)"
-                    }}
+                    className={`sync-bizmsg-card is-otp has-theme has-page-theme${matched.fonts ? " has-fonts" : ""}${layout ? ` is-layout-${layout}` : ""}`}
+                    style={themeStyle}
+                    data-theme-id={matched.id}
                 >
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
-                        <img
-                            src={avatarSrc}
-                            alt={company}
-                            style={{
-                                width: "26px",
-                                height: "26px",
-                                borderRadius: "50%",
-                                objectFit: "cover",
-                                flexShrink: 0,
-                                background: "rgba(255,255,255,0.15)"
-                            }}
-                        />
-                        <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
-                            <span
-                                style={{
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: "4px",
-                                    fontWeight: 700,
-                                    fontSize: "13px"
-                                }}
-                            >
-                                <span>{company}</span>
-                                <EmailSenderBadge size={14} />
-                            </span>
-                            {!isApproved && (
-                                <span style={{ fontSize: "10.5px", opacity: 0.8 }}>
-                                    via Email Sender
+                    <div className="sync-bizmsg-head">
+                        <div className="sync-bizmsg-brand">
+                            <div className="sync-avatar-wrap" style={{ width: 24, height: 24, minWidth: 24 }}>
+                                <img src={avatarSrc} alt={company} className="sync-avatar-img" />
+                            </div>
+                            <div className="sync-bizmsg-brand-text">
+                                <span className="sync-bizmsg-name">
+                                    {company}
+                                    <EmailSenderBadge size={14} />
                                 </span>
-                            )}
+                                {!isApproved && <span className="sync-bizmsg-via">via Email Sender</span>}
+                            </div>
                         </div>
-                    </div>
-                    <span
-                        style={{
-                            padding: "3px 8px",
-                            borderRadius: "999px",
-                            fontSize: "10.5px",
-                            fontWeight: 800,
-                            background: "rgba(0,0,0,0.26)",
-                            color: pal.headerText,
-                            border: "1px solid rgba(255,255,255,0.25)"
-                        }}
-                    >
-                        OTP
-                    </span>
-                </div>
-
-                {/* কার্ড বডি */}
-                <div
-                    style={{
-                        padding: "12px",
-                        paddingLeft: isNotebook ? "14px" : "12px",
-                        borderLeft: isNotebook ? "3px solid #fca5a5" : "none",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "9px"
-                    }}
-                >
-                    {effectiveKicker && (
-                        <span
-                            style={{
-                                alignSelf: "flex-start",
-                                padding: "3px 8px",
-                                borderRadius: "4px",
-                                fontSize: "10px",
-                                fontWeight: 800,
-                                letterSpacing: "0.08em",
-                                textTransform: "uppercase",
-                                background: pal.accentColor,
-                                color: pal.accentText
-                            }}
-                        >
-                            {effectiveKicker}
+                        <span className="sync-bizmsg-tag is-otp">
+                            <Icon name="shieldCheck" size={11} />
+                            OTP
                         </span>
-                    )}
+                    </div>
 
-                    <h4
-                        style={{
-                            margin: 0,
-                            fontSize: "16px",
-                            fontWeight: 800,
-                            lineHeight: 1.25,
-                            textTransform: isBrutal ? "uppercase" : "none",
-                            fontFamily:
-                                isNotebook || isEditorial
-                                    ? 'Georgia, "Times New Roman", serif'
-                                    : SYNC_FONT,
-                            color: pal.cardText
-                        }}
-                    >
-                        {resolvedHeadline}
-                    </h4>
+                    <div className="sync-otpcard-page-body">
+                        {effectiveKicker && <span className="sync-card-kicker-pill">{effectiveKicker}</span>}
+                        <h4 className="sync-card-headline">{resolvedHeadline}</h4>
+                        <p className="sync-card-intro">{resolvedIntro}</p>
 
-                    <p
-                        style={{
-                            margin: 0,
-                            fontSize: "12.5px",
-                            lineHeight: 1.45,
-                            color: pal.mutedText
-                        }}
-                    >
-                        {resolvedIntro}
-                    </p>
-
-                    {/* কোড বক্স */}
-                    <div
-                        style={{
-                            padding: "10px 12px",
-                            borderRadius: isBrutal ? "4px" : "10px",
-                            background: pal.codeBoxBg,
-                            border: `${isNotebook ? "4px" : isBrutal || isTicket ? "2px" : "1.5px"} ${isTicket ? "dashed" : isEditorial ? "double" : "solid"} ${pal.codeBoxBorder}`,
-                            boxShadow: isBrutal
-                                ? `3px 3px 0 0 ${pal.codeBoxBorder}`
-                                : isNotebook
-                                  ? "inset 0 0 14px rgba(0,0,0,0.35)"
-                                  : "none",
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "6px"
-                        }}
-                    >
-                        <div
-                            style={{
-                                fontSize: "10px",
-                                fontWeight: 700,
-                                letterSpacing: "0.12em",
-                                textTransform: "uppercase",
-                                color: pal.codeText,
-                                opacity: 0.82
-                            }}
-                        >
-                            {codeLabelDefault}
+                        <div className="sync-card-code-box">
+                            <div className="sync-otpcard-kicker">{codeLabelDefault}</div>
+                            <div className="sync-otpcard-code-row">
+                                <code className="sync-otpcard-code">{sampleOtp}</code>
+                                <button type="button" className="sync-otpcard-copy">
+                                    <Icon name="copy" size={14} />
+                                    <span>Copy</span>
+                                </button>
+                            </div>
                         </div>
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: "8px"
-                            }}
-                        >
-                            <code
-                                style={{
-                                    fontSize: "21px",
-                                    fontWeight: 800,
-                                    letterSpacing: "0.16em",
-                                    color: pal.codeText
-                                }}
-                            >
-                                {sampleOtp}
-                            </code>
-                            <span
-                                style={{
-                                    padding: "5px 10px",
-                                    borderRadius: "7px",
-                                    fontSize: "11.5px",
-                                    fontWeight: 700,
-                                    background: isNotebook ? "#fef9c3" : pal.accentColor,
-                                    color: isNotebook ? "#14532d" : pal.accentText
-                                }}
-                            >
-                                Copy
+
+                        <div className="sync-otpcard-meta">
+                            <Icon name="clock" size={12} />
+                            <span>Expires in {expiryMinutes}:00 · single use</span>
+                        </div>
+
+                        {showCta && resolvedCta && (
+                            <span className="sync-card-cta-btn">
+                                <span>{resolvedCta}</span>
+                                <Icon name="external" size={13} />
                             </span>
-                        </div>
-                    </div>
-
-                    <div style={{ fontSize: "11.5px", color: pal.mutedText }}>
-                        Expires in {expiryMinutes}:00 · single use
-                    </div>
-
-                    {showCta && resolvedCta && (
-                        <div
-                            style={{
-                                alignSelf: "flex-start",
-                                padding: "8px 13px",
-                                borderRadius: isBrutal ? "2px" : "8px",
-                                fontSize: "11.5px",
-                                fontWeight: 800,
-                                letterSpacing: "0.04em",
-                                textTransform: "uppercase",
-                                background: pal.accentColor,
-                                color: pal.accentText,
-                                boxShadow: isBrutal ? `3px 3px 0 0 ${pal.headerBg}` : "none"
-                            }}
-                        >
-                            {resolvedCta} ↗
-                        </div>
-                    )}
-
-                    <div
-                        style={{
-                            padding: "8px 10px",
-                            borderRadius: isBrutal ? "4px" : "8px",
-                            background: pal.noticeBg,
-                            border: `${isBrutal ? "2px" : "1px"} solid ${pal.noticeBorder}`,
-                            color: pal.noticeText,
-                            fontSize: "11.5px",
-                            lineHeight: 1.35
-                        }}
-                    >
-                        <p style={{ margin: 0 }}>
-                            <b>Security notice:</b> Never share this code with anyone. No company
-                            will ask you to forward it.
-                        </p>
-                        {effectiveFooter && (
-                            <p style={{ margin: "4px 0 0", opacity: 0.9 }}>{effectiveFooter}</p>
                         )}
+
+                        <div className="sync-otpcard-warn">
+                            <p>
+                                <b>Security notice:</b> Never share this code with anyone. No company
+                                will ask you to forward it.
+                            </p>
+                            {effectiveFooter && <p style={{ marginTop: 5, opacity: 0.9 }}>{effectiveFooter}</p>}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -392,7 +242,7 @@ export default function SyncDmLivePreview({
                         >
                             <div className="field" style={{ margin: 0 }}>
                                 <label className="label" style={{ fontSize: "11.5px" }}>
-                                    Sync DM theme
+                                    Sync DM theme (defaults to Email theme)
                                 </label>
                                 <select
                                     className="input"
@@ -402,7 +252,7 @@ export default function SyncDmLivePreview({
                                     }
                                 >
                                     <option value="">
-                                        Sync default ({defaultThemeLabel})
+                                        Same as Email theme ({emailThemeLabel})
                                     </option>
                                     {dropdownThemes.map(t => (
                                         <option key={t.value} value={t.value}>
@@ -523,7 +373,7 @@ export default function SyncDmLivePreview({
                                             })
                                         }
                                     >
-                                        Reset to Sync defaults
+                                        Reset to Email defaults
                                     </button>
                                 )}
                             </div>

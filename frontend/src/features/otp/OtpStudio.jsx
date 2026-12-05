@@ -947,6 +947,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                 ) : (
                     <SyncDmLivePreview
                         app={app}
+                        themeId={theme}
                         syncThemes={syncThemes}
                         sampleOtp={sampleOtp}
                         expiryMinutes={expiryMinutes}
