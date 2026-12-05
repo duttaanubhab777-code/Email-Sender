@@ -11,7 +11,6 @@ import {
     deleteOtpApp,
     getOtpAppLogs,
     getOtpApps,
-    getSyncCardThemes,
     rotateOtpAppKey,
     testSendOtpApp,
     testVerifyOtpApp,
@@ -55,6 +54,7 @@ import EndpointField from "./components/EndpointField";
 import HostTestSheet from "./components/HostTestSheet";
 import SmartHelperModals from "./components/SmartHelperModals";
 import LivePlaygroundAccordion from "./components/LivePlaygroundAccordion";
+import { getCachedThemeCatalogue, loadThemeCatalogue, subscribeThemeCatalogue } from "../../lib/themeCatalogue.js";
 import SyncVerificationCard from "./components/SyncVerificationCard.jsx";
 import logoMark from "../../assets/logo-mark.png";
 import { renderThemeHtml, renderThemeHtmlRemote } from "../../lib/emailThemes";
@@ -106,6 +106,10 @@ const interp = (str, vars) =>
     );
 
 export default function OtpStudio() {
+    // থিম ক্যাটালগ আগে থেকেই আনা — Template ট্যাব খুললে প্রিভিউ সঙ্গে সঙ্গে সঠিক রঙে আসে
+    useEffect(() => {
+        loadThemeCatalogue();
+    }, []);
     const { user } = useAuth();
     const toast = useToast();
     const { data, loading, error, reload, setData } = useAsync(
@@ -600,8 +604,7 @@ function CustomFromName({ initial, onUse }) {
     );
 }
 
-// মডিউল-লেভেল ক্যাশ — ট্যাব বদলালেও থিম ক্যাটালগ/রেন্ডার করা প্রিভিউ আবার লোড করতে হয় না
-let themeCatalogueCache = null;
+// রেন্ডার করা Email প্রিভিউ ক্যাশ — ট্যাব বদলালে/একই থিমে ফিরলে আবার লোড করতে হয় না
 const remoteHtmlCache = new Map();
 
 function TemplateStudioTab({ app, onUpdated, toast }) {
@@ -615,35 +618,30 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         footerNote: t0.syncDm?.footerNote || "",
         showCta: t0.syncDm?.showCta !== false
     }));
-    const [syncThemes, setSyncThemes] = useState(() => themeCatalogueCache?.themes || []);
-    const [themeServiceUrl, setThemeServiceUrl] = useState(
-        () =>
-            themeCatalogueCache?.themeServiceUrl ||
-            String(import.meta.env.VITE_THEME_SERVICE_URL || "").trim().replace(/\/+$/, "")
-    );
-    // থিম সার্ভিসের URL জানা না পর্যন্ত Email প্রিভিউ "লোডিং" দেখায় (জেনেরিক ডিজাইন ফ্ল্যাশ করে না)
+    // ক্যাটালগ ক্যাশ (memory/localStorage) থেকে সঙ্গে সঙ্গে; পেছনে সর্বশেষ ভার্সন আনা হয়
+    const [catalogue, setCatalogue] = useState(() => getCachedThemeCatalogue());
     const [themeUrlReady, setThemeUrlReady] = useState(
-        () => Boolean(themeCatalogueCache) || Boolean(String(import.meta.env.VITE_THEME_SERVICE_URL || "").trim())
+        () =>
+            Boolean(getCachedThemeCatalogue()?.themeServiceUrl) ||
+            Boolean(String(import.meta.env.VITE_THEME_SERVICE_URL || "").trim())
     );
     useEffect(() => {
         let alive = true;
-        getSyncCardThemes()
-            .then(data => {
-                if (!alive) return;
-                const url = String(data?.themeServiceUrl || "").trim().replace(/\/+$/, "");
-                themeCatalogueCache = {
-                    themes: Array.isArray(data?.themes) ? data.themes : [],
-                    themeServiceUrl: url
-                };
-                if (Array.isArray(data?.themes)) setSyncThemes(data.themes);
-                if (url) setThemeServiceUrl(url);
-            })
-            .catch(() => {})
-            .finally(() => {
-                if (alive) setThemeUrlReady(true);
-            });
-        return () => { alive = false; };
+        const unsub = subscribeThemeCatalogue(c => alive && setCatalogue(c));
+        loadThemeCatalogue().then(c => {
+            if (!alive) return;
+            if (c?.themes?.length) setCatalogue(c);
+            setThemeUrlReady(true);
+        });
+        return () => {
+            alive = false;
+            unsub();
+        };
     }, []);
+    const syncThemes = catalogue?.themes || [];
+    const themeServiceUrl =
+        catalogue?.themeServiceUrl ||
+        String(import.meta.env.VITE_THEME_SERVICE_URL || "").trim().replace(/\/+$/, "");
     const mergedThemeOptions = useMemo(() => {
         if (!syncThemes.length) return THEME_OPTIONS;
         const known = new Set(THEME_OPTIONS.map(o => o.value));

@@ -1,27 +1,10 @@
 import React, { useMemo, useState } from "react";
 import EmailSenderBadge from "../../../components/EmailSenderBadge.jsx";
 import logoMark from "../../../assets/logo-mark.png";
-import { LOCAL_SYNC_THEMES, SYNC_DEFAULT_THEME_ID } from "../../../lib/syncThemesLocal.js";
+import { SYNC_DM_DEFAULT_THEME_ID } from "../../../lib/themeCatalogue.js";
 
 const SYNC_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-const FALLBACK_PALETTE = {
-    cardBg: "#ffffff",
-    cardText: "#0b1a33",
-    mutedText: "#526480",
-    headerBg: "#1a6dff",
-    headerBg2: "#19c3ff",
-    headerText: "#ffffff",
-    codeBoxBg: "#eef4ff",
-    codeBoxBorder: "#93c5fd",
-    codeText: "#0b1a33",
-    accentColor: "#1a6dff",
-    accentText: "#ffffff",
-    noticeBg: "#fff8f1",
-    noticeBorder: "#fed7aa",
-    noticeText: "#9a3412",
-    borderColor: "#dbe4f3"
-};
 
 // OTP Studio-র লাইভ Sync DM কার্ড প্রিভিউ + Sync DM কাস্টমাইজার (Sync চ্যাটের OtpCard-এর সাথে হুবহু মিল)
 export default function SyncDmLivePreview({
@@ -41,24 +24,49 @@ export default function SyncDmLivePreview({
     const [showCustomize, setShowCustomize] = useState(false);
 
     // Sync DM নিজস্ব Sync থিম ব্যবহার করে (Gmail/Email থিম অনুসরণ করে না)।
-    // সার্ভার ক্যাটালগ আসার আগেই লোকাল কপি থেকে সঠিক রঙ দেখানো হয় — তাই কোনো জেনেরিক নীল ফ্ল্যাশ নেই।
-    const catalogue = useMemo(() => {
-        const byId = new Map(LOCAL_SYNC_THEMES.map(t => [t.id, t]));
-        for (const t of syncThemes) {
-            if (t?.id && t.palette) byId.set(t.id, { ...byId.get(t.id), ...t });
-        }
-        return [...byId.values()];
-    }, [syncThemes]);
+    // থিমের ডেটা শুধু vercel-themes ক্যাটালগ থেকে আসে; আসার আগে skeleton দেখানো হয় (ভুল রঙ ফ্ল্যাশ করে না)।
+    const catalogue = useMemo(
+        () => syncThemes.filter(t => t?.id && t.palette && t.status !== "deleted"),
+        [syncThemes]
+    );
 
     const customThemeId = String(syncDm?.theme || "").trim().toLowerCase();
-    const effectiveThemeId = customThemeId || SYNC_DEFAULT_THEME_ID;
+    const effectiveThemeId = customThemeId || SYNC_DM_DEFAULT_THEME_ID;
 
     const matched =
         catalogue.find(t => t.id === effectiveThemeId) ||
-        catalogue.find(t => t.id === SYNC_DEFAULT_THEME_ID) ||
+        catalogue.find(t => t.id === SYNC_DM_DEFAULT_THEME_ID) ||
+        catalogue[0] ||
         null;
-    const pal = matched?.palette || FALLBACK_PALETTE;
-    const layout = matched?.layoutVariant || "standard";
+
+    if (!matched) {
+        return (
+            <div style={{ padding: "8px 4px" }} aria-busy="true" aria-live="polite">
+                <div
+                    style={{
+                        maxWidth: "360px",
+                        height: "300px",
+                        margin: "0 auto",
+                        borderRadius: "16px",
+                        border: "1.5px solid var(--line)",
+                        background: "var(--panel-2)",
+                        display: "grid",
+                        placeItems: "center",
+                        fontSize: "12.5px",
+                        fontWeight: 600,
+                        color: "var(--muted)"
+                    }}
+                >
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        <span className="spin" /> Loading Sync theme…
+                    </span>
+                </div>
+            </div>
+        );
+    }
+
+    const pal = matched.palette;
+    const layout = matched.layoutVariant || "standard";
 
     const isBrutal = layout === "brutal";
     const isNotebook = layout === "notebook";
@@ -95,7 +103,7 @@ export default function SyncDmLivePreview({
         .map(t => ({ value: t.id, label: t.label || t.id }));
 
     const defaultThemeLabel =
-        dropdownThemes.find(t => t.value === SYNC_DEFAULT_THEME_ID)?.label || "Classic";
+        dropdownThemes.find(t => t.value === SYNC_DM_DEFAULT_THEME_ID)?.label || "Classic";
 
     const hasCustomOverrides = Boolean(
         customThemeId ||
