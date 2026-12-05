@@ -43,6 +43,11 @@ const submissionSchema = new mongoose.Schema(
             type: String,
             default: null
         },
+        emailTheme: {
+            type: String,
+            default: "classic",
+            trim: true
+        },
 
         // pending = লাইনে আছে / আবার চেষ্টার অপেক্ষায়, sending = এখন পাঠানো হচ্ছে,
         // sent = পৌঁছেছে, failed = সব চেষ্টার পরেও যায়নি (মেসেজ DB তে থেকেই যায়)

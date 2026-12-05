@@ -223,6 +223,8 @@ export const createApiKey = name =>
     request("/apiKeys/create", { method: "POST", body: { name } });
 export const deleteApiKey = keyId =>
     request(`/apiKeys/delete/${keyId}`, { method: "DELETE" });
+export const updateApiKeyTheme = (keyId, emailTheme) =>
+    request(`/apiKeys/${keyId}/theme`, { method: "PATCH", body: { emailTheme } });
 
 // ---------- Mail: Postman-এর মতো — সময়, সাইজ, status সহ ফেরত দেয় ----------
 export async function sendMailRaw(apiKey, payload) {

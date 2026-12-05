@@ -13,7 +13,8 @@ const sendEmailService = async options => {
         message: options.message,
         ipAddress: options.ipAddress,
         // কোন পেজ থেকে ফর্ম ভরা হয়েছে — পুরনো মেসেজে না থাকলে "Not recorded"
-        sourceUrl: options.sourceUrl || ""
+        sourceUrl: options.sourceUrl || "",
+        emailTheme: options.emailTheme || "classic"
     });
 
     try {

@@ -13,6 +13,7 @@ import { deliver } from "../../../src/services/mailQueue.service.js";
 import { notifyUser, notifyAdmins } from "../../../src/services/notification.service.js";
 import { pickSourceUrl } from "../../../src/utils/sourceUrl.js";
 import { getClientIp } from "../../../src/utils/clientIp.js";
+import { isLeadTheme } from "../../../src/services/leadEmailThemes.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const str = v => (typeof v === "string" ? v.trim() : "");
@@ -115,6 +116,13 @@ export default async function handler(req, res) {
         const rawRef = body.submissionId;
         const clientRef = typeof rawRef === "string" && /^[\w-]{8,64}$/.test(rawRef) ? rawRef : undefined;
 
+        const requestedTheme = str(body.emailTheme || body.theme);
+        const emailTheme = isLeadTheme(requestedTheme)
+            ? requestedTheme
+            : isLeadTheme(apiKeyDoc.emailTheme)
+              ? apiKeyDoc.emailTheme
+              : "classic";
+
         // shim: Express এর req.get / req.ip এর বদলি (পুরনো helper গুলো যেন হুবহু চলে)
         const shim = {
             body,
@@ -162,7 +170,12 @@ export default async function handler(req, res) {
             return res.status(code).json({
                 statusCode: code,
                 success: true,
-                data: { id: log._id, status: log.status, createdAt: log.createdAt },
+                data: {
+                    id: log._id,
+                    status: log.status,
+                    emailTheme: log.emailTheme || emailTheme,
+                    createdAt: log.createdAt
+                },
                 message:
                     log.status === "sent"
                         ? "Email processed and logged successfully"
@@ -183,6 +196,7 @@ export default async function handler(req, res) {
                 message,
                 ipAddress: clientIp,
                 sourceUrl,
+                emailTheme,
                 status: "pending",
                 clientRef
             });

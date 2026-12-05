@@ -3,6 +3,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { ApiKey } from "../models/ApiKey.model.js";
 import { notifyUser } from "../services/notification.service.js";
+import { isLeadTheme } from "../services/leadEmailThemes.js";
 
 // ১. নতুন API Key তৈরি করার কন্ট্রোলার
 const createApiKey = asyncHandler(async (req, res) => {
@@ -81,8 +82,32 @@ const deleteApiKey = asyncHandler(async (req, res) => {
     );
 });
 
+// ৪. API Key-এর Gmail template theme আপডেট করার কন্ট্রোলার
+const updateApiKeyTheme = asyncHandler(async (req, res) => {
+    const { keyId } = req.params;
+    const rawTheme = typeof req.body?.emailTheme === "string" ? req.body.emailTheme.trim() : "";
+
+    if (!keyId) {
+        throw new ApiError(400, "API Key ID is required");
+    }
+    if (!isLeadTheme(rawTheme)) {
+        throw new ApiError(400, "Invalid email template theme");
+    }
+
+    const updatedKey = await ApiKey.findOneAndUpdate(
+        { _id: keyId, user: req.user._id },
+        { $set: { emailTheme: rawTheme } },
+        { new: true }
+    );
+
+    if (!updatedKey) {
+        throw new ApiError(404, "API Key not found or you are not authorized to update it");
+    }
+
+    return res.status(200).json(
+        new ApiResponse(200, updatedKey, "Email template theme updated")
+    );
+});
+
 // সবশেষে এক্সপোর্ট লিস্টটা আপডেট করে দাও:
-export { createApiKey, getUserApiKeys, deleteApiKey };
-
-
-
+export { createApiKey, getUserApiKeys, deleteApiKey, updateApiKeyTheme };

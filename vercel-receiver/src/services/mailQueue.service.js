@@ -61,7 +61,8 @@ export const deliver = async id => {
             subject: sub.subject,
             message: sub.message,
             ipAddress: sub.ipAddress || "N/A",
-            sourceUrl: sub.sourceUrl || ""
+            sourceUrl: sub.sourceUrl || "",
+            emailTheme: sub.emailTheme || "classic"
         });
         await Submission.updateOne(
             { _id: sub._id },

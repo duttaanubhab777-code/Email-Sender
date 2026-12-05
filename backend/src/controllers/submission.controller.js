@@ -7,6 +7,7 @@ import { deliverInBackground } from "../services/mailQueue.service.js";
 import { notifyUser, notifyAdmins } from "../services/notification.service.js";
 import { pickSourceUrl } from "../utils/sourceUrl.js";
 import { getClientIp } from "../utils/clientIp.js";
+import { isLeadTheme } from "../services/leadEmailThemes.js";
 
 const safeRedirect = req => {
     try {
@@ -58,6 +59,13 @@ const sendEmail = asyncHandler(async (req, res) => {
     const ownerUser = req.user; // verifyApiKey আগেই populate করেছে (fullName, email)
     if (!ownerUser?.email) throw new ApiError(404, "API Key owner not found");
 
+    const requestedTheme = str(req.body.emailTheme || req.body.theme);
+    const emailTheme = isLeadTheme(requestedTheme)
+        ? requestedTheme
+        : isLeadTheme(apiKeyDoc.emailTheme)
+          ? apiKeyDoc.emailTheme
+          : "classic";
+
     const clientIp = getClientIp(req);
     // কোন পেজ/ওয়েবসাইট থেকে ফর্ম ভরা হয়েছে (পুরো লিংক)
     const sourceUrl = pickSourceUrl(req);
@@ -73,6 +81,7 @@ const sendEmail = asyncHandler(async (req, res) => {
                     {
                         id: log._id,
                         status: log.status,
+                        emailTheme: log.emailTheme || emailTheme,
                         createdAt: log.createdAt
                     },
                     log.status === "sent"
@@ -95,6 +104,7 @@ const sendEmail = asyncHandler(async (req, res) => {
             message,
             ipAddress: clientIp,
             sourceUrl,
+            emailTheme,
             status: "pending",
             clientRef
         });

@@ -5,9 +5,11 @@
 //   • table layout + inline style (কোনো <style>/<link>/JS নেই)
 //   • প্রতিটা গ্রেডিয়েন্টের সাথে একটা সলিড bgcolor fallback
 //   • লোগো অনলাইন URL (Cloudinary) — ছবি ব্লক হলে alt লেখা দেখায়
-// এই ফাইল অন্য কোনো service import করে না, তাই mailer.service.js ও email.service.js
-// দুটোই নিরাপদে এটা ব্যবহার করতে পারে।
+// এই ফাইল অন্য কোনো service import করে না (leadEmailThemes ছাড়া), তাই
+// mailer.service.js ও email.service.js দুটোই নিরাপদে এটা ব্যবহার করতে পারে।
 // =====================================================================
+
+import { renderLeadThemeHtml } from "./leadEmailThemes.js";
 
 // Cloudinary তে আপলোড করা badge logo (frontend এর embedForm.js এর সাথে একই ছবি)
 const DEFAULT_LOGO =
@@ -95,74 +97,27 @@ ${body}
 </html>`;
 };
 
-// গ্রেডিয়েন্ট বাটন (Outlook এও কাজ করে, কারণ bgcolor সহ table cell)
-const button = (href, label) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:6px auto 0;"><tr>
-<td align="center" bgcolor="${C.blue}" style="background:${C.blue};background-image:${GRADIENT};border-radius:12px;">
-<a href="${esc(href)}" style="display:inline-block;padding:14px 30px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px;">${esc(label)}</a>
-</td></tr></table>`;
-
 // ---------------------------------------------------------------------
-// 1) নতুন লিড (কন্টাক্ট ফর্ম থেকে মেসেজ এলে মালিকের কাছে যায়)
+// 1) নতুন লিড (কন্টাক্ট ফর্ম থেকে মেসেজ এলে মালিকের কাছে যায় — ২৫টি থিম)
 // ---------------------------------------------------------------------
-const row = (label, valueHtml, last = false) => `<tr>
-<td valign="top" style="padding:12px 10px 12px 14px;${last ? "" : `border-bottom:1px solid ${C.line};`}width:27%;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:${C.mute};">${label}</td>
-<td valign="top" style="padding:12px 14px 12px 6px;${last ? "" : `border-bottom:1px solid ${C.line};`}font-size:14px;line-height:1.5;word-break:break-word;overflow-wrap:anywhere;">${valueHtml}</td>
-</tr>`;
-
 export const buildLeadHtml = ({
     senderName,
     senderEmail,
     subject,
     message,
     ipAddress,
-    sourceUrl
-}) => {
-    const e = {
-        name: esc(senderName),
-        email: esc(senderEmail),
-        subject: esc(subject),
-        message: esc(message),
-        ip: esc(ipAddress),
-        source: esc(sourceUrl || "")
-    };
-    const replyHref = `mailto:${encodeURIComponent(String(senderEmail ?? ""))
-        .replace(/%40/g, "@")}?subject=${encodeURIComponent(`Re: ${String(subject ?? "").replace(/[\r\n]+/g, " ")}`)}`;
-
-    const sourceCell = e.source
-        ? `<a href="${e.source}" target="_blank" rel="noopener noreferrer" style="color:${C.sky};text-decoration:none;word-break:break-all;">${e.source}</a>`
-        : `<span style="color:${C.mute};">Not recorded</span>`;
-
-    const body = `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.panel}" style="background:${C.panel};border:1px solid ${C.line};border-radius:14px;">
-${row("Sender", `<b style="color:#ffffff;font-size:15px;">${e.name}</b>`)}
-${row("Email", `<a href="mailto:${e.email}" style="color:${C.link};text-decoration:none;">${e.email}</a>`)}
-${row("Subject", `<b style="color:${C.amber};">${e.subject}</b>`)}
-${row("Source page", sourceCell)}
-${row("IP address", `<span style="color:${C.green};font-family:'SFMono-Regular',Consolas,Menlo,monospace;font-weight:700;">${e.ip}</span>`, true)}
-</table>
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;">
-<tr>
-<td width="4" bgcolor="${C.blue}" style="width:4px;background:${C.blue};background-image:linear-gradient(180deg, ${C.blue}, ${C.orange});border-radius:4px 0 0 4px;font-size:0;line-height:0;">&nbsp;</td>
-<td bgcolor="${C.panel}" style="background:${C.panel};border:1px solid ${C.line};border-left:none;border-radius:0 14px 14px 0;padding:20px 22px;">
-<p style="margin:0 0 10px;font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:${C.amber};">Message</p>
-<p style="margin:0;font-size:15px;line-height:1.7;color:${C.ink};white-space:pre-wrap;word-break:break-word;">${e.message}</p>
-</td>
-</tr>
-</table>
-
-<div style="height:22px;line-height:22px;font-size:0;">&nbsp;</div>
-${button(replyHref, "Reply to " + String(senderName ?? "sender").split(/\s+/)[0].slice(0, 30))}
-<p style="margin:12px 0 0;text-align:center;font-size:12px;color:#6f86ad;">Pressing Reply also works: your answer goes straight to ${e.email}.</p>
-`;
-
-    return shell({
-        preheader: `${String(senderName ?? "")}: ${String(message ?? "").replace(/\s+/g, " ").slice(0, 90)}`,
-        title: "New Website Inquiry",
-        subtitle: "You've got a fresh message waiting for you.",
-        body
+    sourceUrl,
+    emailTheme = "classic"
+}) =>
+    renderLeadThemeHtml(emailTheme, {
+        senderName,
+        senderEmail,
+        subject,
+        message,
+        ipAddress,
+        sourceUrl,
+        logoUrl: logoUrl()
     });
-};
 
 // ---------------------------------------------------------------------
 // 2) OTP কোড (register / login / forgot password / kill switch)

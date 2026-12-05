@@ -5,45 +5,43 @@ const apiKeySchema = new mongoose.Schema(
     {
         user: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: "User", 
+            ref: "User",
             required: true
         },
         name: {
             type: String,
             required: true,
-            trim: true, 
+            trim: true,
             default: "Default Project Key"
         },
         key: {
             type: String,
             required: true,
             unique: true,
-            index: true 
+            index: true
         },
         isActive: {
             type: Boolean,
-            default: true 
+            default: true
         },
         usageCount: {
             type: Number,
-            default: 0 
+            default: 0
+        },
+        emailTheme: {
+            type: String,
+            default: "classic",
+            trim: true
         }
-        
     },
     { timestamps: true }
 );
 
-apiKeySchema.pre("validate",async function () {
-    
+apiKeySchema.pre("validate", async function () {
     if (!this.key) {
-        
-        const randomString =  crypto.randomBytes(16).toString("hex");
-        
+        const randomString = crypto.randomBytes(16).toString("hex");
         this.key = `Anubhab_email_sndr_${randomString}`;
     }
-    
 });
-
-
 
 export const ApiKey = mongoose.model("ApiKey", apiKeySchema);
