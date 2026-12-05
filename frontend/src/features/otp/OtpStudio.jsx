@@ -1,3 +1,4 @@
+import SyncThemeBadge from "./components/SyncThemeBadge.jsx";
 import { Link } from "react-router-dom";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -970,6 +971,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                             subtitle="Changes the header and background"
                             feedback={o => `Theme: ${o.label} — see it in Preview`}
                         />
+                        <SyncThemeBadge themeId={theme} />
                     </div>
 
                     <div className="field">

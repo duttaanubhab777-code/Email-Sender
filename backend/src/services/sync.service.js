@@ -46,7 +46,8 @@ export const sendSyncOtp = async ({
     ttlSeconds = 600,
     idempotencyKey,
     brand,
-    esAppId
+    esAppId,
+    themeId
 }) => {
     const { apiUrl, apiKey } = getSyncConfig();
     if (!apiKey) throw new Error("SYNC_API_KEY is not configured");
@@ -62,7 +63,7 @@ export const sendSyncOtp = async ({
                 "Idempotency-Key": idempotencyKey || crypto.randomUUID()
             },
             body: JSON.stringify(
-                buildSyncOtpPayload({ email, code, ttlSeconds, brand, esAppId })
+                buildSyncOtpPayload({ email, code, ttlSeconds, brand, esAppId, themeId })
             ),
             signal: controller.signal
         });

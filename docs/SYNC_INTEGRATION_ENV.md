@@ -97,3 +97,27 @@ curl -s -X PATCH "<SYNC_RENDER_URL>/api/v1/admin/business-senders/<SENDER_ID>/fi
 # Verify platformLimits flag on Sync vercel-api health
 curl -s "<SYNC_URL>/api/v1/health"
 ```
+
+
+## 5. Phase 3 — Theme Registry Additions
+
+| Deployment | Env Variable | Status | Default | Purpose |
+|---|---|---|---|---|
+| **Sync `vercel-api`** | `SYNC_PHASE3_THEMES_ENABLED` | **New (Phase 3)** | `"false"` | Resolves optional `themeId` from Sync's central registry and pins the resolved theme snapshot/version onto each message card |
+
+### Phase 3 Manual Test (`curl`)
+
+```bash
+# 1. Read versioned Sync theme catalogue (note the ETag header)
+curl -i -s "<SYNC_URL>/api/v1/themes" | head -n 25
+
+# 2. Verify ETag 304 Not Modified caching
+curl -i -s "<SYNC_URL>/api/v1/themes" -H 'If-None-Match: <ETAG_FROM_STEP_1>' | head -n 10
+
+# 3. Verify Sync health reports themes: true
+curl -s "<SYNC_URL>/api/v1/health"
+
+# 4. Verify Email Sender cached theme endpoint
+curl -s "<ES_RENDER_URL>/api/v1/otp-apps/sync-themes" \
+  -H "Authorization: Bearer <ES_USER_JWT>"
+```

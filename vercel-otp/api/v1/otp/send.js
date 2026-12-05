@@ -147,6 +147,7 @@ export default async function handler(req, res) {
                         code,
                         ttlSeconds: mins * 60,
                         esAppId: String(app._id),
+                        themeId: app.template?.theme || "modern",
                         brand: {
                             name: app.companyName,
                             domain: app.domain,

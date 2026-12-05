@@ -1,0 +1,100 @@
+// Run with: node --test test/phase3-sync-themes-cache.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSyncThemesCache } from "../src/services/syncThemes.service.js";
+import { buildSyncOtpPayload } from "../src/services/syncConfig.js";
+
+test("SyncThemesCache caches catalogue, sends If-None-Match ETag, handles 304, and falls back when Sync is offline", async () => {
+    let calls = 0;
+    let lastHeaders = null;
+    let now = 1_700_000_000_000;
+
+    const mockFetch = async (url, opts) => {
+        calls++;
+        lastHeaders = opts.headers;
+        if (calls === 1) {
+            return {
+                ok: true,
+                status: 200,
+                headers: new Map([["etag", 'W/"themes-abc123"']]),
+                json: async () => ({
+                    success: true,
+                    data: {
+                        defaultThemeId: "modern",
+                        etag: 'W/"themes-abc123"',
+                        themes: [{ id: "aurora", version: 2, status: "active", label: "Aurora AI", accentColor: "#8b5cf6", icon: "globe", layoutVariant: "neon" }]
+                    }
+                })
+            };
+        }
+        if (calls === 2) {
+            return { ok: false, status: 304, headers: new Map() };
+        }
+        throw new Error("network down");
+    };
+
+    const cache = createSyncThemesCache({
+        fetchImpl: mockFetch,
+        getSyncUrl: () => "https://sync.example.com",
+        ttlMs: 60_000,
+        nowFn: () => now
+    });
+
+    // 1st call -> fetches from Sync
+    const r1 = await cache.getCatalogue();
+    assert.equal(r1.source, "sync");
+    assert.equal(r1.cacheHit, false);
+    assert.equal(r1.themes[0].version, 2);
+
+    // Within TTL -> served from memory without calling fetch
+    const r2 = await cache.getCatalogue();
+    assert.equal(r2.cacheHit, true);
+    assert.equal(calls, 1);
+
+    // After TTL -> sends If-None-Match and handles 304 Not Modified
+    now += 120_000;
+    const r3 = await cache.getCatalogue();
+    assert.equal(calls, 2);
+    assert.equal(lastHeaders["If-None-Match"], 'W/"themes-abc123"');
+    assert.equal(r3.notModified, true);
+
+    // Fresh cache instance when Sync is offline -> graceful local fallback
+    const offlineCache = createSyncThemesCache({
+        fetchImpl: async () => {
+            throw new Error("ECONNREFUSED");
+        },
+        getSyncUrl: () => "https://sync.example.com"
+    });
+    const r4 = await offlineCache.getCatalogue();
+    assert.equal(r4.source, "fallback");
+    assert.ok(r4.themes.length >= 20);
+});
+
+test("ES <-> Sync Phase 3 contract: ES themeId payload resolves and pins theme on Sync card", async () => {
+    const syncHelpersUrl = new URL("../../../sync-main/vercel-api/lib/message-helpers.js", import.meta.url);
+    const { validateMessageBody, buildCardMessage } = await import(syncHelpersUrl);
+
+    const payload = buildSyncOtpPayload({
+        email: "user@example.com",
+        code: "774411",
+        ttlSeconds: 300,
+        esAppId: "app_123",
+        themeId: "aurora",
+        brand: { name: "Beyonder Ai" }
+    });
+    assert.equal(payload.themeId, "aurora");
+
+    const validated = validateMessageBody(payload);
+    const card = buildCardMessage({
+        sender: { _id: "s1", name: "Email Sender", keyPrefix: "sk_live_63f160a5", isFirstParty: true },
+        body: validated,
+        recipient: { fullName: "Anubhab" },
+        env: {
+            SYNC_ENABLE_PER_MESSAGE_BRAND: "true",
+            SYNC_PHASE3_THEMES_ENABLED: "true"
+        }
+    });
+    assert.equal(card.theme.id, "aurora");
+    assert.equal(card.theme.version, 1);
+    assert.equal(card.theme.accentColor, "#8b5cf6");
+});

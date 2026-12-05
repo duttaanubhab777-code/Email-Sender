@@ -41,13 +41,14 @@ export const logSyncConfigStatus = (
     return status;
 };
 
-export const buildSyncOtpPayload = ({ email, code, ttlSeconds = 600, brand, esAppId }) => ({
+export const buildSyncOtpPayload = ({ email, code, ttlSeconds = 600, brand, esAppId, themeId }) => ({
     to: { email: String(email || "").trim().toLowerCase() },
     kind: "otp",
     code: String(code),
     ttlSeconds: Math.min(Math.max(Number(ttlSeconds) || 300, 60), 900),
     ...(brand ? { brand } : {}),
-    ...(esAppId ? { esAppId: String(esAppId).trim().slice(0, 64) } : {})
+    ...(esAppId ? { esAppId: String(esAppId).trim().slice(0, 64) } : {}),
+    ...(themeId ? { themeId: String(themeId).trim().toLowerCase().slice(0, 40) } : {})
 });
 
 export const buildSyncNotificationPayload = ({ email, title, text, tag = "Update" }) => ({

@@ -21,6 +21,7 @@ import {
     sendSyncOtp
 } from "../services/sync.service.js";
 import { enforceOtpRateLimit } from "../services/otpRateLimit.service.js";
+import { getSyncThemesCatalogue } from "../services/syncThemes.service.js";
 import { isTheme } from "../services/emailThemes.js";
 import {
     autoGenerateTemplate,
@@ -513,6 +514,7 @@ async function dispatchOtpCore({
                     code,
                     ttlSeconds: mins * 60,
                     esAppId: String(app._id),
+                    themeId: app.template?.theme || "modern",
                     brand: {
                         name: app.companyName,
                         domain: app.domain,
@@ -872,8 +874,19 @@ const createTestOtpSession = asyncHandler(async (req, res) => {
     );
 });
 
+
+// 12. Cached Sync Card Themes catalogue (ETag-cached from Sync API, zero cronjobs)
+const listSyncThemes = asyncHandler(async (req, res) => {
+    const force = String(req.query?.refresh || "false").toLowerCase() === "true";
+    const catalogue = await getSyncThemesCatalogue({ force });
+    return res.status(200).json(
+        new ApiResponse(200, catalogue, "Sync card themes fetched")
+    );
+});
+
 export {
     listOtpApps,
+    listSyncThemes,
     createOtpApp,
     updateOtpApp,
     updateOtpTemplate,

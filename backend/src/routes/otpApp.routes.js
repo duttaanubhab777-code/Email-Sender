@@ -4,6 +4,7 @@ import { upload } from "../middlewares/multer.middleware.js";
 import { rateLimit } from "../middlewares/rateLimit.middleware.js";
 import {
     listOtpApps,
+    listSyncThemes,
     createOtpApp,
     updateOtpApp,
     updateOtpTemplate,
@@ -27,6 +28,8 @@ otpAppRouter
     .route("/")
     .get(listOtpApps)
     .post(upload.single("logo"), createOtpApp);
+
+otpAppRouter.route("/sync-themes").get(listSyncThemes);
 
 otpAppRouter
     .route("/:id")
