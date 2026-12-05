@@ -125,6 +125,11 @@ const otpAppSchema = new mongoose.Schema(
                 default: "",
                 maxlength: 40
             },
+            syncDm: {
+                kicker: { type: String, trim: true, maxlength: 40, default: "" },
+                footerNote: { type: String, trim: true, maxlength: 220, default: "" },
+                showCta: { type: Boolean, default: true }
+            },
             supportEmail: {
                 type: String,
                 default: "",

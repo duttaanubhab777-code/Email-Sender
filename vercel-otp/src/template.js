@@ -372,19 +372,22 @@ export function buildSyncOtpCardContent({ app, purpose, expiryMinutes, email = "
         email: email || ""
     };
 
-    const kicker = meta?.badge ? String(meta.badge).replace(/^[^A-Za-z0-9]+/, "").trim() : "";
+    const syncDm = tpl.syncDm && typeof tpl.syncDm === "object" ? tpl.syncDm : {};
+    const defaultKicker = meta?.badge ? String(meta.badge).replace(/^[^A-Za-z0-9]+/, "").trim() : "";
+    const kicker = String(syncDm.kicker || "").trim() || defaultKicker;
     const headline = interpolate(copy.headline || `Welcome to ${vars.companyName}`, vars).trim();
     const intro = interpolate(
         copy.bodyText || `Enter the one-time code below to verify your email for ${vars.companyName}.`,
         vars
     ).trim();
     const codeLabel = meta?.codeLabel || "EMAIL VERIFICATION CODE";
-    const footerNote = meta?.note || "";
+    const footerNote = String(syncDm.footerNote || "").trim() || meta?.note || "";
 
     const rawCtaLabel = copy.ctaLabel ? interpolate(copy.ctaLabel, vars).trim() : "";
     const websiteUrl = String(app?.websiteUrl || "").trim();
+    const showCta = syncDm.showCta !== false;
     const cta =
-        rawCtaLabel && /^https:\/\//i.test(websiteUrl)
+        showCta && rawCtaLabel && /^https:\/\//i.test(websiteUrl)
             ? { label: rawCtaLabel.slice(0, 40), url: websiteUrl.slice(0, 300) }
             : undefined;
 

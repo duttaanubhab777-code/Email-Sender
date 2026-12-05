@@ -1,4 +1,5 @@
 import SyncThemeBadge from "./components/SyncThemeBadge.jsx";
+import SyncDmLivePreview from "./components/SyncDmLivePreview.jsx";
 import { Link } from "react-router-dom";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -602,6 +603,11 @@ function CustomFromName({ initial, onUse }) {
 function TemplateStudioTab({ app, onUpdated, toast }) {
     const t0 = app.template || {};
     const [theme, setTheme] = useState(t0.theme || "modern");
+    const [syncDm, setSyncDm] = useState(() => ({
+        kicker: t0.syncDm?.kicker || "",
+        footerNote: t0.syncDm?.footerNote || "",
+        showCta: t0.syncDm?.showCta !== false
+    }));
     const [syncThemes, setSyncThemes] = useState([]);
     useEffect(() => {
         let alive = true;
@@ -730,6 +736,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         try {
             const updated = await updateOtpTemplate(app._id, {
                 theme,
+                syncDm,
                 accentColor,
                 // the Sign-up copy is also the base template (used for custom purposes)
                 subject: (copies.register || dflt).subject,
@@ -831,27 +838,18 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                         </div>
                     </div>
                 ) : (
-                    <div className="otp-sync-frame">
-                        <div className="otp-sync-bubble">
-                            <div className="otp-sync-head">
-                                <img src={logoMark} alt="Email Sender" />
-                                <div>
-                                    <b>Email Sender</b>
-                                    <small>Official Bot · for {app.companyName}</small>
-                                </div>
-                                <Badge tone="blue">OTP</Badge>
-                            </div>
-                            <div className="otp-sync-code">{sampleOtp}</div>
-                            <p>
-                                Verification code for <b>{app.companyName}</b> ({app.domain}).
-                                Expires in {expiryMinutes} minutes.
-                            </p>
-                            <small className="muted">
-                                Brand logo metadata ({app.companyName}) is also sent in the Sync
-                                payload for co-branded Sync card rendering.
-                            </small>
-                        </div>
-                    </div>
+                    <SyncDmLivePreview
+                        app={app}
+                        themeId={theme}
+                        syncThemes={syncThemes}
+                        sampleOtp={sampleOtp}
+                        expiryMinutes={expiryMinutes}
+                        headline={headline}
+                        bodyText={bodyText}
+                        ctaLabel={ctaLabel}
+                        syncDm={syncDm}
+                        onChangeSyncDm={setSyncDm}
+                    />
                 )}
         </>
     );

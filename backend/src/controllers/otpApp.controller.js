@@ -348,6 +348,14 @@ const updateOtpTemplate = asyncHandler(async (req, res) => {
             typeof t.ctaLabel === "string"
                 ? t.ctaLabel.trim().slice(0, 40)
                 : cur.ctaLabel || "",
+        syncDm:
+            t.syncDm && typeof t.syncDm === "object"
+                ? {
+                      kicker: String(t.syncDm.kicker || "").trim().slice(0, 40),
+                      footerNote: String(t.syncDm.footerNote || "").trim().slice(0, 220),
+                      showCta: t.syncDm.showCta !== false
+                  }
+                : cur.syncDm || { kicker: "", footerNote: "", showCta: true },
         supportEmail:
             typeof t.supportEmail === "string"
                 ? t.supportEmail.trim().slice(0, 120)
