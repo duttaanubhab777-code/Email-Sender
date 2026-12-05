@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
     getSyncVerificationStatus,
     requestSyncVerification,
+    updateOtpApp,
     verifySyncAppDomain
 } from "../../../services/api";
 import EmailSenderBadge from "../../../components/EmailSenderBadge.jsx";
@@ -14,21 +15,28 @@ const STATUS_META = {
     revoked: { label: "Revoked by Admin", bg: "rgba(239,68,68,0.14)", color: "#b91c1c" }
 };
 
-// OTP Studio-তে Sync ভেরিফিকেশন রিকোয়েস্ট ও .well-known ডোমেইন ভেরিফিকেশন কার্ড
+// OTP Studio-তে Sync ভেরিফিকেশন রিকোয়েস্ট, অপ্ট-ইন Dedicated Chat টগল ও .well-known ডোমেইন ভেরিফিকেশন কার্ড
 export default function SyncVerificationCard({ app }) {
     const [info, setInfo] = useState(null);
     const [loading, setLoading] = useState(false);
     const [busy, setBusy] = useState("");
     const [msg, setMsg] = useState("");
     const [copied, setCopied] = useState(false);
+    const [optIn, setOptIn] = useState(Boolean(app?.syncIdentity?.syncDeliveryEnabled));
 
     useEffect(() => {
         if (!app?._id) return;
         let alive = true;
+        setOptIn(Boolean(app?.syncIdentity?.syncDeliveryEnabled));
         setLoading(true);
         getSyncVerificationStatus(app._id)
             .then(data => {
-                if (alive && data) setInfo(data);
+                if (alive && data) {
+                    setInfo(data);
+                    if (data.syncDeliveryEnabled !== undefined) {
+                        setOptIn(Boolean(data.syncDeliveryEnabled));
+                    }
+                }
             })
             .catch(() => {})
             .finally(() => {
@@ -45,14 +53,39 @@ export default function SyncVerificationCard({ app }) {
     const meta = STATUS_META[status] || STATUS_META.auto_approved;
     const token = info?.domainVerifyToken || app.syncIdentity?.domainVerifyToken || "";
     const domainVerified = Boolean(info?.domainVerified ?? app.syncIdentity?.domainVerified);
-    const wellKnownUrl = info?.wellKnownUrl || (app.domain ? `https://${app.domain}/.well-known/sync-verify.txt` : "");
+    const wellKnownUrl =
+        info?.wellKnownUrl ||
+        (app.domain ? `https://${app.domain}/.well-known/sync-verify.txt` : "");
+
+    // ফিক্স: linked না থাকলে বা টোকেন না থাকলে (even in pending mode) সবসময় Request বাটন দেখাবে
+    const showRequestBtn =
+        !info?.linked || !token || ["auto_approved", "rejected"].includes(status);
+
+    const handleToggleOptIn = async nextVal => {
+        setBusy("toggle");
+        setMsg("");
+        try {
+            await updateOtpApp(app._id, { syncDeliveryEnabled: nextVal });
+            setOptIn(nextVal);
+            setMsg(
+                nextVal
+                    ? "Dedicated Sync chat enabled (activates once verified by Sync admin)."
+                    : "Dedicated Sync chat disabled. Messages will arrive in the Email Sender chat."
+            );
+        } catch (err) {
+            setMsg(err?.message || "Could not update Sync delivery preference");
+        } finally {
+            setBusy("");
+        }
+    };
 
     const handleRequest = async () => {
         setBusy("request");
         setMsg("");
         try {
             const data = await requestSyncVerification(app._id);
-            setInfo(data);
+            setInfo({ ...data, linked: true });
+            setOptIn(true);
             setMsg("Verification requested! Upload the .well-known file below to verify your domain.");
         } catch (err) {
             setMsg(err?.message || "Could not request verification");
@@ -66,7 +99,7 @@ export default function SyncVerificationCard({ app }) {
         setMsg("");
         try {
             const data = await verifySyncAppDomain(app._id, "well_known");
-            setInfo(data);
+            setInfo({ ...data, linked: true });
             setMsg(
                 data?.domainVerified
                     ? "Domain verified! Your app is ready in Sync's admin approval queue."
@@ -124,9 +157,28 @@ export default function SyncVerificationCard({ app }) {
 
             <p style={{ margin: 0, fontSize: "12px", opacity: 0.82, lineHeight: 1.45 }}>
                 {status === "approved"
-                    ? "Approved on Sync. Changing your app name, logo, or domain will automatically require re-review."
+                    ? "Verified on Sync. When dedicated chat is enabled, OTPs arrive in your own verified chat with your logo and Sync badge. Changing name, logo, or domain triggers re-review."
                     : "Unverified apps deliver inside the Email Sender chat without custom logos. Request verification to get your own verified Sync sender."}
             </p>
+
+            <label
+                style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    cursor: busy ? "not-allowed" : "pointer"
+                }}
+            >
+                <input
+                    type="checkbox"
+                    checked={optIn}
+                    disabled={Boolean(busy)}
+                    onChange={e => handleToggleOptIn(e.target.checked)}
+                />
+                <span>Use dedicated Sync chat once approved (opt-in)</span>
+            </label>
 
             {info?.reviewNote && (
                 <p style={{ margin: 0, fontSize: "11.5px", color: "#b45309" }}>
@@ -168,7 +220,7 @@ export default function SyncVerificationCard({ app }) {
             )}
 
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                {["auto_approved", "rejected"].includes(status) && (
+                {showRequestBtn && (
                     <button
                         type="button"
                         className="btn btn-primary btn-sm"

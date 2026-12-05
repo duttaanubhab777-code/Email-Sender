@@ -155,3 +155,12 @@ curl -s "<SYNC_RENDER_URL>/api/v1/admin/app-links?status=pending" \
 curl -s -X POST "<SYNC_RENDER_URL>/api/v1/admin/app-links/<LINK_ID>/approve" \
   -H "Authorization: Bearer <SYNC_ADMIN_JWT>"
 ```
+
+
+## 7. Phase 5 — Own Sender & Dedicated Chat Additions
+
+| Deployment | Env Variable | Status | Default | Purpose |
+|---|---|---|---|---|
+| **Sync `vercel-api`** | `SYNC_PHASE5_OWN_SENDER_ENABLED` | **New (Phase 5)** | `"false"` | Routes approved, opt-in apps to their own dedicated verified Sync sender & chat (with one-time move notice in Email Sender chat) |
+| **Sync `node-backend`** | `SYNC_PHASE5_OWN_SENDER_ENABLED` | **New (Phase 5)** | `"false"` | Auto-provisions (or adopts) a platform-owned `BusinessSender` when an admin approves an `AppLink` |
+| **Sync `node-backend`** | `SYNC_PLATFORM_OWNER_ID` | **New (Phase 5)** | *(auto-detected from first-party sender)* | Optional explicit MongoDB User `_id` that owns platform-provisioned app senders |

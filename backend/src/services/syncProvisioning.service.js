@@ -147,3 +147,13 @@ export const triggerSyncDomainVerify = ({ esAppId, method = "well_known" }, opts
         },
         ...opts
     });
+
+export const revokeSyncAppOnDelete = (esAppId, opts = {}) =>
+    callAppLinksApi({
+        method: "POST",
+        body: {
+            action: "revoke_on_delete",
+            esAppId: String(esAppId)
+        },
+        ...opts
+    });

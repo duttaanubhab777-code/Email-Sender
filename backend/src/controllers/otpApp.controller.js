@@ -28,7 +28,8 @@ import {
     isReservedAppName,
     requestSyncAppVerification,
     syncAppLinkUpsert,
-    triggerSyncDomainVerify
+    triggerSyncDomainVerify,
+    revokeSyncAppOnDelete
 } from "../services/syncProvisioning.service.js";
 import { isTheme } from "../services/emailThemes.js";
 import {
@@ -251,6 +252,16 @@ const updateOtpApp = asyncHandler(async (req, res) => {
     if (req.body.deliveryPolicy === "auto" || req.body.deliveryPolicy === "email_only") {
         app.deliveryPolicy = req.body.deliveryPolicy;
     }
+    let syncOptInChanged = false;
+    if (req.body.syncDeliveryEnabled !== undefined) {
+        const nextOpt =
+            req.body.syncDeliveryEnabled === true || req.body.syncDeliveryEnabled === "true";
+        app.syncIdentity = {
+            ...(app.syncIdentity || {}),
+            syncDeliveryEnabled: nextOpt
+        };
+        syncOptInChanged = true;
+    }
     if (req.body.strictDomain !== undefined) {
         app.strictDomain =
             req.body.strictDomain === true || req.body.strictDomain === "true";
@@ -275,7 +286,7 @@ const updateOtpApp = asyncHandler(async (req, res) => {
     }
 
     await app.save();
-    if (identityChanged && isProvisioningConfigured()) {
+    if ((identityChanged || syncOptInChanged) && isProvisioningConfigured()) {
         syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => {});
     }
     return res
@@ -413,6 +424,9 @@ const deleteOtpApp = asyncHandler(async (req, res) => {
         app.deleteOne()
     ]);
     if (pubId) deleteFromCloudinary(pubId).catch(() => {});
+    if (isProvisioningConfigured()) {
+        revokeSyncAppOnDelete(app._id).catch(() => {});
+    }
 
     return res
         .status(200)
