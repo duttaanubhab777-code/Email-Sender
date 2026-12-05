@@ -1794,6 +1794,7 @@
 
 /* Live HTML iframe preview for all 12 unique OTP email themes */
 .otp-email-iframe-wrap {
+    position: relative;
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid var(--line);
@@ -1806,3 +1807,76 @@
     border: 0;
     background: transparent;
 }
+
+.otp-email-loading {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+.otp-email-iframe-wrap:has(.otp-email-loading) .otp-email-iframe {
+    min-height: 520px;
+}
+
+/* ---------- Sync Identity & Domain Verification card ---------- */
+.svc {
+    margin-top: 16px;
+    border-radius: 18px;
+    border: 1px solid var(--brand-line);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--brand-soft) 60%, var(--panel)) 0%, var(--panel) 70%);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.svc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.svc-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14.5px; color: var(--ink); }
+.svc-pill { padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.svc-desc { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.svc-opt {
+    display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer;
+}
+.svc-opt input { margin-top: 2px; accent-color: var(--brand); }
+.svc-opt.is-disabled { cursor: not-allowed; opacity: 0.6; }
+.svc-note { margin: 0; padding: 9px 12px; border-radius: 10px; font-size: 12px; color: #b45309; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); }
+
+.svc-domain { border-radius: 14px; border: 1px solid var(--line); background: var(--panel); overflow: hidden; }
+.svc-domain.is-ok { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.07); }
+.svc-domain-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.svc-domain.is-ok .svc-domain-head { border-bottom: 0; }
+.svc-domain-ico {
+    width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center;
+    background: var(--brand-soft); color: var(--brand-text); font-size: 16px; font-weight: 800;
+}
+.svc-domain.is-ok .svc-domain-ico { background: rgba(16, 185, 129, 0.18); color: #047857; }
+.svc-domain-head b { display: block; font-size: 13.5px; color: var(--ink); }
+.svc-domain-head small { display: block; font-size: 12px; color: var(--muted); word-break: break-all; }
+.svc-steps { list-style: none; margin: 0; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+.svc-step { display: flex; gap: 11px; align-items: flex-start; }
+.svc-num {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+    font-size: 11.5px; font-weight: 800; color: #fff; background: var(--brand);
+}
+.svc-step-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--ink); }
+.svc-step-body > span { color: var(--muted); line-height: 1.45; }
+.svc-code {
+    display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 10px;
+    background: var(--panel-2); border: 1px dashed var(--brand-line);
+}
+.svc-code code { flex: 1; min-width: 0; font-size: 12px; word-break: break-all; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.svc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.svc-msg { margin: 0; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink); }
+.svc-msg.is-ok { color: #047857; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); }
+.svc-msg.is-err { color: #b91c1c; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); }

@@ -600,6 +600,10 @@ function CustomFromName({ initial, onUse }) {
     );
 }
 
+// মডিউল-লেভেল ক্যাশ — ট্যাব বদলালেও থিম ক্যাটালগ/রেন্ডার করা প্রিভিউ আবার লোড করতে হয় না
+let themeCatalogueCache = null;
+const remoteHtmlCache = new Map();
+
 function TemplateStudioTab({ app, onUpdated, toast }) {
     const t0 = app.template || {};
     const [theme, setTheme] = useState(t0.theme || "modern");
@@ -611,21 +615,33 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         footerNote: t0.syncDm?.footerNote || "",
         showCta: t0.syncDm?.showCta !== false
     }));
-    const [syncThemes, setSyncThemes] = useState([]);
+    const [syncThemes, setSyncThemes] = useState(() => themeCatalogueCache?.themes || []);
     const [themeServiceUrl, setThemeServiceUrl] = useState(
-        () => String(import.meta.env.VITE_THEME_SERVICE_URL || "").trim().replace(/\/+$/, "")
+        () =>
+            themeCatalogueCache?.themeServiceUrl ||
+            String(import.meta.env.VITE_THEME_SERVICE_URL || "").trim().replace(/\/+$/, "")
+    );
+    // থিম সার্ভিসের URL জানা না পর্যন্ত Email প্রিভিউ "লোডিং" দেখায় (জেনেরিক ডিজাইন ফ্ল্যাশ করে না)
+    const [themeUrlReady, setThemeUrlReady] = useState(
+        () => Boolean(themeCatalogueCache) || Boolean(String(import.meta.env.VITE_THEME_SERVICE_URL || "").trim())
     );
     useEffect(() => {
         let alive = true;
         getSyncCardThemes()
             .then(data => {
                 if (!alive) return;
+                const url = String(data?.themeServiceUrl || "").trim().replace(/\/+$/, "");
+                themeCatalogueCache = {
+                    themes: Array.isArray(data?.themes) ? data.themes : [],
+                    themeServiceUrl: url
+                };
                 if (Array.isArray(data?.themes)) setSyncThemes(data.themes);
-                if (data?.themeServiceUrl) {
-                    setThemeServiceUrl(String(data.themeServiceUrl).trim().replace(/\/+$/, ""));
-                }
+                if (url) setThemeServiceUrl(url);
             })
-            .catch(() => {});
+            .catch(() => {})
+            .finally(() => {
+                if (alive) setThemeUrlReady(true);
+            });
         return () => { alive = false; };
     }, []);
     const mergedThemeOptions = useMemo(() => {
@@ -813,26 +829,61 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         () => renderThemeHtml(theme, previewCtx),
         [theme, previewCtx]
     );
+    // রিমোট (আসল ডিজাইন) HTML — থিম+কনটেন্ট কী অনুযায়ী ক্যাশ; লোড হওয়ার সময় আগের আসল প্রিভিউ ধরে রাখা হয়
     const [remotePreviewHtml, setRemotePreviewHtml] = useState("");
+    const [remoteFailed, setRemoteFailed] = useState(false);
+    const [remoteLoading, setRemoteLoading] = useState(false);
     useEffect(() => {
+        if (!themeUrlReady) return;
         if (!themeServiceUrl) {
             setRemotePreviewHtml("");
+            setRemoteFailed(true);
+            setRemoteLoading(false);
+            return;
+        }
+        const cacheKey = `${themeServiceUrl}|${theme}|${JSON.stringify(previewCtx)}`;
+        const hit = remoteHtmlCache.get(cacheKey);
+        if (hit) {
+            setRemotePreviewHtml(hit);
+            setRemoteFailed(false);
+            setRemoteLoading(false);
             return;
         }
         let cancelled = false;
-        const timer = setTimeout(() => {
-            renderThemeHtmlRemote(theme, previewCtx, { baseUrl: themeServiceUrl })
-                .then(html => {
-                    if (!cancelled && html) setRemotePreviewHtml(html);
-                })
-                .catch(() => {});
-        }, 200);
+        setRemoteLoading(true);
+        // প্রথম লোডে ডিবাউন্স নেই (সঙ্গে সঙ্গে আনে); টাইপ করার সময় ২০০ms ডিবাউন্স
+        const timer = setTimeout(
+            async () => {
+                let html = "";
+                for (let attempt = 0; attempt < 2 && !html && !cancelled; attempt++) {
+                    html = await renderThemeHtmlRemote(theme, previewCtx, {
+                        baseUrl: themeServiceUrl,
+                        timeoutMs: 12000,
+                        strict: true
+                    }).catch(() => "");
+                }
+                if (cancelled) return;
+                if (html) {
+                    if (remoteHtmlCache.size > 60) remoteHtmlCache.clear();
+                    remoteHtmlCache.set(cacheKey, html);
+                    setRemotePreviewHtml(html);
+                    setRemoteFailed(false);
+                } else {
+                    setRemoteFailed(true);
+                }
+                setRemoteLoading(false);
+            },
+            remotePreviewHtml ? 200 : 0
+        );
         return () => {
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [theme, previewCtx, themeServiceUrl]);
-    const previewHtml = remotePreviewHtml || fallbackPreviewHtml;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [theme, previewCtx, themeServiceUrl, themeUrlReady]);
+    // আসল ডিজাইন না আসা পর্যন্ত জেনেরিক fallback দেখানো হয় না; শুধু সব চেষ্টা ব্যর্থ হলে fallback
+    const previewHtml = remotePreviewHtml || (remoteFailed ? fallbackPreviewHtml : "");
+    const previewPending = !previewHtml;
 
     const handleFrameLoad = e => {
         try {
@@ -880,10 +931,15 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                         </div>
 
                         <div className="otp-email-iframe-wrap">
+                            {(previewPending || remoteLoading) && (
+                                <div className="otp-email-loading" aria-live="polite">
+                                    <span className="spin" /> Loading theme preview…
+                                </div>
+                            )}
                             <iframe
                                 title="Live OTP email preview"
                                 className="otp-email-iframe"
-                                srcDoc={previewHtml}
+                                srcDoc={previewHtml || "<!DOCTYPE html><html><body style=\"margin:0;background:transparent\"></body></html>"}
                                 sandbox="allow-same-origin"
                                 onLoad={handleFrameLoad}
                                 style={{ height: frameHeight }}
@@ -893,9 +949,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                 ) : (
                     <SyncDmLivePreview
                         app={app}
-                        themeId={theme}
                         syncThemes={syncThemes}
-                        themeOptions={mergedThemeOptions}
                         sampleOtp={sampleOtp}
                         expiryMinutes={expiryMinutes}
                         headline={headline}

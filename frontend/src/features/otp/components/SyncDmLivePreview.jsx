@@ -1,6 +1,9 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import EmailSenderBadge from "../../../components/EmailSenderBadge.jsx";
 import logoMark from "../../../assets/logo-mark.png";
+import { LOCAL_SYNC_THEMES, SYNC_DEFAULT_THEME_ID } from "../../../lib/syncThemesLocal.js";
+
+const SYNC_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
 const FALLBACK_PALETTE = {
     cardBg: "#ffffff",
@@ -23,9 +26,7 @@ const FALLBACK_PALETTE = {
 // OTP Studio-র লাইভ Sync DM কার্ড প্রিভিউ + Sync DM কাস্টমাইজার (Sync চ্যাটের OtpCard-এর সাথে হুবহু মিল)
 export default function SyncDmLivePreview({
     app,
-    themeId,
     syncThemes = [],
-    themeOptions = [],
     sampleOtp = "482910",
     expiryMinutes = 10,
     headline = "",
@@ -39,13 +40,22 @@ export default function SyncDmLivePreview({
 }) {
     const [showCustomize, setShowCustomize] = useState(false);
 
-    const emailThemeId = String(themeId || "modern").toLowerCase();
+    // Sync DM নিজস্ব Sync থিম ব্যবহার করে (Gmail/Email থিম অনুসরণ করে না)।
+    // সার্ভার ক্যাটালগ আসার আগেই লোকাল কপি থেকে সঠিক রঙ দেখানো হয় — তাই কোনো জেনেরিক নীল ফ্ল্যাশ নেই।
+    const catalogue = useMemo(() => {
+        const byId = new Map(LOCAL_SYNC_THEMES.map(t => [t.id, t]));
+        for (const t of syncThemes) {
+            if (t?.id && t.palette) byId.set(t.id, { ...byId.get(t.id), ...t });
+        }
+        return [...byId.values()];
+    }, [syncThemes]);
+
     const customThemeId = String(syncDm?.theme || "").trim().toLowerCase();
-    const effectiveThemeId = customThemeId || emailThemeId;
+    const effectiveThemeId = customThemeId || SYNC_DEFAULT_THEME_ID;
 
     const matched =
-        syncThemes.find(t => t.id === effectiveThemeId) ||
-        syncThemes.find(t => t.id === "modern") ||
+        catalogue.find(t => t.id === effectiveThemeId) ||
+        catalogue.find(t => t.id === SYNC_DEFAULT_THEME_ID) ||
         null;
     const pal = matched?.palette || FALLBACK_PALETTE;
     const layout = matched?.layoutVariant || "standard";
@@ -80,15 +90,12 @@ export default function SyncDmLivePreview({
         app?.syncIdentity?.verification === "approved" && app?.syncIdentity?.syncDeliveryEnabled;
     const avatarSrc = isApproved && app?.logoUrl ? app.logoUrl : logoMark;
 
-    const dropdownThemes =
-        syncThemes.length > 0
-            ? syncThemes
-                  .filter(t => t.id && t.status !== "deleted")
-                  .map(t => ({ value: t.id, label: t.label || t.id }))
-            : themeOptions.map(o => ({ value: o.value, label: o.label || o.value }));
+    const dropdownThemes = catalogue
+        .filter(t => t.id && t.status !== "deleted")
+        .map(t => ({ value: t.id, label: t.label || t.id }));
 
-    const emailThemeLabel =
-        dropdownThemes.find(t => t.value === emailThemeId)?.label || emailThemeId;
+    const defaultThemeLabel =
+        dropdownThemes.find(t => t.value === SYNC_DEFAULT_THEME_ID)?.label || "Classic";
 
     const hasCustomOverrides = Boolean(
         customThemeId ||
@@ -117,7 +124,7 @@ export default function SyncDmLivePreview({
                         : "0 8px 24px rgba(0,0,0,0.28)",
                     fontFamily: isTerminal
                         ? "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
-                        : "inherit"
+                        : SYNC_FONT
                 }}
             >
                 {/* হিরো হেডার */}
@@ -222,7 +229,7 @@ export default function SyncDmLivePreview({
                             fontFamily:
                                 isNotebook || isEditorial
                                     ? 'Georgia, "Times New Roman", serif'
-                                    : "inherit",
+                                    : SYNC_FONT,
                             color: pal.cardText
                         }}
                     >
@@ -377,7 +384,7 @@ export default function SyncDmLivePreview({
                         >
                             <div className="field" style={{ margin: 0 }}>
                                 <label className="label" style={{ fontSize: "11.5px" }}>
-                                    Sync DM theme (defaults to saved Email theme)
+                                    Sync DM theme
                                 </label>
                                 <select
                                     className="input"
@@ -387,7 +394,7 @@ export default function SyncDmLivePreview({
                                     }
                                 >
                                     <option value="">
-                                        Same as Email theme ({emailThemeLabel})
+                                        Sync default ({defaultThemeLabel})
                                     </option>
                                     {dropdownThemes.map(t => (
                                         <option key={t.value} value={t.value}>
@@ -508,7 +515,7 @@ export default function SyncDmLivePreview({
                                             })
                                         }
                                     >
-                                        Reset to Email defaults
+                                        Reset to Sync defaults
                                     </button>
                                 )}
                             </div>

@@ -6,6 +6,7 @@ import {
     verifySyncAppDomain
 } from "../../../services/api";
 import EmailSenderBadge from "../../../components/EmailSenderBadge.jsx";
+import Icon from "../../../components/Icons";
 
 const STATUS_META = {
     auto_approved: { label: "Auto Mode (via Email Sender)", bg: "rgba(99,102,241,0.12)", color: "#4f46e5" },
@@ -20,7 +21,12 @@ export default function SyncVerificationCard({ app }) {
     const [info, setInfo] = useState(null);
     const [loading, setLoading] = useState(false);
     const [busy, setBusy] = useState("");
-    const [msg, setMsg] = useState("");
+    const [msg, setMsgRaw] = useState("");
+    const [msgTone, setMsgTone] = useState("");
+    const setMsg = (text, tone = "") => {
+        setMsgRaw(text);
+        setMsgTone(tone);
+    };
     const [copied, setCopied] = useState(false);
     const [optIn, setOptIn] = useState(Boolean(app?.syncIdentity?.syncDeliveryEnabled));
 
@@ -73,7 +79,7 @@ export default function SyncVerificationCard({ app }) {
                     : "Dedicated Sync chat disabled. Messages will arrive in the Email Sender chat."
             );
         } catch (err) {
-            setMsg(err?.message || "Could not update Sync delivery preference");
+            setMsg(err?.message || "Could not update Sync delivery preference", "err");
         } finally {
             setBusy("");
         }
@@ -86,9 +92,9 @@ export default function SyncVerificationCard({ app }) {
             const data = await requestSyncVerification(app._id);
             setInfo({ ...data, linked: true });
             setOptIn(true);
-            setMsg("Verification requested! Upload the .well-known file below to verify your domain.");
+            setMsg("Verification requested! Upload the .well-known file below to verify your domain.", "ok");
         } catch (err) {
-            setMsg(err?.message || "Could not request verification");
+            setMsg(err?.message || "Could not request verification", "err");
         } finally {
             setBusy("");
         }
@@ -103,10 +109,11 @@ export default function SyncVerificationCard({ app }) {
             setMsg(
                 data?.domainVerified
                     ? "Domain verified! Your app is ready in Sync's admin approval queue."
-                    : data?.checkResult?.reason || "Token not found yet at /.well-known/sync-verify.txt"
+                    : data?.checkResult?.reason || "Token not found yet at /.well-known/sync-verify.txt",
+                data?.domainVerified ? "ok" : "err"
             );
         } catch (err) {
-            setMsg(err?.message || "Domain verification failed");
+            setMsg(err?.message || "Domain verification failed", "err");
         } finally {
             setBusy("");
         }
@@ -123,54 +130,33 @@ export default function SyncVerificationCard({ app }) {
         }
     };
 
+    const wellKnownPath = (() => {
+        try {
+            return new URL(wellKnownUrl).pathname;
+        } catch {
+            return "/.well-known/sync-verify.txt";
+        }
+    })();
+
     return (
-        <div
-            style={{
-                marginTop: "14px",
-                padding: "14px",
-                borderRadius: "14px",
-                border: "1px solid rgba(99, 102, 241, 0.25)",
-                background: "rgba(99, 102, 241, 0.04)",
-                display: "flex",
-                flexDirection: "column",
-                gap: "10px"
-            }}
-        >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "7px", fontWeight: 700, fontSize: "13.5px" }}>
-                    <EmailSenderBadge size={16} />
+        <div className="svc">
+            <div className="svc-head">
+                <div className="svc-title">
+                    <EmailSenderBadge size={18} />
                     <span>Sync Identity &amp; Verification</span>
                 </div>
-                <span
-                    style={{
-                        padding: "3px 9px",
-                        borderRadius: "999px",
-                        fontSize: "11px",
-                        fontWeight: 700,
-                        background: meta.bg,
-                        color: meta.color
-                    }}
-                >
+                <span className="svc-pill" style={{ background: meta.bg, color: meta.color }}>
                     {loading ? "Checking..." : meta.label}
                 </span>
             </div>
 
-            <p style={{ margin: 0, fontSize: "12px", opacity: 0.82, lineHeight: 1.45 }}>
+            <p className="svc-desc">
                 {status === "approved"
                     ? "Verified on Sync. When dedicated chat is enabled, OTPs arrive in your own verified chat with your logo and Sync badge. Changing name, logo, or domain triggers re-review."
                     : "Unverified apps deliver inside the Email Sender chat without custom logos. Request verification to get your own verified Sync sender."}
             </p>
 
-            <label
-                style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    fontSize: "12px",
-                    fontWeight: 600,
-                    cursor: busy ? "not-allowed" : "pointer"
-                }}
-            >
+            <label className={`svc-opt ${busy ? "is-disabled" : ""}`}>
                 <input
                     type="checkbox"
                     checked={optIn}
@@ -180,47 +166,82 @@ export default function SyncVerificationCard({ app }) {
                 <span>Use dedicated Sync chat once approved (opt-in)</span>
             </label>
 
-            {info?.reviewNote && (
-                <p style={{ margin: 0, fontSize: "11.5px", color: "#b45309" }}>
-                    Note: {info.reviewNote}
-                </p>
-            )}
+            {info?.reviewNote && <p className="svc-note">Note: {info.reviewNote}</p>}
 
-            {token && !domainVerified && (
-                <div
-                    style={{
-                        padding: "10px",
-                        borderRadius: "10px",
-                        border: "1px dashed rgba(99,102,241,0.4)",
-                        fontSize: "12px",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "6px"
-                    }}
-                >
-                    <div>
-                        <b>Domain verification (.well-known):</b> Put this line in{" "}
-                        <code style={{ wordBreak: "break-all" }}>{wellKnownUrl}</code>
+            {(token || domainVerified) && (
+                <div className={`svc-domain ${domainVerified ? "is-ok" : ""}`}>
+                    <div className="svc-domain-head">
+                        <span className="svc-domain-ico">
+                            <Icon name={domainVerified ? "check" : "globe"} size={16} />
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                            <b>{domainVerified ? "Domain verified" : "Verify your domain"}</b>
+                            <small>
+                                {domainVerified
+                                    ? app.domain
+                                    : "Prove you own this domain with a small text file"}
+                            </small>
+                        </div>
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                        <code style={{ padding: "4px 8px", borderRadius: "6px", background: "rgba(0,0,0,0.08)", fontSize: "11.5px" }}>
-                            {token}
-                        </code>
-                        <button type="button" className="btn btn-sm" onClick={copyToken}>
-                            {copied ? "Copied" : "Copy token"}
-                        </button>
-                    </div>
+
+                    {!domainVerified && (
+                        <ol className="svc-steps">
+                            <li className="svc-step">
+                                <span className="svc-num">1</span>
+                                <div className="svc-step-body">
+                                    <b>Create this file on your website</b>
+                                    <div className="svc-code">
+                                        <code>{wellKnownPath}</code>
+                                    </div>
+                                </div>
+                            </li>
+                            <li className="svc-step">
+                                <span className="svc-num">2</span>
+                                <div className="svc-step-body">
+                                    <b>Paste this token as the only content</b>
+                                    <div className="svc-code">
+                                        <code>{token}</code>
+                                        <button type="button" className="btn btn-sm" onClick={copyToken}>
+                                            <Icon name={copied ? "check" : "copy"} size={13} />{" "}
+                                            {copied ? "Copied" : "Copy"}
+                                        </button>
+                                    </div>
+                                </div>
+                            </li>
+                            <li className="svc-step">
+                                <span className="svc-num">3</span>
+                                <div className="svc-step-body">
+                                    <b>Check that it works</b>
+                                    <span>
+                                        We will look for it at <code>{wellKnownUrl}</code>
+                                    </span>
+                                    <div className="svc-actions">
+                                        <button
+                                            type="button"
+                                            className="btn btn-primary btn-sm"
+                                            disabled={Boolean(busy)}
+                                            onClick={handleVerifyDomain}
+                                        >
+                                            {busy === "domain" ? (
+                                                <>
+                                                    <span className="spin" /> Checking...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Icon name="shieldCheck" size={14} /> Verify Domain Now
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+                                </div>
+                            </li>
+                        </ol>
+                    )}
                 </div>
             )}
 
-            {domainVerified && (
-                <div style={{ fontSize: "12px", fontWeight: 600, color: "#047857" }}>
-                    Domain verified ({app.domain})
-                </div>
-            )}
-
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                {showRequestBtn && (
+            {showRequestBtn && (
+                <div className="svc-actions">
                     <button
                         type="button"
                         className="btn btn-primary btn-sm"
@@ -229,21 +250,13 @@ export default function SyncVerificationCard({ app }) {
                     >
                         {busy === "request" ? "Submitting..." : "Request Sync Verification"}
                     </button>
-                )}
-                {token && !domainVerified && (
-                    <button
-                        type="button"
-                        className="btn btn-sm"
-                        disabled={Boolean(busy)}
-                        onClick={handleVerifyDomain}
-                    >
-                        {busy === "domain" ? "Checking..." : "Verify Domain Now"}
-                    </button>
-                )}
-            </div>
+                </div>
+            )}
 
             {msg && (
-                <p style={{ margin: 0, fontSize: "12px", fontWeight: 500 }}>{msg}</p>
+                <p className={`svc-msg ${msgTone === "ok" ? "is-ok" : msgTone === "err" ? "is-err" : ""}`}>
+                    {msg}
+                </p>
             )}
         </div>
     );

@@ -571,7 +571,8 @@ async function dispatchOtpCore({
                     code,
                     ttlSeconds: mins * 60,
                     esAppId: String(app._id),
-                    themeId: app.template?.syncDm?.theme || app.template?.theme || "modern",
+                    // Sync DM নিজস্ব Sync থিম ব্যবহার করে — Gmail/Email থিম নয়
+                    themeId: app.template?.syncDm?.theme || "classic",
                     ...buildSyncOtpCardContent({ app, purpose: cleanPurpose, expiryMinutes: mins, email: cleanEmail }),
                     brand: {
                         name: app.companyName,

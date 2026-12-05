@@ -77,10 +77,10 @@ export function renderThemeHtml(_themeId, ctx = {}) {
 export async function renderThemeHtmlRemote(
     themeId,
     ctx = {},
-    { baseUrl = getEnvThemeServiceUrl(), fetchImpl = (...args) => fetch(...args), timeoutMs = 4000 } = {}
+    { baseUrl = getEnvThemeServiceUrl(), fetchImpl = (...args) => fetch(...args), timeoutMs = 4000, strict = false } = {}
 ) {
     const cleanBase = String(baseUrl || "").trim().replace(/\/+$/, "");
-    if (!cleanBase) return renderThemeHtml(themeId, ctx);
+    if (!cleanBase) return strict ? "" : renderThemeHtml(themeId, ctx);
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -101,5 +101,6 @@ export async function renderThemeHtmlRemote(
     } finally {
         clearTimeout(timer);
     }
-    return renderThemeHtml(themeId, ctx);
+    // strict মোডে জেনেরিক fallback ফেরত না দিয়ে খালি দেয় — যাতে UI ভুল (জেনেরিক নীল) ডিজাইন না দেখায়
+    return strict ? "" : renderThemeHtml(themeId, ctx);
 }

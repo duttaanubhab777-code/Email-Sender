@@ -126,7 +126,6 @@ const sendEmail = asyncHandler(async (req, res) => {
         title: `New email from ${senderName}`,
         body: subject,
         link: "/users/dashboard",
-        themeId: emailTheme,
         cardContent: {
             kicker: "CONTACT FORM",
             headline: `New email from ${senderName}`,
@@ -139,8 +138,7 @@ const sendEmail = asyncHandler(async (req, res) => {
             type: "email_activity",
             title: `${ownerUser.fullName} received a new email`,
             body: `${senderName}: ${subject}`,
-            link: "/admin/directory?tab=emails",
-            themeId: emailTheme
+            link: "/admin/directory?tab=emails"
         },
         { exclude: [ownerUser._id], syncSuperAdmins: true }
     );
