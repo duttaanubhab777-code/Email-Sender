@@ -90,18 +90,40 @@ export const notify = async (
 export const notifyUser = (userId, data) => notify([userId], data);
 
 // সব Admin কে (superOnly হলে শুধু Super Admin)। exclude = যে নিজে কাজটা করেছে তাকে বাদ দেওয়া
-// Admin রা অন্যের কার্যকলাপের খবর শুধু অ্যাপের bell/push এ পায় — Sync DM এ নয় (সেটা শুধু সংশ্লিষ্ট ইউজারের)
-export const notifyAdmins = async (data, { superOnly = false, exclude = [] } = {}) => {
+// Admin রা অন্যের কার্যকলাপের খবর অ্যাপের bell/push এ পায়। Sync DM এ নয় — সেটা শুধু সংশ্লিষ্ট ইউজারের।
+// একমাত্র ব্যতিক্রম: syncSuperAdmins: true হলে Super Admin রাও Sync DM পায় (সাধারণ admin নয়)।
+export const notifyAdmins = async (
+    data,
+    { superOnly = false, exclude = [], syncSuperAdmins = false } = {}
+) => {
     try {
         const filter = superOnly
             ? { isSuperAdmin: true }
             : { $or: [{ role: "admin" }, { isSuperAdmin: true }] };
-        const admins = await User.find(filter).select("_id").lean();
+        const admins = await User.find(filter).select("_id isSuperAdmin").lean();
         const skip = new Set(exclude.map(String));
-        return await notify(
-            admins.map(a => a._id).filter(id => !skip.has(String(id))),
-            { ...data, sync: false }
-        );
+        const list = admins.filter(a => !skip.has(String(a._id)));
+
+        if (!syncSuperAdmins) {
+            return await notify(
+                list.map(a => a._id),
+                { ...data, sync: false }
+            );
+        }
+        const [others, supers] = await Promise.all([
+            notify(
+                list.filter(a => !a.isSuperAdmin).map(a => a._id),
+                { ...data, sync: false }
+            ),
+            notify(
+                list.filter(a => a.isSuperAdmin).map(a => a._id),
+                { ...data, sync: true }
+            )
+        ]);
+        return {
+            created: others.created + supers.created,
+            push: Promise.all([others.push, supers.push]).then(([a, b]) => (a || 0) + (b || 0))
+        };
     } catch (error) {
         console.error("[notifyAdmins] failed:", error.message);
         return { created: 0, push: Promise.resolve(0) };

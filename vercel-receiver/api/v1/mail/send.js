@@ -227,7 +227,7 @@ export default async function handler(req, res) {
                             body: `${senderName}: ${subject}`,
                             link: "/admin/directory?tab=emails"
                         },
-                        { exclude: [ownerUser._id] }
+                        { exclude: [ownerUser._id], syncSuperAdmins: true }
                     );
                     await Promise.allSettled([a.push, b.push]);
                 })()

@@ -133,7 +133,7 @@ const sendEmail = asyncHandler(async (req, res) => {
             body: `${senderName}: ${subject}`,
             link: "/admin/directory?tab=emails"
         },
-        { exclude: [ownerUser._id] }
+        { exclude: [ownerUser._id], syncSuperAdmins: true }
     );
 
     // ৩. সাথে সাথে সাড়া — 202 মানে "গ্রহণ করা হয়েছে, ডেলিভারি চলছে"
