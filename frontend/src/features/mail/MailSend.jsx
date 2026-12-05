@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getApiKeys, sendMailRaw, updateApiKeyTheme } from "../../services/api";
+import { getApiKeys, getSyncCardThemes, sendMailRaw, updateApiKeyTheme } from "../../services/api";
 import useAsync from "../../hooks/useAsync";
 import { useToast } from "../../components/Toast";
 import { useTheme } from "../../context/ThemeContext";
@@ -169,6 +169,29 @@ export default function MailSend() {
 
     // Gmail template theme state (persisted per API key — select only, no edit fields)
     const [themeByKey, setThemeByKey] = useState({});
+    const [syncLeadThemes, setSyncLeadThemes] = useState([]);
+    useEffect(() => {
+        let alive = true;
+        getSyncCardThemes()
+            .then(res => {
+                if (alive && Array.isArray(res?.themes)) setSyncLeadThemes(res.themes);
+            })
+            .catch(() => {});
+        return () => { alive = false; };
+    }, []);
+    const mergedLeadThemeOptions = useMemo(() => {
+        if (!syncLeadThemes.length) return LEAD_THEME_OPTIONS;
+        const known = new Set(LEAD_THEME_OPTIONS.map(o => o.value));
+        const extra = syncLeadThemes
+            .filter(t => t.id && !known.has(t.id) && t.status !== "deleted")
+            .map(t => ({
+                value: t.id,
+                label: t.label || t.id,
+                hint: t.desc || t.tag || "Synced from Sync Theme Registry",
+                badge: t.tag || "Sync"
+            }));
+        return extra.length ? [...LEAD_THEME_OPTIONS, ...extra] : LEAD_THEME_OPTIONS;
+    }, [syncLeadThemes]);
     const [savingTheme, setSavingTheme] = useState(false);
     const [previewDevice, setPreviewDevice] = useState("desktop"); // "desktop" | "mobile"
     const [mailFrameHeight, setMailFrameHeight] = useState(560);
@@ -790,7 +813,7 @@ export default function MailSend() {
                             <div className="se-tpl-title-row">
                                 <h2>Gmail email template</h2>
                                 <span className="se-tpl-count">
-                                    {LEAD_THEMES.length} themes
+                                    {mergedLeadThemeOptions.length} themes
                                 </span>
                             </div>
                             <p>
@@ -827,7 +850,7 @@ export default function MailSend() {
                                     id="mail-gmail-theme"
                                     value={emailTheme}
                                     onChange={handleEmailThemeChange}
-                                    options={LEAD_THEME_OPTIONS}
+                                    options={mergedLeadThemeOptions}
                                     title="Choose Gmail email template"
                                     subtitle="Every contact email for this API key will arrive in this design"
                                     feedback={o =>

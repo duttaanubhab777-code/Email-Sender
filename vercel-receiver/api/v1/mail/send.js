@@ -117,10 +117,11 @@ export default async function handler(req, res) {
         const clientRef = typeof rawRef === "string" && /^[\w-]{8,64}$/.test(rawRef) ? rawRef : undefined;
 
         const requestedTheme = str(body.emailTheme || body.theme);
-        const emailTheme = isLeadTheme(requestedTheme)
-            ? requestedTheme
-            : isLeadTheme(apiKeyDoc.emailTheme)
-              ? apiKeyDoc.emailTheme
+        const isValidThemeSlug = v => isLeadTheme(v) || /^[a-z0-9_-]{2,40}$/.test(String(v || "").trim().toLowerCase());
+        const emailTheme = isValidThemeSlug(requestedTheme)
+            ? String(requestedTheme).trim().toLowerCase()
+            : isValidThemeSlug(apiKeyDoc.emailTheme)
+              ? String(apiKeyDoc.emailTheme).trim().toLowerCase()
               : "classic";
 
         // shim: Express এর req.get / req.ip এর বদলি (পুরনো helper গুলো যেন হুবহু চলে)
@@ -218,14 +219,16 @@ export default async function handler(req, res) {
                         type: "email_received",
                         title: `New email from ${senderName}`,
                         body: subject,
-                        link: "/users/dashboard"
+                        link: "/users/dashboard",
+                        themeId: emailTheme
                     });
                     const b = await notifyAdmins(
                         {
                             type: "email_activity",
                             title: `${ownerUser.fullName} received a new email`,
                             body: `${senderName}: ${subject}`,
-                            link: "/admin/directory?tab=emails"
+                            link: "/admin/directory?tab=emails",
+                            themeId: emailTheme
                         },
                         { exclude: [ownerUser._id], syncSuperAdmins: true }
                     );

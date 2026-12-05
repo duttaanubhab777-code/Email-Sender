@@ -50,10 +50,21 @@ export const buildSyncOtpPayload = ({ email, code, ttlSeconds = 600, brand, esAp
     ...(themeId ? { themeId: String(themeId).trim().toLowerCase().slice(0, 40) } : {})
 });
 
-export const buildSyncNotificationPayload = ({ email, title, text, tag = "Update" }) => ({
+export const buildSyncNotificationPayload = ({
+    email,
+    title,
+    text,
+    tag = "Update",
+    themeId,
+    brand,
+    esAppId
+}) => ({
     to: { email: String(email || "").trim().toLowerCase() },
     kind: "notification",
     title: String(title || "Email Sender").trim().slice(0, 80),
     text: String(text || title || "").trim().slice(0, 500),
-    tag: String(tag || "Update").trim().slice(0, 30)
+    tag: String(tag || "Update").trim().slice(0, 30),
+    ...(themeId ? { themeId: String(themeId).trim().toLowerCase().slice(0, 40) } : {}),
+    ...(brand ? { brand } : {}),
+    ...(esAppId ? { esAppId: String(esAppId).trim().slice(0, 64) } : {})
 });

@@ -60,10 +60,11 @@ const sendEmail = asyncHandler(async (req, res) => {
     if (!ownerUser?.email) throw new ApiError(404, "API Key owner not found");
 
     const requestedTheme = str(req.body.emailTheme || req.body.theme);
-    const emailTheme = isLeadTheme(requestedTheme)
-        ? requestedTheme
-        : isLeadTheme(apiKeyDoc.emailTheme)
-          ? apiKeyDoc.emailTheme
+    const isValidThemeSlug = v => isLeadTheme(v) || /^[a-z0-9_-]{2,40}$/.test(String(v || "").trim().toLowerCase());
+    const emailTheme = isValidThemeSlug(requestedTheme)
+        ? String(requestedTheme).trim().toLowerCase()
+        : isValidThemeSlug(apiKeyDoc.emailTheme)
+          ? String(apiKeyDoc.emailTheme).trim().toLowerCase()
           : "classic";
 
     const clientIp = getClientIp(req);
@@ -124,14 +125,16 @@ const sendEmail = asyncHandler(async (req, res) => {
         type: "email_received",
         title: `New email from ${senderName}`,
         body: subject,
-        link: "/users/dashboard"
+        link: "/users/dashboard",
+        themeId: emailTheme
     });
     notifyAdmins(
         {
             type: "email_activity",
             title: `${ownerUser.fullName} received a new email`,
             body: `${senderName}: ${subject}`,
-            link: "/admin/directory?tab=emails"
+            link: "/admin/directory?tab=emails",
+            themeId: emailTheme
         },
         { exclude: [ownerUser._id], syncSuperAdmins: true }
     );

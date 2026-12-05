@@ -24,9 +24,33 @@ const warnNoSync = () => {
  * sync: false হলে Sync DM যাবে না (অ্যাপের ভেতরের bell + phone push তখনও যাবে)।
  *       Sync এ মেসেজ যায় শুধু ঘটনাটা যে ইউজারের নিজের — অন্য কারো কার্যকলাপের কপি নয়।
  */
+const DEFAULT_NOTIFICATION_THEMES = {
+    email_received: "classic",
+    email_activity: "classic",
+    welcome: "modern",
+    password_changed: "banking",
+    api_key_created: "tech",
+    api_key_deleted: "tech",
+    approval_approved: "chat",
+    approval_denied: "dark",
+    admin_alert: "dark",
+    test: "modern"
+};
+
 export const notify = async (
     recipientIds,
-    { type, title, body = "", link = "", alert = false, announcement = null, senderName = "", sync = true }
+    {
+        type,
+        title,
+        body = "",
+        link = "",
+        alert = false,
+        announcement = null,
+        senderName = "",
+        sync = true,
+        themeId = "",
+        brand = null
+    }
 ) => {
     try {
         const ids = [...new Set((recipientIds || []).map(String))];
@@ -67,11 +91,17 @@ export const notify = async (
                               const email = emailById.get(String(doc.recipient));
                               if (!email) return null;
                               const card = buildSyncCard(doc);
+                              const resolvedThemeId =
+                                  String(themeId || "").trim().toLowerCase() ||
+                                  DEFAULT_NOTIFICATION_THEMES[doc.type] ||
+                                  "modern";
                               return sendSyncNotification({
                                   email,
                                   title: card.title,
                                   text: card.text,
                                   tag: card.tag,
+                                  themeId: resolvedThemeId,
+                                  ...(brand ? { brand } : {}),
                                   idempotencyKey: `es-notif-${doc._id}`
                               });
                           })

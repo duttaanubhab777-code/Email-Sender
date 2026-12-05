@@ -10,6 +10,7 @@ import {
     deleteOtpApp,
     getOtpAppLogs,
     getOtpApps,
+    getSyncCardThemes,
     rotateOtpAppKey,
     testSendOtpApp,
     testVerifyOtpApp,
@@ -600,6 +601,29 @@ function CustomFromName({ initial, onUse }) {
 function TemplateStudioTab({ app, onUpdated, toast }) {
     const t0 = app.template || {};
     const [theme, setTheme] = useState(t0.theme || "modern");
+    const [syncThemes, setSyncThemes] = useState([]);
+    useEffect(() => {
+        let alive = true;
+        getSyncCardThemes()
+            .then(data => {
+                if (alive && Array.isArray(data?.themes)) setSyncThemes(data.themes);
+            })
+            .catch(() => {});
+        return () => { alive = false; };
+    }, []);
+    const mergedThemeOptions = useMemo(() => {
+        if (!syncThemes.length) return THEME_OPTIONS;
+        const known = new Set(THEME_OPTIONS.map(o => o.value));
+        const extra = syncThemes
+            .filter(t => t.id && !known.has(t.id) && t.status !== "deleted")
+            .map(t => ({
+                value: t.id,
+                label: t.label || t.id,
+                hint: t.desc || t.tag || "Synced from Sync Theme Registry",
+                badge: t.tag || "Sync"
+            }));
+        return extra.length ? [...THEME_OPTIONS, ...extra] : THEME_OPTIONS;
+    }, [syncThemes]);
     const [accentColor, setAccentColor] = useState(t0.accentColor || "#1a6dff");
     const dflt = {
         subject: t0.subject || "{{otp}} is your {{companyName}} verification code",
@@ -966,7 +990,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                             id="tpl-theme"
                             value={theme}
                             onChange={setTheme}
-                            options={THEME_OPTIONS}
+                            options={mergedThemeOptions}
                             title="Email theme"
                             subtitle="Changes the header and background"
                             feedback={o => `Theme: ${o.label} — see it in Preview`}

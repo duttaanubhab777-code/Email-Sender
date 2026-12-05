@@ -81,7 +81,9 @@ const otpAppSchema = new mongoose.Schema(
         template: {
             theme: {
                 type: String,
-                enum: THEME_IDS,
+                trim: true,
+                lowercase: true,
+                match: /^[a-z0-9_-]{2,40}$/,
                 default: "modern"
             },
             accentColor: {

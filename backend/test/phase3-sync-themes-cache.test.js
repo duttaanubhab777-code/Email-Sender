@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSyncThemesCache } from "../src/services/syncThemes.service.js";
-import { buildSyncOtpPayload } from "../src/services/syncConfig.js";
+import { buildSyncNotificationPayload, buildSyncOtpPayload } from "../src/services/syncConfig.js";
 
 test("SyncThemesCache caches catalogue, sends If-None-Match ETag, handles 304, and falls back when Sync is offline", async () => {
     let calls = 0;
@@ -95,6 +95,50 @@ test("ES <-> Sync Phase 3 contract: ES themeId payload resolves and pins theme o
         }
     });
     assert.equal(card.theme.id, "aurora");
-    assert.equal(card.theme.version, 1);
+    assert.equal(card.theme.version, 2);
+    assert.equal(card.theme.palette.headerBg, '#7c3aed');
     assert.equal(card.theme.accentColor, "#8b5cf6");
+});
+
+test("ES <-> Sync universal theme contract: Contact Form & future notification payloads resolve classic/brutal themes on Sync BusinessCard", async () => {
+    const syncHelpersUrl = new URL("../../../sync-main/vercel-api/lib/message-helpers.js", import.meta.url);
+    const { validateMessageBody, buildCardMessage } = await import(syncHelpersUrl);
+
+    const leadPayload = buildSyncNotificationPayload({
+        email: "owner@example.com",
+        title: "New email from Visitor",
+        text: "Subject: Project inquiry",
+        tag: "New Email",
+        themeId: "brutal"
+    });
+    assert.equal(leadPayload.themeId, "brutal");
+
+    const validated = validateMessageBody(leadPayload);
+    const card = buildCardMessage({
+        sender: { _id: "s1", name: "Email Sender", keyPrefix: "sk_live_63f160a5", isFirstParty: true },
+        body: validated,
+        recipient: { fullName: "Anubhab" },
+        env: { SYNC_PHASE3_THEMES_ENABLED: "true" }
+    });
+    assert.equal(card.kind, "business");
+    assert.equal(card.theme.id, "brutal");
+    assert.equal(card.theme.palette.headerBg, "#c026d3");
+    assert.equal(card.theme.palette.codeBoxBg, "#fde047");
+
+    // Also verify "classic" Email Sender default lead theme exists in Sync registry
+    const classicPayload = buildSyncNotificationPayload({
+        email: "owner@example.com",
+        title: "New email",
+        text: "Subject: Hello",
+        tag: "New Email",
+        themeId: "classic"
+    });
+    const classicCard = buildCardMessage({
+        sender: { _id: "s1", name: "Email Sender", keyPrefix: "sk_live_63f160a5", isFirstParty: true },
+        body: validateMessageBody(classicPayload),
+        recipient: { fullName: "Anubhab" },
+        env: { SYNC_PHASE3_THEMES_ENABLED: "true" }
+    });
+    assert.equal(classicCard.theme.id, "classic");
+    assert.equal(classicCard.theme.palette.headerBg, "#2563eb");
 });
