@@ -73,3 +73,27 @@ done
   - On Sync `vercel-api`: set `SYNC_ENABLE_PER_MESSAGE_BRAND=false`, `SYNC_TEMPLATE_FALLBACK_ENABLED=false`.
   - On ES `backend` + `vercel-otp`: set `OTP_CENTRAL_LIMITER_ENABLED=false` (or call `PUT /api/v1/admin/otp-limits` with `{"enabled": false}`).
 - **Full rollback:** Revert the Phase 1 commits (Email Sender first, then Sync). Existing collections (`otpratecounters`, `otplimitsettings`) are inert if unused.
+
+
+## 4. Phase 2 — Platform Identity Additions
+
+| Deployment | Env Variable | Status | Default | Purpose |
+|---|---|---|---|---|
+| **Sync `vercel-api`** | `SYNC_PHASE2_PLATFORM_LIMITS_ENABLED` | **New (Phase 2)** | `"false"` | Enables first-party quota exemption (with safety ceiling) & `esAppId`-scoped OTP counting |
+| **Sync `vercel-api`** | `SYNC_FIRST_PARTY_DAILY_CEILING` | **New (Phase 2)** | `"50000"` | Fallback daily safety ceiling if not set on DB sender doc (alerts at 80%) |
+| **Sync `vercel-api`** | `SYNC_FIRST_PARTY_PER_MIN_CEILING` | **New (Phase 2)** | `"600"` | Per-minute safety ceiling for first-party platform senders |
+| **Sync `vercel-api`** | `SYNC_APP_OTP_PER_MIN` / `SYNC_APP_OTP_PER_HOUR` / `SYNC_GLOBAL_OTP_PER_HOUR` | **New (Phase 2)** | `5` / `50` / `100` | Second-layer per-`esAppId` OTP limits inside Sync |
+| **Sync `node-backend`** | `SYNC_FIRST_PARTY_SENDER_CEILING` | **New (Phase 2)** | `"500"` | Safety ceiling for sender count when owner has an active `isFirstParty` sender |
+
+### Phase 2 Manual Test (`curl`)
+
+```bash
+# Mark Email Sender as first-party in DB (Super Admin JWT required, audit-logged)
+curl -s -X PATCH "<SYNC_RENDER_URL>/api/v1/admin/business-senders/<SENDER_ID>/first-party" \
+  -H "Authorization: Bearer <SYNC_SUPER_ADMIN_JWT>" \
+  -H "Content-Type: application/json" \
+  -d '{"isFirstParty": true, "safetyDailyCeiling": 50000, "note": "Email Sender platform"}'
+
+# Verify platformLimits flag on Sync vercel-api health
+curl -s "<SYNC_URL>/api/v1/health"
+```

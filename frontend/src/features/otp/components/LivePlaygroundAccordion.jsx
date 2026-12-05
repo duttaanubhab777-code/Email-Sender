@@ -1,3 +1,4 @@
+import EmailSenderBadge from "../../../components/EmailSenderBadge.jsx";
 import { useState } from "react";
 import Icon from "../../../components/Icons";
 import PopSelect from "../../../components/ui/PopSelect";
@@ -150,7 +151,7 @@ export default function LivePlaygroundAccordion({
                         <div className="otp-pg-result">
                             <Callout tone="ok" icon="checkCircle">
                                 <p>
-                                    Delivered via <b>{lastSendRes.channel.toUpperCase()}</b> (mode:{" "}
+                                    Delivered via <b>{lastSendRes.channel.toUpperCase()}</b>{lastSendRes.channel === "sync" && (<>{" "}<EmailSenderBadge size={15} /></>)} (mode:{" "}
                                     <b>{lastSendRes.mode}</b>) · Expires in{" "}
                                     {lastSendRes.expiresInMinutes} min.
                                 </p>
