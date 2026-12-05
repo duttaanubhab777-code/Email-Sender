@@ -60,10 +60,12 @@ export const sendSyncNotification = async ({
     themeId,
     brand,
     esAppId,
+    cardContent,
+    cta,
     idempotencyKey
 }) => {
     const { apiUrl, apiKey } = getSyncConfig();
-    const payload = buildSyncNotificationPayload({ email, title, text, tag, themeId, brand, esAppId });
+    const payload = buildSyncNotificationPayload({ email, title, text, tag, themeId, brand, esAppId, cardContent, cta });
     if (!apiKey || !payload.to.email || !payload.text) return false;
 
     const controller = new AbortController();

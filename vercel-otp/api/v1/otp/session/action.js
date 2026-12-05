@@ -5,7 +5,7 @@ import { ExternalOtp, OtpApp, OtpLog, OtpSession } from "../../../../src/models.
 import { sendMail } from "../../../../src/mailer.js";
 import { checkSyncRecipient, isSyncConfigured, sendSyncOtp } from "../../../../src/sync.js";
 import { enforceOtpRateLimit } from "../../../../src/otpRateLimit.js";
-import { renderCoBrandedOtpEmail, resolveFromName } from "../../../../src/template.js";
+import { renderCoBrandedOtpEmail, resolveFromName, buildSyncOtpCardContent } from "../../../../src/template.js";
 
 const RESEND_COOLDOWN_MS = 30_000;
 
@@ -101,6 +101,7 @@ export default async function handler(req, res) {
                             ttlSeconds: mins * 60,
                             esAppId: String(app._id),
                         themeId: app.template?.theme || "modern",
+                        ...buildSyncOtpCardContent({ app, purpose: session.purpose, expiryMinutes: mins, email: session.email }),
                             brand: {
                                 name: app.companyName,
                                 domain: app.domain,

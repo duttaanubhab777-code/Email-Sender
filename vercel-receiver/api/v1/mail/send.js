@@ -220,7 +220,13 @@ export default async function handler(req, res) {
                         title: `New email from ${senderName}`,
                         body: subject,
                         link: "/users/dashboard",
-                        themeId: emailTheme
+                        themeId: emailTheme,
+                        cardContent: {
+                            kicker: "CONTACT FORM",
+                            headline: `New email from ${senderName}`,
+                            intro: "You received a new contact form message via Email Sender.",
+                            footerNote: "Open Email Sender to view the full message and reply."
+                        }
                     });
                     const b = await notifyAdmins(
                         {

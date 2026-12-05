@@ -28,7 +28,8 @@ import {
     resolveFromName,
     cleanFromName,
     COPY_KEYS,
-    renderCoBrandedOtpEmail
+    renderCoBrandedOtpEmail,
+    buildSyncOtpCardContent
 } from "../services/otpTemplate.service.js";
 
 const DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
@@ -515,6 +516,7 @@ async function dispatchOtpCore({
                     ttlSeconds: mins * 60,
                     esAppId: String(app._id),
                     themeId: app.template?.theme || "modern",
+                    ...buildSyncOtpCardContent({ app, purpose: cleanPurpose, expiryMinutes: mins, email: cleanEmail }),
                     brand: {
                         name: app.companyName,
                         domain: app.domain,

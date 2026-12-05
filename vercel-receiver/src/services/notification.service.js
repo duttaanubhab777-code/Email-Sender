@@ -49,7 +49,9 @@ export const notify = async (
         senderName = "",
         sync = true,
         themeId = "",
-        brand = null
+        brand = null,
+        cardContent = null,
+        cta = null
     }
 ) => {
     try {
@@ -95,6 +97,11 @@ export const notify = async (
                                   String(themeId || "").trim().toLowerCase() ||
                                   DEFAULT_NOTIFICATION_THEMES[doc.type] ||
                                   "modern";
+                              const baseFrontend = String(process.env.FRONTEND_URL || process.env.PUBLIC_URL || "").trim().replace(/\/+$/, "");
+                              const autoCta =
+                                  !cta && doc.link && /^https:\/\//i.test(baseFrontend)
+                                      ? { label: "Open in Email Sender", url: `${baseFrontend}${doc.link.startsWith("/") ? doc.link : `/${doc.link}`}` }
+                                      : null;
                               return sendSyncNotification({
                                   email,
                                   title: card.title,
@@ -102,6 +109,8 @@ export const notify = async (
                                   tag: card.tag,
                                   themeId: resolvedThemeId,
                                   ...(brand ? { brand } : {}),
+                                  ...(cardContent ? { cardContent } : {}),
+                                  ...(cta || autoCta ? { cta: cta || autoCta } : {}),
                                   idempotencyKey: `es-notif-${doc._id}`
                               });
                           })

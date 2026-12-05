@@ -47,7 +47,9 @@ export const sendSyncOtp = async ({
     idempotencyKey,
     brand,
     esAppId,
-    themeId
+    themeId,
+    cardContent,
+    cta
 }) => {
     const { apiUrl, apiKey } = getSyncConfig();
     if (!apiKey) throw new Error("SYNC_API_KEY is not configured");
@@ -63,7 +65,7 @@ export const sendSyncOtp = async ({
                 "Idempotency-Key": idempotencyKey || crypto.randomUUID()
             },
             body: JSON.stringify(
-                buildSyncOtpPayload({ email, code, ttlSeconds, brand, esAppId, themeId })
+                buildSyncOtpPayload({ email, code, ttlSeconds, brand, esAppId, themeId, cardContent, cta })
             ),
             signal: controller.signal
         });
@@ -85,10 +87,12 @@ export const sendSyncNotification = async ({
     themeId,
     brand,
     esAppId,
+    cardContent,
+    cta,
     idempotencyKey
 }) => {
     const { apiUrl, apiKey } = getSyncConfig();
-    const payload = buildSyncNotificationPayload({ email, title, text, tag, themeId, brand, esAppId });
+    const payload = buildSyncNotificationPayload({ email, title, text, tag, themeId, brand, esAppId, cardContent, cta });
     if (!apiKey || !payload.to.email || !payload.text) return false;
 
     const controller = new AbortController();

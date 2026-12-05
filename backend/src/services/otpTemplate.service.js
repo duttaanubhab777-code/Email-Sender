@@ -354,3 +354,48 @@ export function renderCoBrandedOtpEmail({
 
     return { subject, html, text };
 }
+
+
+// Email Sender OTP Studio-তে সেভ করা সম্পূর্ণ লেখা (kicker, headline, intro, codeLabel, footerNote) ও CTA বাটন
+// Sync কার্ডে পাঠানোর জন্য প্লেইন-টেক্সট আকারে তৈরি করে (কোনো HTML নয়)।
+export function buildSyncOtpCardContent({ app, purpose, expiryMinutes, email = "" }) {
+    const tpl = app?.template || {};
+    const copy = copyForPurpose(app, purpose);
+    const meta = FLOW_META[copy.key] || null;
+    const mins = expiryMinutes || tpl.expiryMinutes || 5;
+    const vars = {
+        otp: "",
+        companyName: app?.companyName || "Email Sender",
+        domain: app?.domain || "",
+        websiteUrl: app?.websiteUrl || "",
+        expiry: `${mins} minute${mins === 1 ? "" : "s"}`,
+        email: email || ""
+    };
+
+    const kicker = meta?.badge ? String(meta.badge).replace(/^[^A-Za-z0-9]+/, "").trim() : "";
+    const headline = interpolate(copy.headline || `Welcome to ${vars.companyName}`, vars).trim();
+    const intro = interpolate(
+        copy.bodyText || `Enter the one-time code below to verify your email for ${vars.companyName}.`,
+        vars
+    ).trim();
+    const codeLabel = meta?.codeLabel || "EMAIL VERIFICATION CODE";
+    const footerNote = meta?.note || "";
+
+    const rawCtaLabel = copy.ctaLabel ? interpolate(copy.ctaLabel, vars).trim() : "";
+    const websiteUrl = String(app?.websiteUrl || "").trim();
+    const cta =
+        rawCtaLabel && /^https:\/\//i.test(websiteUrl)
+            ? { label: rawCtaLabel.slice(0, 40), url: websiteUrl.slice(0, 300) }
+            : undefined;
+
+    return {
+        cardContent: {
+            ...(kicker ? { kicker: kicker.slice(0, 40) } : {}),
+            ...(headline ? { headline: headline.slice(0, 100) } : {}),
+            ...(intro ? { intro: intro.slice(0, 500) } : {}),
+            ...(codeLabel ? { codeLabel: codeLabel.slice(0, 50) } : {}),
+            ...(footerNote ? { footerNote: footerNote.slice(0, 220) } : {})
+        },
+        ...(cta ? { cta } : {})
+    };
+}

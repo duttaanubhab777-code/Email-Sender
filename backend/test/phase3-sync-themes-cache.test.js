@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSyncThemesCache } from "../src/services/syncThemes.service.js";
 import { buildSyncNotificationPayload, buildSyncOtpPayload } from "../src/services/syncConfig.js";
+import { buildSyncOtpCardContent } from "../src/services/otpTemplate.service.js";
 
 test("SyncThemesCache caches catalogue, sends If-None-Match ETag, handles 304, and falls back when Sync is offline", async () => {
     let calls = 0;
@@ -141,4 +142,56 @@ test("ES <-> Sync universal theme contract: Contact Form & future notification p
     });
     assert.equal(classicCard.theme.id, "classic");
     assert.equal(classicCard.theme.palette.headerBg, "#2563eb");
+});
+
+test("ES <-> Sync full template content + CTA button contract (safe HTTPS only, first-party only)", async () => {
+    const syncHelpersUrl = new URL("../../../sync-main/vercel-api/lib/message-helpers.js", import.meta.url);
+    const { validateMessageBody, buildCardMessage } = await import(syncHelpersUrl);
+
+    const app = {
+        companyName: "Beyonder Ai",
+        description: "Chatting ai bot",
+        domain: "beyonder.app",
+        websiteUrl: "https://beyonder.app",
+        template: {
+            theme: "brutal",
+            headline: "Welcome to {{companyName}}",
+            bodyText: "Thanks for joining {{companyName}} — Chatting ai bot. Enter the one-time code below.",
+            ctaLabel: "Visit {{companyName}}"
+        }
+    };
+
+    const { cardContent, cta } = buildSyncOtpCardContent({ app, purpose: "register", expiryMinutes: 10 });
+    assert.equal(cardContent.headline, "Welcome to Beyonder Ai");
+    assert.match(cardContent.intro, /Chatting ai bot/);
+    assert.equal(cta.label, "Visit Beyonder Ai");
+    assert.equal(cta.url, "https://beyonder.app");
+
+    const payload = buildSyncOtpPayload({
+        email: "user@example.com",
+        code: "953919",
+        ttlSeconds: 600,
+        themeId: "brutal",
+        brand: { name: "Beyonder Ai" },
+        cardContent,
+        cta
+    });
+    const card = buildCardMessage({
+        sender: { _id: "s1", name: "Email Sender", keyPrefix: "sk_live_63f160a5", isFirstParty: true },
+        body: validateMessageBody(payload),
+        recipient: { fullName: "Anubhab" },
+        env: { SYNC_ENABLE_PER_MESSAGE_BRAND: "true", SYNC_PHASE3_THEMES_ENABLED: "true" }
+    });
+    assert.equal(card.cardContent.headline, "Welcome to Beyonder Ai");
+    assert.equal(card.cta.label, "Visit Beyonder Ai");
+    assert.equal(card.cta.url, "https://beyonder.app/");
+
+    // Unsafe javascript: CTA or third-party caller must be stripped
+    const badCard = buildCardMessage({
+        sender: { _id: "s1", name: "Email Sender", keyPrefix: "sk_live_63f160a5", isFirstParty: true },
+        body: validateMessageBody({ ...payload, cta: { label: "Click", url: "javascript:alert(1)" } }),
+        recipient: { fullName: "Anubhab" },
+        env: { SYNC_ENABLE_PER_MESSAGE_BRAND: "true", SYNC_PHASE3_THEMES_ENABLED: "true" }
+    });
+    assert.equal(badCard.cta, undefined);
 });

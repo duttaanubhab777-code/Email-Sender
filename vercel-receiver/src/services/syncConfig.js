@@ -40,14 +40,16 @@ export const logSyncConfigStatus = (
     return status;
 };
 
-export const buildSyncOtpPayload = ({ email, code, ttlSeconds = 600, brand, esAppId, themeId }) => ({
+export const buildSyncOtpPayload = ({ email, code, ttlSeconds = 600, brand, esAppId, themeId, cardContent, cta }) => ({
     to: { email: String(email || "").trim().toLowerCase() },
     kind: "otp",
     code: String(code),
     ttlSeconds: Math.min(Math.max(Number(ttlSeconds) || 300, 60), 900),
     ...(brand ? { brand } : {}),
     ...(esAppId ? { esAppId: String(esAppId).trim().slice(0, 64) } : {}),
-    ...(themeId ? { themeId: String(themeId).trim().toLowerCase().slice(0, 40) } : {})
+    ...(themeId ? { themeId: String(themeId).trim().toLowerCase().slice(0, 40) } : {}),
+    ...(cardContent ? { cardContent } : {}),
+    ...(cta ? { cta } : {})
 });
 
 export const buildSyncNotificationPayload = ({
@@ -57,7 +59,9 @@ export const buildSyncNotificationPayload = ({
     tag = "Update",
     themeId,
     brand,
-    esAppId
+    esAppId,
+    cardContent,
+    cta
 }) => ({
     to: { email: String(email || "").trim().toLowerCase() },
     kind: "notification",
@@ -66,5 +70,7 @@ export const buildSyncNotificationPayload = ({
     tag: String(tag || "Update").trim().slice(0, 30),
     ...(themeId ? { themeId: String(themeId).trim().toLowerCase().slice(0, 40) } : {}),
     ...(brand ? { brand } : {}),
-    ...(esAppId ? { esAppId: String(esAppId).trim().slice(0, 64) } : {})
+    ...(esAppId ? { esAppId: String(esAppId).trim().slice(0, 64) } : {}),
+    ...(cardContent ? { cardContent } : {}),
+    ...(cta ? { cta } : {})
 });
