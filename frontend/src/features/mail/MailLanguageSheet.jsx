@@ -4,7 +4,8 @@ import { SNIPPET_CATALOG } from "../../lib/embedForm";
 import { LangBrandIcon } from "../otp/components/OtpBrandIcons";
 import OtpSheetModal from "../otp/components/OtpSheetModal";
 
-// OTP Studio-এর LanguageSheet-এর মতো সার্চেবল গ্রুপড পপআপ — সব অফিসিয়াল SVG আইকন (কোনো ইমোজি নেই)
+// Framework / language picker — a trigger button + a searchable popup with a
+// tile grid grouped by ecosystem. Styles live in styles/send-embed.css (.se-*).
 export default function MailLanguageSheet({
     category = "frontend", // "frontend" | "backend"
     value,
@@ -16,6 +17,7 @@ export default function MailLanguageSheet({
     const [query, setQuery] = useState("");
 
     const isOpen = open || externalOpen;
+    const isFront = category === "frontend";
 
     const categoryItems = useMemo(
         () => SNIPPET_CATALOG.filter(item => item.category === category),
@@ -54,28 +56,25 @@ export default function MailLanguageSheet({
         close();
     }
 
-    const isFront = category === "frontend";
-
     return (
         <>
             <button
                 type="button"
-                className="pop-trigger block otp-lang-trigger otp-tap-target"
+                className={`pop-trigger block se-pick otp-tap-target ${isFront ? "" : "back"} ${isOpen ? "open" : ""}`}
                 onClick={() => {
                     setQuery("");
                     setOpen(true);
                 }}
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
+                aria-label={`${isFront ? "Form framework" : "Backend language"}: ${activeLang.label}`}
             >
-                <span className="otp-lang-svg-wrap" aria-hidden="true">
-                    <LangBrandIcon id={activeLang.id} size={20} />
+                <span className="se-pick-ic" aria-hidden="true">
+                    <LangBrandIcon id={activeLang.id} size={24} />
                 </span>
                 <span className="pop-trigger-text">
-                    <span className="pop-trigger-label">
-                        {isFront ? "Form framework" : "Backend language"}: {activeLang.label}
-                    </span>
-                    <small className="mono">{activeLang.file}</small>
+                    <span className="pop-trigger-label">{activeLang.label}</span>
+                    <small>{activeLang.file}</small>
                 </span>
                 <Icon name="chevronDown" size={16} className="pop-chev" />
             </button>
@@ -83,88 +82,84 @@ export default function MailLanguageSheet({
             <OtpSheetModal
                 open={isOpen}
                 onClose={close}
-                title={isFront ? "Choose Frontend / App framework" : "Choose Backend language"}
+                title={isFront ? "Choose a framework" : "Choose a language"}
                 subtitle={
                     isFront
-                        ? "Styled contact form UI matching Email Sender design"
-                        : "Server-side HTTP POST with your API key kept secret"
+                        ? "A styled contact form that matches your Email Sender design"
+                        : "Server-side POST — your API key never reaches the browser"
                 }
                 icon="code"
                 tone={isFront ? "brand" : "orange"}
             >
-                <div className="pop-search otp-host-search">
-                    <Icon name="search" size={16} />
-                    <input
-                        data-autofocus="true"
-                        value={query}
-                        onChange={e => setQuery(e.target.value)}
-                        placeholder={
-                            isFront
-                                ? "Search HTML, React, Vue, Svelte, Tailwind, Flutter, WordPress..."
-                                : "Search Node, Bun, Flask, Django, FastAPI, Rust, Kotlin, Elixir..."
-                        }
-                        aria-label="Search languages"
-                    />
-                    {query && (
-                        <button
-                            type="button"
-                            className="btn-icon"
-                            onClick={() => setQuery("")}
-                            aria-label="Clear search"
-                        >
-                            <Icon name="x" size={14} />
-                        </button>
-                    )}
-                </div>
+                <div className="se-sheet" data-cat={category}>
+                    <label className="se-search">
+                        <Icon name="search" size={16} />
+                        <input
+                            data-autofocus="true"
+                            value={query}
+                            onChange={e => setQuery(e.target.value)}
+                            placeholder={
+                                isFront
+                                    ? "Search React, Vue, Flutter, WordPress…"
+                                    : "Search Node, Flask, Go, Rust, Kotlin…"
+                            }
+                            aria-label="Search frameworks"
+                        />
+                        {query && (
+                            <button
+                                type="button"
+                                className="btn-icon"
+                                onClick={() => setQuery("")}
+                                aria-label="Clear search"
+                            >
+                                <Icon name="x" size={14} />
+                            </button>
+                        )}
+                    </label>
 
-                <div className="otp-lang-groups" role="listbox" aria-label="Languages">
-                    {grouped.length === 0 && (
-                        <p className="pop-none">No language matches &ldquo;{query}&rdquo;.</p>
-                    )}
-                    {grouped.map(group => (
-                        <div key={group.id} className="otp-lang-group">
-                            <div className="otp-lang-group-title">{group.label}</div>
-                            <div className="otp-lang-group-items">
-                                {group.items.map(item => {
-                                    const active = item.id === activeLang.id;
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            role="option"
-                                            aria-selected={active}
-                                            className={`pop-opt ${active ? "on" : ""}`}
-                                            onClick={() => pick(item)}
-                                        >
-                                            <span className="otp-lang-opt-svg" aria-hidden="true">
-                                                <LangBrandIcon id={item.id} size={22} />
-                                            </span>
-                                            <span className="pop-opt-text">
-                                                <span className="pop-opt-head">
-                                                    <b>{item.label}</b>
-                                                    {item.badge && (
-                                                        <span className="pop-opt-tag">
-                                                            {item.badge}
-                                                        </span>
-                                                    )}
+                    <div role="listbox" aria-label="Frameworks" className="se-groups">
+                        {grouped.length === 0 && (
+                            <p className="se-none">Nothing matches “{query}”. Try another name.</p>
+                        )}
+                        {grouped.map(group => (
+                            <div key={group.id} style={{ marginBottom: 16 }}>
+                                <div className="se-group-title">
+                                    {group.label}
+                                    <span>{group.items.length}</span>
+                                </div>
+                                <div className="se-grid">
+                                    {group.items.map(item => {
+                                        const on = item.id === activeLang.id;
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                role="option"
+                                                aria-selected={on}
+                                                title={item.desc}
+                                                className={`se-tile ${on ? "on" : ""}`}
+                                                onClick={() => pick(item)}
+                                            >
+                                                <span className="se-tile-ic" aria-hidden="true">
+                                                    <LangBrandIcon id={item.id} size={24} />
                                                 </span>
-                                                <small>{item.desc}</small>
-                                            </span>
-                                            <span className="pop-tick" aria-hidden="true">
-                                                {active && (
-                                                    <Icon
-                                                        name="check"
-                                                        size={15}
-                                                        strokeWidth={3}
-                                                    />
+                                                <b>{item.label}</b>
+                                                <small>{item.file}</small>
+                                                {item.badge && (
+                                                    <span className="se-tile-badge">{item.badge}</span>
                                                 )}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
+                                                {on && (
+                                                    <span className="se-tile-check" aria-hidden="true">
+                                                        <Icon name="check" size={12} strokeWidth={3} />
+                                                    </span>
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        ))}
+                    </div>
                 </div>
             </OtpSheetModal>
         </>

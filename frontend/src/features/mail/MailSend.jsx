@@ -25,22 +25,21 @@ import {
 import MailLanguageSheet from "./MailLanguageSheet";
 import { LangBrandIcon } from "../otp/components/OtpBrandIcons";
 import "../../styles/OtpStudio.css";
+import "../../styles/send-embed.css";
 
 const CODE_TYPE_OPTIONS = [
     {
         value: "page",
         label: "Full page",
         tag: "Recommended",
-        desc: "Complete ready-to-run file with full styled design & real error handling",
-        icon: "fileText",
-        tone: "green"
+        desc: "A complete file that runs as-is, with full styling and real error handling.",
+        icon: "fileText"
     },
     {
         value: "snippet",
         label: "Form only",
-        desc: "Compact form component/markup to embed inside an existing page",
-        icon: "code",
-        tone: "brand"
+        desc: "Just the form markup or component, ready to drop into an existing page.",
+        icon: "code"
     }
 ];
 
@@ -49,25 +48,72 @@ const FORM_COLOUR_OPTIONS = [
         value: "auto",
         label: "Auto",
         tag: "Recommended",
-        desc: "Matches your visitor's light or dark device theme automatically",
-        icon: "sparkles",
-        tone: "brand"
+        desc: "Follows each visitor's light or dark device theme.",
+        swatch: "auto"
     },
     {
         value: "light",
         label: "Light",
-        desc: "Clean white card with blue-orange gradient top accent",
-        icon: "sun",
-        tone: "orange"
+        desc: "White card with a blue-to-orange accent line.",
+        swatch: "light"
     },
     {
         value: "dark",
         label: "Dark",
-        desc: "Deep navy card with high-contrast slate inputs",
-        icon: "moon",
-        tone: "brand"
+        desc: "Deep navy card with high-contrast inputs.",
+        swatch: "dark"
     }
 ];
+
+// Sliding segmented control (radio group with arrow-key support)
+function Segmented({ value, onChange, options, label }) {
+    const idx = Math.max(
+        0,
+        options.findIndex(o => o.value === value)
+    );
+    function onKey(e) {
+        const d =
+            e.key === "ArrowRight" || e.key === "ArrowDown"
+                ? 1
+                : e.key === "ArrowLeft" || e.key === "ArrowUp"
+                  ? -1
+                  : 0;
+        if (!d) return;
+        e.preventDefault();
+        const next = (idx + d + options.length) % options.length;
+        onChange(options[next].value);
+        e.currentTarget.querySelectorAll("[role='radio']")[next]?.focus();
+    }
+    return (
+        <div
+            className="se-seg"
+            role="radiogroup"
+            aria-label={label}
+            style={{ "--n": options.length, "--i": idx }}
+            onKeyDown={onKey}
+        >
+            <span className="se-seg-thumb" aria-hidden="true" />
+            {options.map(o => (
+                <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={o.value === value}
+                    tabIndex={o.value === value ? 0 : -1}
+                    className="se-seg-opt"
+                    onClick={() => onChange(o.value)}
+                >
+                    {o.swatch ? (
+                        <span className={`se-sw ${o.swatch}`} aria-hidden="true" />
+                    ) : (
+                        <Icon name={o.icon} size={15} />
+                    )}
+                    <span>{o.label}</span>
+                </button>
+            ))}
+        </div>
+    );
+}
 
 export default function MailSend() {
     const toast = useToast();
@@ -245,8 +291,11 @@ export default function MailSend() {
     const frontCount = SNIPPET_CATALOG.filter(x => x.category === "frontend").length;
     const backCount = SNIPPET_CATALOG.filter(x => x.category === "backend").length;
 
+    const codeOpt = CODE_TYPE_OPTIONS.find(o => o.value === mode);
+    const colourOpt = FORM_COLOUR_OPTIONS.find(o => o.value === formTheme);
+
     return (
-        <>
+        <div className="se">
             <PageHead
                 title="Send & embed"
                 sub="Pick Frontend/App Form or Backend API, choose your framework, preview it live, and download the ready-to-use file."
@@ -267,128 +316,144 @@ export default function MailSend() {
                         placeholder="No API keys yet"
                         feedback={o => `Using key: ${o.label}`}
                         ariaLabel="API key"
+                        className="se-key"
                     />
                 </div>
             </PageHead>
 
             <div className="split">
-                <section className="card">
-                    <div className="card-body col" style={{ gap: 14 }}>
-                        {/* Step 1: Two Clear Mode Cards (Frontend/App Form vs Backend API) */}
-                        <div className="otp-mode-grid" role="radiogroup" aria-label="Integration type">
-                            <button
-                                type="button"
-                                role="radio"
-                                aria-checked={isFrontend}
-                                className={`otp-mode-card ${isFrontend ? "active" : ""}`}
-                                onClick={() => selectCategory("frontend")}
+                <section className="card se-card">
+                    <div className="card-body se-body">
+                        <div className="se-field">
+                            <div className="se-label">I'm building a…</div>
+                            <div
+                                className="se-modes"
+                                role="radiogroup"
+                                aria-label="Integration type"
                             >
-                                <div className="otp-mode-top">
-                                    <span className="otp-mode-ic">
-                                        <Icon name="layers" size={18} />
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={isFrontend}
+                                    className={`se-mode ${isFrontend ? "on" : ""}`}
+                                    onClick={() => selectCategory("frontend")}
+                                >
+                                    <span className="se-mode-radio" aria-hidden="true">
+                                        <Icon name="check" size={12} strokeWidth={3} />
                                     </span>
-                                    <span className="otp-mode-badge">
+                                    <span className="se-mode-ic">
+                                        <Icon name="layers" size={20} />
+                                    </span>
+                                    <b>Frontend form</b>
+                                    <small>
+                                        A styled contact form for web and mobile apps
+                                    </small>
+                                    <span className="se-mode-count">
                                         {frontCount} frameworks
                                     </span>
-                                </div>
-                                <b>Frontend / App Form</b>
-                                <small>
-                                    Styled UI form (HTML, Tailwind, React, Vue, Svelte, Flutter, WordPress, Django/Flask)
-                                </small>
-                            </button>
+                                </button>
 
-                            <button
-                                type="button"
-                                role="radio"
-                                aria-checked={!isFrontend}
-                                className={`otp-mode-card ${!isFrontend ? "active" : ""}`}
-                                onClick={() => selectCategory("backend")}
-                            >
-                                <div className="otp-mode-top">
-                                    <span className="otp-mode-ic">
-                                        <Icon name="terminal" size={18} />
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={!isFrontend}
+                                    className={`se-mode back ${!isFrontend ? "on" : ""}`}
+                                    onClick={() => selectCategory("backend")}
+                                >
+                                    <span className="se-mode-radio" aria-hidden="true">
+                                        <Icon name="check" size={12} strokeWidth={3} />
                                     </span>
-                                    <span className="otp-mode-badge">
+                                    <span className="se-mode-ic">
+                                        <Icon name="terminal" size={20} />
+                                    </span>
+                                    <b>Backend API</b>
+                                    <small>
+                                        A server-side request that keeps your key private
+                                    </small>
+                                    <span className="se-mode-count">
                                         {backCount} languages
                                     </span>
-                                </div>
-                                <b>Backend / Server API</b>
-                                <small>
-                                    Server-side POST (Node, Bun, Flask, Django, FastAPI, Rust, Go, Kotlin, Elixir)
-                                </small>
-                            </button>
+                                </button>
+                            </div>
                         </div>
 
-                        {/* Step 2: Language Popup Picker (Official SVG Icons) */}
-                        <MailLanguageSheet
-                            category={category}
-                            value={tab}
-                            onChange={id => {
-                                setTab(id);
-                                setExpanded(false);
-                            }}
-                            externalOpen={langSheetOpen}
-                            onExternalOpenHandled={() => setLangSheetOpen(false)}
-                        />
+                        <div className="se-field">
+                            <div className="se-label">
+                                {isFrontend ? "Framework" : "Language"}
+                            </div>
+                            <MailLanguageSheet
+                                category={category}
+                                value={tab}
+                                onChange={id => {
+                                    setTab(id);
+                                    setExpanded(false);
+                                }}
+                                externalOpen={langSheetOpen}
+                                onExternalOpenHandled={() => setLangSheetOpen(false)}
+                            />
+                        </div>
 
-                        {/* Step 3 (Frontend only): Code Type Popup + Form Colours Popup */}
                         {isFrontend && (
-                            <div className="two" style={{ gap: 10 }}>
-                                <PopSelect
-                                    value={mode}
-                                    onChange={setMode}
-                                    options={CODE_TYPE_OPTIONS}
-                                    title="Code type"
-                                    subtitle="Full page is recommended for instant plug-and-play"
-                                    feedback={o => `Code type: ${o.label}`}
-                                    ariaLabel="Code type"
-                                />
-                                <PopSelect
-                                    value={formTheme}
-                                    onChange={setFormTheme}
-                                    options={FORM_COLOUR_OPTIONS}
-                                    title="Form colours"
-                                    subtitle="Applies to the form design and live preview"
-                                    feedback={o => `Form colours: ${o.label}`}
-                                    ariaLabel="Form colours"
-                                />
+                            <div className="se-opts">
+                                <div className="se-field">
+                                    <div className="se-label">Output</div>
+                                    <Segmented
+                                        value={mode}
+                                        onChange={setMode}
+                                        options={CODE_TYPE_OPTIONS}
+                                        label="Output"
+                                    />
+                                    <div className="se-hint">
+                                        {codeOpt?.tag && (
+                                            <span className="se-tag">{codeOpt.tag}</span>
+                                        )}
+                                        <span>{codeOpt?.desc}</span>
+                                    </div>
+                                </div>
+                                <div className="se-field">
+                                    <div className="se-label">Form colours</div>
+                                    <Segmented
+                                        value={formTheme}
+                                        onChange={setFormTheme}
+                                        options={FORM_COLOUR_OPTIONS}
+                                        label="Form colours"
+                                    />
+                                    <div className="se-hint">
+                                        {colourOpt?.tag && (
+                                            <span className="se-tag">{colourOpt.tag}</span>
+                                        )}
+                                        <span>{colourOpt?.desc}</span>
+                                    </div>
+                                </div>
                             </div>
                         )}
 
-                        {/* Code Viewer with Download File Button (no Copy Code) */}
-                        <div className={`code ${expanded ? "expanded" : ""}`}>
-                            <div className="code-bar">
-                                <span
-                                    style={{
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        gap: 8,
-                                        minWidth: 0
-                                    }}
-                                >
-                                    <LangBrandIcon id={meta.id} size={17} />
-                                    <b className="truncate">{meta.label}</b>
-                                    <small className="code-meta">
-                                        {lineCount} lines · {fmtBytes(realSnippet.length)}
-                                    </small>
+                        <button type="button" className="se-dl" onClick={downloadFile}>
+                            <span className="se-dl-ic">
+                                <Icon name="download" size={20} />
+                            </span>
+                            <span className="se-dl-text">
+                                <b>Download {meta.file}</b>
+                                <small>Includes your real API key</small>
+                            </span>
+                            <Icon name="arrowRight" size={18} className="se-dl-arrow" />
+                        </button>
+
+                        <div className={`code se-code ${expanded ? "expanded" : ""}`}>
+                            <div className="se-code-head">
+                                <span className="se-file">
+                                    <LangBrandIcon id={meta.id} size={16} />
+                                    <span className="se-file-name">{meta.file}</span>
                                 </span>
-                                <span className="code-actions">
-                                    <button
-                                        type="button"
-                                        className="btn btn-primary btn-sm"
-                                        onClick={downloadFile}
-                                    >
-                                        <Icon name="download" size={14} /> Download{" "}
-                                        {meta.file}
-                                    </button>
+                                <span className="se-chips">
+                                    <span className="se-chip">{lineCount} lines</span>
+                                    <span className="se-chip">
+                                        {fmtBytes(realSnippet.length)}
+                                    </span>
                                 </span>
                             </div>
                             <pre className="code-pre" data-lang={lang}>
-                                <code
-                                    dangerouslySetInnerHTML={{
-                                        __html: shownHtml
-                                    }}
-                                />
+                                <code dangerouslySetInnerHTML={{ __html: shownHtml }} />
                             </pre>
                             {lineCount > 28 && (
                                 <button
@@ -397,42 +462,30 @@ export default function MailSend() {
                                     onClick={() => setExpanded(v => !v)}
                                 >
                                     <Icon name="chevronDown" size={15} />{" "}
-                                    {expanded
-                                        ? "Show less"
-                                        : `Show all ${lineCount} lines`}
+                                    {expanded ? "Show less" : `Show all ${lineCount} lines`}
                                 </button>
                             )}
                         </div>
 
-                        <p className="help">
-                            Your API key is masked on screen. Clicking{" "}
-                            <b>Download {meta.file}</b> saves the complete file
-                            with your real key—and waits naturally for the real
-                            server response with full error reporting (no fake
-                            early success).
-                        </p>
-
-                        <div className="callout">
-                            <Icon name="info" size={18} />
-                            <div>
-                                Endpoint:{" "}
-                                <span className="inline-code">
-                                    POST {endpoint()}
-                                </span>
-                                <br />
-                                <span className="muted">
-                                    Send the key as{" "}
-                                    <span className="inline-code">
-                                        access_key
-                                    </span>{" "}
-                                    in the form or an{" "}
-                                    <span className="inline-code">
-                                        x-api-key
-                                    </span>{" "}
-                                    header.
-                                </span>
+                        <div className="se-endpoint">
+                            <div className="se-endpoint-row">
+                                <span className="se-method">POST</span>
+                                <code className="se-url">{endpoint()}</code>
                             </div>
+                            <p>
+                                Send the key as <span className="inline-code">access_key</span>{" "}
+                                in the form, or in an{" "}
+                                <span className="inline-code">x-api-key</span> header.
+                            </p>
                         </div>
+
+                        <p className="se-note">
+                            <Icon name="lock" size={14} />
+                            <span>
+                                The key is masked on screen. The downloaded file has the
+                                real key, so keep it private.
+                            </span>
+                        </p>
                     </div>
                 </section>
 
@@ -609,6 +662,6 @@ export default function MailSend() {
                     </section>
                 </div>
             </div>
-        </>
+        </div>
     );
 }
