@@ -24,6 +24,7 @@ import {
 } from "../../lib/embedForm";
 import MailLanguageSheet from "./MailLanguageSheet";
 import { LangBrandIcon } from "../otp/components/OtpBrandIcons";
+import "../../styles/OtpStudio.css";
 
 const CODE_TYPE_OPTIONS = [
     {
@@ -114,18 +115,28 @@ export default function MailSend() {
         setLangSheetOpen(true);
     }
 
-    const realSnippet = buildSnippet(
-        tab,
-        active?.key || "YOUR_API_KEY",
-        formTheme,
-        mode
-    );
-    const shownSnippet = buildSnippet(
-        tab,
-        active ? maskKey(active.key) : "YOUR_API_KEY",
-        formTheme,
-        mode
-    );
+    const realSnippet = useMemo(() => {
+        try {
+            return buildSnippet(tab, active?.key || "YOUR_API_KEY", formTheme, mode) || "";
+        } catch (err) {
+            console.error("[MailSend/buildSnippet]", err);
+            return `// Could not generate snippet: ${err?.message || "Unknown error"}`;
+        }
+    }, [tab, active?.key, formTheme, mode]);
+    const shownSnippet = useMemo(() => {
+        try {
+            return (
+                buildSnippet(
+                    tab,
+                    active ? maskKey(active.key) : "YOUR_API_KEY",
+                    formTheme,
+                    mode
+                ) || ""
+            );
+        } catch (err) {
+            return `// Could not generate snippet: ${err?.message || "Unknown error"}`;
+        }
+    }, [tab, active, formTheme, mode]);
     const lineCount = shownSnippet.split("\n").length;
 
     // Downloads the complete file (with the real key) directly — no manual copy needed
@@ -146,6 +157,13 @@ export default function MailSend() {
 
     const previewDark =
         formTheme === "dark" || (formTheme === "auto" && theme === "dark");
+    const previewHtml = useMemo(() => {
+        try {
+            return previewDoc(formTheme, previewDark);
+        } catch {
+            return "";
+        }
+    }, [formTheme, previewDark]);
 
     const lang = TAB_LANG[tab] || "js";
     const shownHtml = useMemo(
@@ -436,7 +454,7 @@ export default function MailSend() {
                                     title="Form preview"
                                     className="preview-frame"
                                     sandbox="allow-scripts"
-                                    srcDoc={previewDoc(formTheme, previewDark)}
+                                    srcDoc={previewHtml}
                                 />
                             </div>
                         </section>

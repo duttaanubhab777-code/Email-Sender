@@ -589,6 +589,145 @@ ${body}
 </html>
 `;
 
+function styledSnippet(key, theme = "auto", mode = "page") {
+    const url = endpoint();
+    const full = mode === "page";
+    const tab = "styled";
+    if (tab === "styled") {
+        const form = buildForm({
+            key,
+            action: url,
+            theme,
+            logo: LOGO_URL,
+            home: window.location.origin
+        });
+        if (full) {
+            return wrapPage({
+                title: "Contact us",
+                head: `    <style>\n${indent(pageBase(theme), 6)}\n\n${indent(getPrettyCss(), 6)}\n    </style>`,
+                body: `${indent(form, 4)}\n\n    <script>\n${indent(ES_JS, 6)}\n    </script>`
+            });
+        }
+        return `<!-- Email Sender contact form -->
+<style>
+${indent(getPrettyCss(), 2)}
+</style>
+
+${form}
+
+<script>
+${indent(ES_JS, 2)}
+</script>`;
+    }
+    if (tab === "plain") {
+        const plain = `${tag("", "form", [`action="${url}"`, `method="POST"`])}
+${tag("  ", "input", [`type="hidden"`, `name="access_key"`, `value="${key}"`], true)}
+${tag("  ", "input", [`type="hidden"`, `name="redirect"`, `value="https://your-site.com/thank-you"`], true)}
+  <input type="hidden" name="pageUrl" id="es-page-url" />
+  <input
+    type="text"
+    name="botcheck"
+    style="position: absolute; left: -9999px; opacity: 0"
+    tabindex="-1"
+    autocomplete="off"
+    aria-hidden="true"
+  />
+
+  <label>Name <input type="text" name="name" required /></label>
+  <label>Email <input type="email" name="email" required /></label>
+  <label>Subject <input type="text" name="subject" required /></label>
+  <label>Message <textarea name="message" rows="5" required></textarea></label>
+
+  <button type="submit">Send message</button>
+</form>`;
+        const pageScript = `document.getElementById("es-page-url").value = window.location.href;`;
+        if (full) {
+            return wrapPage({
+                title: "Contact us",
+                head: "",
+                body: `${indent(plain, 4)}\n\n    <!-- saves the full link of this page (with port) together with the message -->\n    <script>\n      ${pageScript}\n    </script>`
+            }).replace("\n\n  </head>", "\n  </head>");
+        }
+        return `<!-- Email Sender contact form (unstyled: add your own CSS) -->
+${plain}
+
+<!-- saves the full link of this page (with port) together with the message -->
+<script>
+  ${pageScript}
+</script>`;
+    }
+}
+
+function plainSnippet(key, mode = "page") {
+    const url = endpoint();
+    const full = mode === "page";
+    const tab = "plain";
+    const theme = "auto";
+    if (tab === "styled") {
+        const form = buildForm({
+            key,
+            action: url,
+            theme,
+            logo: LOGO_URL,
+            home: window.location.origin
+        });
+        if (full) {
+            return wrapPage({
+                title: "Contact us",
+                head: `    <style>\n${indent(pageBase(theme), 6)}\n\n${indent(getPrettyCss(), 6)}\n    </style>`,
+                body: `${indent(form, 4)}\n\n    <script>\n${indent(ES_JS, 6)}\n    </script>`
+            });
+        }
+        return `<!-- Email Sender contact form -->
+<style>
+${indent(getPrettyCss(), 2)}
+</style>
+
+${form}
+
+<script>
+${indent(ES_JS, 2)}
+</script>`;
+    }
+    if (tab === "plain") {
+        const plain = `${tag("", "form", [`action="${url}"`, `method="POST"`])}
+${tag("  ", "input", [`type="hidden"`, `name="access_key"`, `value="${key}"`], true)}
+${tag("  ", "input", [`type="hidden"`, `name="redirect"`, `value="https://your-site.com/thank-you"`], true)}
+  <input type="hidden" name="pageUrl" id="es-page-url" />
+  <input
+    type="text"
+    name="botcheck"
+    style="position: absolute; left: -9999px; opacity: 0"
+    tabindex="-1"
+    autocomplete="off"
+    aria-hidden="true"
+  />
+
+  <label>Name <input type="text" name="name" required /></label>
+  <label>Email <input type="email" name="email" required /></label>
+  <label>Subject <input type="text" name="subject" required /></label>
+  <label>Message <textarea name="message" rows="5" required></textarea></label>
+
+  <button type="submit">Send message</button>
+</form>`;
+        const pageScript = `document.getElementById("es-page-url").value = window.location.href;`;
+        if (full) {
+            return wrapPage({
+                title: "Contact us",
+                head: "",
+                body: `${indent(plain, 4)}\n\n    <!-- saves the full link of this page (with port) together with the message -->\n    <script>\n      ${pageScript}\n    </script>`
+            }).replace("\n\n  </head>", "\n  </head>");
+        }
+        return `<!-- Email Sender contact form (unstyled: add your own CSS) -->
+${plain}
+
+<!-- saves the full link of this page (with port) together with the message -->
+<script>
+  ${pageScript}
+</script>`;
+    }
+}
+
 export function buildSnippet(tab, key, theme = "auto", mode = "page") {
     const url = endpoint();
     const isPage = mode === "page";
