@@ -1,0 +1,7 @@
+{
+  "name": "email-sender-shared-docs",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "."
+  }
+}
