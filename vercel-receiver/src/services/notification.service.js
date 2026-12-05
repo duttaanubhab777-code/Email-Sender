@@ -5,6 +5,14 @@ import { isSyncConfigured, sendSyncNotification, buildSyncCard } from "./sync.se
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 
+// SYNC_API_KEY না থাকলে Sync DM চুপচাপ বাদ পড়ত — এখন log এ স্পষ্ট দেখা যাবে (প্রতি process এ একবার)
+let warnedNoSync = false;
+const warnNoSync = () => {
+    if (warnedNoSync) return;
+    warnedNoSync = true;
+    console.warn("[notify->Sync] SYNC_API_KEY is not set in this environment — Sync DMs are skipped");
+};
+
 /**
  * recipient দের notification বানায় (database + bell) এবং তাদের ফোনের notification bar এও পাঠায়।
  *
@@ -44,6 +52,7 @@ export const notify = async (
         }
 
         // সব Notification / Alert Sync DM-এও পাঠানো (push-এর সাথে একসাথে await হয় যাতে Vercel waitUntil না কেটে দেয়)
+        if (sync && docs.length && !isSyncConfigured()) warnNoSync();
         const syncDm =
             sync && isSyncConfigured() && docs.length
                 ? (async () => {

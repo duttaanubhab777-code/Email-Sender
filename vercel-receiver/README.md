@@ -10,7 +10,9 @@ OTP / notification / বাকি ইমেইল: Render ──► PythonAnywhe
 - **Root Directory = `vercel-receiver`**
 - Application Preset = **Other** (build `echo skip` vercel.json এ দেওয়া আছে)
 - Environment Variables (Render এর মানগুলোই হুবহু):
-  `MONGODB_URI`, `MAIL_PROVIDER=relay`, `MAIL_RELAY_URL`, `MAIL_RELAY_SECRET`
+  `MONGODB_URI`, `MAIL_PROVIDER=relay`, `MAIL_RELAY_URL`, `MAIL_RELAY_SECRET`,
+  **`SYNC_API_KEY`** (+ ঐচ্ছিক `SYNC_API_URL`) — এটা না দিলে ফর্মের মেইল এলে Sync DM যায় না।
+  Vercel আর Render এর environment আলাদা, তাই এটা এখানেও আলাদা করে বসাতে হবে।
   (ফোনের notification চাইলে `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`)
 
 ## পরীক্ষা
