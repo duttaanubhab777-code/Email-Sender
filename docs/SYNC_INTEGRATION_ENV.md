@@ -164,3 +164,28 @@ curl -s -X POST "<SYNC_RENDER_URL>/api/v1/admin/app-links/<LINK_ID>/approve" \
 | **Sync `vercel-api`** | `SYNC_PHASE5_OWN_SENDER_ENABLED` | **New (Phase 5)** | `"false"` | Routes approved, opt-in apps to their own dedicated verified Sync sender & chat (with one-time move notice in Email Sender chat) |
 | **Sync `node-backend`** | `SYNC_PHASE5_OWN_SENDER_ENABLED` | **New (Phase 5)** | `"false"` | Auto-provisions (or adopts) a platform-owned `BusinessSender` when an admin approves an `AppLink` |
 | **Sync `node-backend`** | `SYNC_PLATFORM_OWNER_ID` | **New (Phase 5)** | *(auto-detected from first-party sender)* | Optional explicit MongoDB User `_id` that owns platform-provisioned app senders |
+
+
+---
+
+## Dedicated Theme Server (`vercel-themes`) & Sync DM Customization (Updated)
+
+### Production Domains Reference
+- **Email Sender Dashboard (Render):** `https://email-sender-wy5o.onrender.com`
+- **Email Sender OTP API (Vercel):** `https://email-sender-vercel-otp.vercel.app`
+- **Email Sender Mail Receiver (Vercel):** `https://email-sender-vercel-receiver.vercel.app`
+- **Sync App (Render):** `https://sync-5lfm.onrender.com`
+- **Sync Business API (Vercel):** `https://sync-vercel-api.vercel.app`
+- **Dedicated Theme Server (Vercel):** Deploy `vercel-themes/` (0 env vars, 4 functions: `/api/health`, `/api/themes`, `/api/render-otp`, `/api/render-lead`)
+
+### `THEME_SERVICE_URL` Environment Variable
+Set `THEME_SERVICE_URL=https://<your-vercel-themes-url>` (no trailing slash) in:
+1. **Sync (`sync-vercel-api`)**
+2. **Email Sender (Render backend)** — Frontend auto-discovers it via `/otp-apps/sync-themes` (no extra Vite env needed)
+3. **Email Sender (`vercel-otp`)**
+4. **Email Sender (`vercel-receiver`)**
+
+### Sync DM Customization Fields (`template.syncDm`)
+- `theme`: Optional Sync-only theme ID (blank = automatically inherits saved Email `template.theme`)
+- `kicker`, `headline`, `intro`, `footerNote`: Optional Sync-only plain-text overrides (supports `{{companyName}}` & `{{expiry}}`)
+- `showCta`: Boolean toggle (`true` by default) to show/hide the HTTPS CTA button in Sync DM
