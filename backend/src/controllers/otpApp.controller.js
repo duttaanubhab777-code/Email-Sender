@@ -145,6 +145,12 @@ const validateBrandFields = ({ companyName, description, domain, websiteUrl }) =
     return { companyName: cName, description: desc, domain: dom, websiteUrl: web };
 };
 
+const plainSyncIdentity = app => {
+    const raw = app?.syncIdentity;
+    if (!raw) return {};
+    return typeof raw.toObject === "function" ? raw.toObject() : { ...raw };
+};
+
 // =========================================================================
 // Authenticated OTP Studio Management Routes (/api/v1/otp-apps)
 // =========================================================================
@@ -239,31 +245,46 @@ const updateOtpApp = asyncHandler(async (req, res) => {
     const app = await OtpApp.findOne({ _id: id, user: req.user._id });
     if (!app) throw new ApiError(404, "OTP app not found");
 
-    const nextBrand = validateBrandFields({
-        companyName: req.body.companyName ?? app.companyName,
-        description: req.body.description ?? app.description,
-        domain: req.body.domain ?? app.domain,
-        websiteUrl: req.body.websiteUrl ?? app.websiteUrl
-    });
-    if (isReservedAppName(nextBrand.companyName)) {
-        throw new ApiError(400, `App name '${nextBrand.companyName}' is reserved and cannot be used`);
+    const hasBrandFields =
+        req.body.companyName !== undefined ||
+        req.body.description !== undefined ||
+        req.body.domain !== undefined ||
+        req.body.websiteUrl !== undefined;
+
+    let identityChanged = Boolean(req.file?.path);
+    let domainChanged = false;
+
+    if (hasBrandFields) {
+        const nextBrand = validateBrandFields({
+            companyName: req.body.companyName ?? app.companyName,
+            description: req.body.description ?? app.description,
+            domain: req.body.domain ?? app.domain,
+            websiteUrl: req.body.websiteUrl ?? app.websiteUrl
+        });
+        if (isReservedAppName(nextBrand.companyName)) {
+            throw new ApiError(400, `App name '${nextBrand.companyName}' is reserved and cannot be used`);
+        }
+
+        identityChanged =
+            identityChanged ||
+            nextBrand.companyName !== app.companyName ||
+            nextBrand.domain !== app.domain;
+        domainChanged = nextBrand.domain !== app.domain;
+
+        app.companyName = nextBrand.companyName;
+        app.description = nextBrand.description;
+        app.domain = nextBrand.domain;
+        app.websiteUrl = nextBrand.websiteUrl;
     }
 
-    const identityChanged =
-        nextBrand.companyName !== app.companyName ||
-        nextBrand.domain !== app.domain ||
-        Boolean(req.file?.path);
-    const domainChanged = nextBrand.domain !== app.domain;
-
-    app.companyName = nextBrand.companyName;
-    app.description = nextBrand.description;
-    app.domain = nextBrand.domain;
-    app.websiteUrl = nextBrand.websiteUrl;
-
     if (identityChanged && app.syncIdentity?.verification === "approved") {
-        app.syncIdentity.verification = "pending";
-        if (domainChanged) app.syncIdentity.domainVerified = false;
-        app.syncIdentity.reviewNote = "Re-review required after brand/domain/logo update";
+        app.syncIdentity = {
+            ...plainSyncIdentity(app),
+            verification: "pending",
+            ...(domainChanged ? { domainVerified: false } : {}),
+            reviewNote: "Re-review required after brand/domain/logo update"
+        };
+        app.markModified("syncIdentity");
     }
 
     if (req.body.deliveryPolicy === "auto" || req.body.deliveryPolicy === "email_only") {
@@ -274,9 +295,10 @@ const updateOtpApp = asyncHandler(async (req, res) => {
         const nextOpt =
             req.body.syncDeliveryEnabled === true || req.body.syncDeliveryEnabled === "true";
         app.syncIdentity = {
-            ...(app.syncIdentity || {}),
+            ...plainSyncIdentity(app),
             syncDeliveryEnabled: nextOpt
         };
+        app.markModified("syncIdentity");
         syncOptInChanged = true;
     }
     if (req.body.strictDomain !== undefined) {
@@ -304,7 +326,11 @@ const updateOtpApp = asyncHandler(async (req, res) => {
 
     await app.save();
     if ((identityChanged || syncOptInChanged) && isProvisioningConfigured()) {
-        syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => {});
+        if (syncOptInChanged) {
+            await syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => null);
+        } else {
+            syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => {});
+        }
     }
     return res
         .status(200)
@@ -1014,6 +1040,7 @@ const getAppSyncVerification = asyncHandler(async (req, res) => {
                     linked: false,
                     provisioningConfigured: false,
                     esAppId: String(app._id),
+                    syncDeliveryEnabled: Boolean(app.syncIdentity?.syncDeliveryEnabled),
                     verification: app.syncIdentity?.verification || "auto_approved",
                     domainVerified: Boolean(app.syncIdentity?.domainVerified),
                     domainVerifyToken: app.syncIdentity?.domainVerifyToken || ""
@@ -1023,7 +1050,13 @@ const getAppSyncVerification = asyncHandler(async (req, res) => {
         );
     }
 
-    const remote = await getSyncAppLinkStatus(app._id);
+    let remote = await getSyncAppLinkStatus(app._id);
+    if (remote.ok && !remote.data?.linked && !isReservedAppName(app.companyName)) {
+        const provisioned = await syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" });
+        if (provisioned.ok && provisioned.data) {
+            remote = { ok: true, data: { linked: true, ...provisioned.data } };
+        }
+    }
     if (!remote.ok) {
         return res.status(200).json(
             new ApiResponse(
@@ -1031,6 +1064,7 @@ const getAppSyncVerification = asyncHandler(async (req, res) => {
                 {
                     linked: false,
                     esAppId: String(app._id),
+                    syncDeliveryEnabled: Boolean(app.syncIdentity?.syncDeliveryEnabled),
                     verification: app.syncIdentity?.verification || "auto_approved",
                     domainVerified: Boolean(app.syncIdentity?.domainVerified),
                     domainVerifyToken: app.syncIdentity?.domainVerifyToken || "",
@@ -1045,7 +1079,7 @@ const getAppSyncVerification = asyncHandler(async (req, res) => {
         const prevVerification = app.syncIdentity?.verification || "auto_approved";
         const nextVerification = remote.data.verification || "auto_approved";
         app.syncIdentity = {
-            ...(app.syncIdentity || {}),
+            ...plainSyncIdentity(app),
             syncDeliveryEnabled: Boolean(remote.data.syncDeliveryEnabled),
             verification: nextVerification,
             domainVerified: Boolean(remote.data.domainVerified),
@@ -1053,6 +1087,7 @@ const getAppSyncVerification = asyncHandler(async (req, res) => {
             reviewNote: remote.data.reviewNote || "",
             lastSyncedAt: new Date()
         };
+        app.markModified("syncIdentity");
         await app.save();
 
         if (prevVerification !== "approved" && nextVerification === "approved") {
@@ -1092,18 +1127,33 @@ const requestAppSyncVerification = asyncHandler(async (req, res) => {
         throw new ApiError(503, "Sync verification is not configured on the server yet");
     }
 
+    let isDomainVerified = Boolean(app.syncIdentity?.domainVerified);
+    if (!isDomainVerified) {
+        const statusRes = await getSyncAppLinkStatus(app._id);
+        if (statusRes.ok && statusRes.data?.domainVerified) {
+            isDomainVerified = true;
+        }
+    }
+    if (!isDomainVerified) {
+        throw new ApiError(
+            400,
+            "Please verify your domain first before requesting Sync verification."
+        );
+    }
+
     const remote = await requestSyncAppVerification({ app, ownerEmail: req.user?.email || "" });
     if (!remote.ok) throw new ApiError(remote.status || 502, remote.message);
 
     app.syncIdentity = {
-        ...(app.syncIdentity || {}),
+        ...plainSyncIdentity(app),
         syncDeliveryEnabled: true,
         verification: remote.data?.verification || "pending",
-        domainVerified: Boolean(remote.data?.domainVerified),
-        domainVerifyToken: remote.data?.domainVerifyToken || "",
+        domainVerified: Boolean(remote.data?.domainVerified ?? isDomainVerified),
+        domainVerifyToken: remote.data?.domainVerifyToken || app.syncIdentity?.domainVerifyToken || "",
         reviewNote: remote.data?.reviewNote || "",
         lastSyncedAt: new Date()
     };
+    app.markModified("syncIdentity");
     await app.save();
 
     notifyUser(req.user._id, {
@@ -1143,12 +1193,13 @@ const verifyAppSyncDomain = asyncHandler(async (req, res) => {
     if (remote.data) {
         const wasVerified = Boolean(app.syncIdentity?.domainVerified);
         app.syncIdentity = {
-            ...(app.syncIdentity || {}),
-            verification: remote.data.verification || app.syncIdentity?.verification || "pending",
+            ...plainSyncIdentity(app),
+            verification: remote.data.verification || app.syncIdentity?.verification || "auto_approved",
             domainVerified: Boolean(remote.data.domainVerified),
             domainVerifyToken: remote.data.domainVerifyToken || app.syncIdentity?.domainVerifyToken || "",
             lastSyncedAt: new Date()
         };
+        app.markModified("syncIdentity");
         await app.save();
 
         if (!wasVerified && remote.data.domainVerified) {
