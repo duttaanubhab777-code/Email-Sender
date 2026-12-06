@@ -19,44 +19,46 @@ const POP_CSS = `.es-btn svg,.es-plane{width:19px;height:19px;fill:#fff;transiti
 .es-form.is-busy .es-btn svg,.es-btn:disabled svg,.es-root.is-busy .es-plane{display:none}
 @keyframes es-spin{to{transform:rotate(360deg)}}
 .es-hp{position:absolute;left:-9999px;width:0;height:0;opacity:0}
-.es-done{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:20px;text-align:center;outline:none;background:rgba(5,14,32,.56);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.es-done{display:none;position:fixed;inset:0;z-index:2147483000;align-items:flex-end;justify-content:center;padding:0;text-align:center;outline:none;background:rgba(5,14,32,.58)}
 .es-form>.es-done,.es-root>.es-done{position:fixed;z-index:2147483000}
 .es-form.is-sent>.es-done,.es-root.is-sent>.es-done{display:flex;animation:es-fade .25s ease-out both}
-.es-pop{position:relative;width:100%;max-width:368px;padding:34px 22px 24px;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:26px;box-shadow:0 28px 72px rgba(0,0,0,.38);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:es-pop .44s cubic-bezier(.22,1.25,.36,1) both;will-change:transform,opacity}
+.es-pop{position:relative;width:100%;max-width:520px;padding:16px 20px calc(24px + env(safe-area-inset-bottom,0px));overflow:hidden;color:var(--es-tx);background:var(--es-bg);border-radius:22px 22px 0 0;box-shadow:0 -14px 44px rgba(0,0,0,.3);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:es-sheet .4s cubic-bezier(.22,1,.36,1) both;will-change:transform}
 .es-pop>*{position:relative;z-index:1}
-.es-close{position:absolute;top:12px;right:12px;z-index:3;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--es-tx);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:.68;transition:opacity .15s,background .15s}
+.es-close{position:absolute;top:10px;right:12px;z-index:3;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--es-tx);font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .15s,background .15s}
 .es-close:hover{opacity:1;background:rgba(148,163,184,.16)}
-.es-pop h3{margin:8px 0 18px;font-size:clamp(16px,4.5vw,19.5px);font-weight:800;letter-spacing:-.015em;line-height:1.25;white-space:nowrap;color:var(--es-tx);animation:es-up .38s .08s ease-out both}
-.es-check{position:relative;width:132px;height:132px;margin:0 auto 18px;display:grid;place-items:center}
-.es-ok-ring{position:absolute;width:96px;height:96px;border-radius:50%;border:2.5px solid #10c965;opacity:0;pointer-events:none;animation:es-ok-ring 3.4s ease-out infinite;will-change:transform,opacity}
-.es-ok-circle{position:relative;width:96px;height:96px;border-radius:50%;background:#10c965;overflow:hidden;display:grid;place-items:center;animation:es-ok-pulse 3.4s ease-in-out infinite;will-change:transform}
-.es-ok-plane{position:absolute;width:44px;height:44px;fill:#fff;animation:es-ok-plane 3.4s cubic-bezier(.45,0,.25,1) infinite;will-change:transform,opacity}
-.es-ok-tick{position:absolute;width:48px;height:48px;overflow:visible}
-.es-ok-tick path{fill:none;stroke:#fff;stroke-width:4.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:46;stroke-dashoffset:46;animation:es-ok-tick 3.4s ease-in-out infinite}
-.es-ok-rays{position:absolute;inset:0;pointer-events:none}
-.es-ok-rays i{position:absolute;left:50%;top:50%;width:3px;height:10px;margin:-5px 0 0 -1.5px;border-radius:99px;background:#10c965;opacity:0;animation:es-ok-ray 3.4s ease-out infinite;will-change:transform,opacity}
+.es-pop h3{margin:4px 34px 6px;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.3;color:var(--es-tx)}
+.es-check{position:relative;width:140px;height:140px;margin:0 auto 4px;display:grid;place-items:center;overflow:visible}
+.es-check>*{position:absolute;left:0;right:0;top:0;bottom:0;margin:auto}
+.es-ok-circle{width:80px;height:80px;border-radius:50%;background:#12cc6f;animation:es-ok-circle 3.2s linear infinite;will-change:transform}
+.es-ok-rays{width:0;height:0;pointer-events:none}
+.es-ok-rays i{position:absolute;left:0;top:0;width:3px;height:9px;margin:-4.5px 0 0 -1.5px;border-radius:99px;background:#fff;opacity:0;animation:es-ok-ray 3.2s linear infinite;will-change:transform,opacity}
 .es-ok-rays i:nth-child(1){--a:0deg}
-.es-ok-rays i:nth-child(2){--a:36deg}
-.es-ok-rays i:nth-child(3){--a:72deg}
-.es-ok-rays i:nth-child(4){--a:108deg}
-.es-ok-rays i:nth-child(5){--a:144deg}
-.es-ok-rays i:nth-child(6){--a:180deg}
-.es-ok-rays i:nth-child(7){--a:216deg}
-.es-ok-rays i:nth-child(8){--a:252deg}
-.es-ok-rays i:nth-child(9){--a:288deg}
-.es-ok-rays i:nth-child(10){--a:324deg}
-@keyframes es-ok-pulse{0%,100%{transform:scale(1)}46%{transform:scale(1.06)}55%{transform:scale(.96)}64%{transform:scale(1)}}
-@keyframes es-ok-ring{0%,44%{opacity:0;transform:scale(.95)}52%{opacity:.55;transform:scale(1.1)}74%,100%{opacity:0;transform:scale(1.48)}}
-@keyframes es-ok-plane{0%{opacity:0;transform:translate(-46px,42px) scale(.42) rotate(-8deg)}14%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}32%{opacity:1;transform:translate(-3px,3px) scale(.95) rotate(-5deg)}46%{opacity:1;transform:translate(46px,-42px) scale(.52) rotate(8deg)}50%,100%{opacity:0;transform:translate(60px,-56px) scale(.35) rotate(10deg)}}
-@keyframes es-ok-tick{0%,47%{stroke-dashoffset:46;opacity:0}50%{stroke-dashoffset:46;opacity:1}64%{stroke-dashoffset:0;opacity:1}88%{stroke-dashoffset:0;opacity:1}95%,100%{stroke-dashoffset:0;opacity:0}}
-@keyframes es-ok-ray{0%,45%{opacity:0;transform:rotate(var(--a)) translateY(-48px) scaleY(.4)}54%{opacity:1;transform:rotate(var(--a)) translateY(-56px) scaleY(1)}66%,100%{opacity:0;transform:rotate(var(--a)) translateY(-64px) scaleY(.3)}}
+.es-ok-rays i:nth-child(2){--a:30deg}
+.es-ok-rays i:nth-child(3){--a:60deg}
+.es-ok-rays i:nth-child(4){--a:90deg}
+.es-ok-rays i:nth-child(5){--a:120deg}
+.es-ok-rays i:nth-child(6){--a:150deg}
+.es-ok-rays i:nth-child(7){--a:180deg}
+.es-ok-rays i:nth-child(8){--a:210deg}
+.es-ok-rays i:nth-child(9){--a:240deg}
+.es-ok-rays i:nth-child(10){--a:270deg}
+.es-ok-rays i:nth-child(11){--a:300deg}
+.es-ok-rays i:nth-child(12){--a:330deg}
+.es-ok-tick{width:44px;height:44px;overflow:visible;animation:es-ok-tickbox 3.2s linear infinite;will-change:transform,opacity}
+.es-ok-tick path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:46;stroke-dashoffset:46;animation:es-ok-draw 3.2s linear infinite}
+.es-ok-plane{width:40px;height:40px;overflow:visible;fill:#fff;opacity:0;animation:es-ok-plane 3.2s linear infinite;will-change:transform,opacity}
+.es-ok-dot{width:6px;height:6px;border-radius:50%;background:#fff;opacity:0;animation:es-ok-dot 3.2s linear infinite}
+@keyframes es-ok-circle{0%,47%{transform:scale(1)}59%,62%{transform:scale(.8)}66%{transform:scale(1.04)}70%,84%{transform:scale(1)}87.5%{transform:scale(.3)}98%,100%{transform:scale(1)}}
+@keyframes es-ok-tickbox{0%,45%{opacity:1;transform:scale(1)}47.5%{opacity:0;transform:scale(.5) rotate(-12deg)}48%,98%{opacity:0;transform:scale(1)}99%{opacity:0;transform:scale(.7)}100%{opacity:1;transform:scale(1)}}
+@keyframes es-ok-draw{0%{stroke-dashoffset:18}4%,98%{stroke-dashoffset:0}98.1%{stroke-dashoffset:46}100%{stroke-dashoffset:18}}
+@keyframes es-ok-ray{0%{opacity:1;transform:rotate(var(--a)) translateY(-26px) scaleY(.6)}4%{opacity:1;transform:rotate(var(--a)) translateY(-44px) scaleY(1)}12%{opacity:0;transform:rotate(var(--a)) translateY(-54px) scaleY(.4)}13%,98.4%{opacity:0;transform:rotate(var(--a)) translateY(-26px) scaleY(.4)}100%{opacity:1;transform:rotate(var(--a)) translateY(-26px) scaleY(.6)}}
+@keyframes es-ok-plane{0%,46.5%{opacity:0;fill:#fff;transform:translate(0,0) scale(.6) rotate(0deg)}47.5%{opacity:1;fill:#fff;transform:translate(0,0) scale(1) rotate(0deg)}58%{opacity:1;fill:#fff;transform:translate(-3px,3px) scale(.92) rotate(-14deg)}61%{opacity:1;fill:#c4f1da;transform:translate(0,0) scale(.9) rotate(-18deg)}64%{opacity:1;fill:#12cc6f;transform:translate(14px,-16px) scale(1.05) rotate(10deg)}68%{opacity:1;fill:#12cc6f;transform:translate(34px,-32px) scale(1.1) rotate(28deg)}72%{opacity:1;fill:#12cc6f;transform:translate(40px,6px) scale(.92) rotate(95deg)}78%{opacity:1;fill:#12cc6f;transform:translate(26px,38px) scale(.66) rotate(150deg)}84%{opacity:1;fill:#12cc6f;transform:translate(6px,56px) scale(.36) rotate(185deg)}86%,100%{opacity:0;fill:#12cc6f;transform:translate(4px,60px) scale(.2) rotate(190deg)}}
+@keyframes es-ok-dot{0%,85%{opacity:0;transform:scale(.4)}87.5%,96%{opacity:1;transform:scale(1)}99%,100%{opacity:0;transform:scale(1.6)}}
 @keyframes es-fade{from{opacity:0}to{opacity:1}}
-@keyframes es-pop{0%{opacity:0;transform:translateY(20px) scale(.88)}100%{opacity:1;transform:none}}
-.es-pop p{margin:0 auto 20px;max-width:290px;font-size:14.5px;line-height:1.55;color:var(--es-mu);animation:es-up .38s .16s ease-out both}
-.es-again{display:block;width:100%;padding:12px 18px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(110deg,#10c965,#0ea854);border:0;border-radius:14px;cursor:pointer;box-shadow:0 10px 22px rgba(16,201,101,.26);transition:transform .15s ease;animation:es-up .38s .22s ease-out both}
-.es-again:hover{transform:translateY(-2px)}
-.es-again:active{transform:translateY(0)}
-@keyframes es-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}`;
+@keyframes es-sheet{from{transform:translateY(100%)}to{transform:none}}
+.es-pop p{margin:0 auto;max-width:300px;font-size:13px;line-height:1.5;color:var(--es-mu)}
+@keyframes es-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.es-pop .es-ok-circle,.es-pop .es-ok-tick,.es-pop .es-ok-tick path{animation:none!important;opacity:1;transform:none;stroke-dashoffset:0}.es-pop .es-ok-rays,.es-pop .es-ok-plane,.es-pop .es-ok-dot{display:none}}`;
 
 export const ES_CSS = `.es-form{${LIGHT}}
 @media (prefers-color-scheme:dark){.es-form:not([data-theme="light"]){${DARK}}}
@@ -274,9 +276,7 @@ export const ES_JS = `(function () {
     if (first) first.focus();
   }
 
-  form.querySelectorAll(".es-again,.es-close").forEach(function (el) { el.addEventListener("click", closeSent); });
-  var again = null;
-  if (again) again.addEventListener("click", closeSent);
+  form.querySelectorAll(".es-close").forEach(function (el) { el.addEventListener("click", closeSent); });
 
   // click on the dark backdrop or press Esc to close the popup too
   var popup = form.querySelector(".es-done");
@@ -291,7 +291,7 @@ export const ES_JS = `(function () {
 })();`;
 
 // Preview তে আসল request যায় না — শুধু সফল হওয়ার অ্যানিমেশন দেখায়
-const PREVIEW_JS = `(function(){var f=document.getElementById("es-form");var a=f.querySelector("textarea"),c=f.querySelector(".es-count"),b=f.querySelector(".es-btn"),t=f.querySelector(".es-btn-t"),d=f.querySelector(".es-done");function u(){if(a&&c)c.textContent=a.value.length+" / "+(a.maxLength>0?a.maxLength:1000)}if(a){a.addEventListener("input",u);u()}function x(){f.classList.remove("is-sent")}f.addEventListener("submit",function(e){e.preventDefault();f.classList.add("is-busy");b.disabled=true;t.textContent="Sending...";setTimeout(function(){f.classList.remove("is-busy");b.disabled=false;t.textContent="Send message";f.classList.add("is-sent");d.focus()},1500)});f.querySelectorAll("input,textarea").forEach(function(el){el.addEventListener("blur",function(){var p=el.closest(".es-field");if(p)p.classList.add("touched")})});f.querySelector(".es-again").addEventListener("click",x);d.addEventListener("click",function(e){if(e.target===d)x()});document.addEventListener("keydown",function(e){if(e.key==="Escape")x()})})();`;
+const PREVIEW_JS = `(function(){var f=document.getElementById("es-form");var a=f.querySelector("textarea"),c=f.querySelector(".es-count"),b=f.querySelector(".es-btn"),t=f.querySelector(".es-btn-t"),d=f.querySelector(".es-done");function u(){if(a&&c)c.textContent=a.value.length+" / "+(a.maxLength>0?a.maxLength:1000)}if(a){a.addEventListener("input",u);u()}function x(){f.classList.remove("is-sent")}f.addEventListener("submit",function(e){e.preventDefault();f.classList.add("is-busy");b.disabled=true;t.textContent="Sending...";setTimeout(function(){f.classList.remove("is-busy");b.disabled=false;t.textContent="Send message";f.classList.add("is-sent");d.focus()},1500)});f.querySelectorAll("input,textarea").forEach(function(el){el.addEventListener("blur",function(){var p=el.closest(".es-field");if(p)p.classList.add("touched")})});f.querySelector(".es-close").addEventListener("click",x);d.addEventListener("click",function(e){if(e.target===d)x()});document.addEventListener("keydown",function(e){if(e.key==="Escape")x()})})();`;
 
 /* ------------------------------------------------------------------ */
 /* Prettier-style HTML helpers                                         */
@@ -361,7 +361,7 @@ const icon = (name, pad) => ICON[name].map(l => pad + l).join("\n");
 const PLANE =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 2.6a.9.9 0 0 0-1-.2L2.7 10.1a.9.9 0 0 0 .1 1.7l6.9 2.5 2.5 6.9a.9.9 0 0 0 1.7.1l7.7-17.7a.9.9 0 0 0-.2-1zM10.8 13.2l7.2-7.2-4.6 10.7-1.6-4.4a.9.9 0 0 0-.5-.5l-4.4-1.6 10.7-4.6-7.2 7.2.4.4z" /></svg>';
 
-// Success popup: big animated tick + "Send another message".
+// Success popup: bottom sheet with the looping tick -> paper plane animation.
 // cls = "class" (HTML/Vue/Svelte/Angular) or "className" (React);
 // again = the framework's click handler that closes the popup.
 const donePopup = ({ cls = "class", again = "", root = "", pad = "" } = {}) =>
@@ -371,15 +371,13 @@ const donePopup = ({ cls = "class", again = "", root = "", pad = "" } = {}) =>
         `    <button type="button" ${cls}="es-close" aria-label="Close"${again ? " " + again : ""}>&times;</button>`,
         `    <h3>Submitted Form Successfully 🥳</h3>`,
         `    <div ${cls}="es-check" aria-hidden="true">`,
-        `      <span ${cls}="es-ok-ring"></span>`,
-        `      <div ${cls}="es-ok-rays">${"<i></i>".repeat(10)}</div>`,
-        `      <div ${cls}="es-ok-circle">`,
-        `        <svg ${cls}="es-ok-plane" viewBox="0 0 24 24"><path d="M21.4 2.6a.9.9 0 0 0-1-.2L2.7 10.1a.9.9 0 0 0 .1 1.7l6.9 2.5 2.5 6.9a.9.9 0 0 0 1.7.1l7.7-17.7a.9.9 0 0 0-.2-1zM10.8 13.2l7.2-7.2-4.6 10.7-1.6-4.4a.9.9 0 0 0-.5-.5l-4.4-1.6 10.7-4.6-7.2 7.2.4.4z" /></svg>`,
-        `        <svg ${cls}="es-ok-tick" viewBox="0 0 52 52"><path d="M14 27l8 8 16-18" /></svg>`,
-        `      </div>`,
+        `      <div ${cls}="es-ok-circle"></div>`,
+        `      <div ${cls}="es-ok-rays">${"<i></i>".repeat(12)}</div>`,
+        `      <svg ${cls}="es-ok-tick" viewBox="0 0 52 52"><path d="M14 27l8 8 16-18" /></svg>`,
+        `      <svg ${cls}="es-ok-plane" viewBox="0 0 24 24"><path d="M21.5 2.6 3.3 9.9l6.3 2.5z" /><path d="M21.5 2.6 10.9 13.6l3 6.8z" /></svg>`,
+        `      <span ${cls}="es-ok-dot"></span>`,
         `    </div>`,
         `    <p>Thank you for submitting your details!</p>`,
-        `    <button type="button" ${cls}="es-again"${again ? " " + again : ""}>Send another message</button>`,
         `  </div>`,
         `</div>`
     ]
@@ -879,7 +877,7 @@ document.getElementById("es-tw-form").addEventListener("submit", async function 
   var form = document.getElementById("es-tw-form");
   var popup = form.querySelector(".es-done");
   function close() { form.classList.remove("is-sent"); }
-  form.querySelector(".es-again").addEventListener("click", close);
+  form.querySelector(".es-close").addEventListener("click", close);
   popup.addEventListener("click", function (e) { if (e.target === popup) close(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
 })();
@@ -1219,6 +1217,79 @@ ${inner}`;
         return `import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, Animated, Easing } from "react-native";
 
+// Success popup: bottom sheet with the looping tick -> paper plane animation
+function SentSheet({ visible, onClose }) {
+  const t = useRef(new Animated.Value(0)).current; // 0 -> 1 is one 3.2 s loop
+  const rise = useRef(new Animated.Value(0)).current; // the sheet slides up
+
+  useEffect(() => {
+    if (!visible) {
+      t.setValue(0);
+      rise.setValue(0);
+      return undefined;
+    }
+    Animated.spring(rise, { toValue: 1, friction: 9, tension: 70, useNativeDriver: true }).start();
+    const loop = Animated.loop(
+      Animated.timing(t, { toValue: 1, duration: 3200, easing: Easing.linear, useNativeDriver: true })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [visible, t, rise]);
+
+  // k(stops, values) -> animated value that follows the loop time
+  const k = (at, out) => t.interpolate({ inputRange: at, outputRange: out, extrapolate: "clamp" });
+
+  const circleScale = k([0, 0.47, 0.59, 0.62, 0.66, 0.7, 0.84, 0.875, 0.98, 1], [1, 1, 0.8, 0.8, 1.04, 1, 1, 0.3, 1, 1]);
+  const tickOpacity = k([0, 0.45, 0.475, 0.98, 1], [1, 1, 0, 0, 1]);
+  const tickScale = k([0, 0.45, 0.475, 0.98, 1], [1, 1, 0.5, 0.6, 1]);
+  const rayY = k([0, 0.04, 0.12, 0.13, 0.984, 1], [-26, -44, -54, -26, -26, -26]);
+  const rayOpacity = k([0, 0.04, 0.12, 0.13, 0.984, 1], [1, 1, 0, 0, 0, 1]);
+  const dotOpacity = k([0, 0.85, 0.875, 0.96, 0.99, 1], [0, 0, 1, 1, 0, 0]);
+
+  // paper plane: white inside the circle, green once it flies out
+  const at = [0, 0.465, 0.475, 0.58, 0.61, 0.64, 0.68, 0.72, 0.78, 0.84, 0.86, 1];
+  const planeStyle = {
+    transform: [
+      { translateX: k(at, [0, 0, 0, -3, 0, 14, 34, 40, 26, 6, 4, 4]) },
+      { translateY: k(at, [0, 0, 0, 3, 0, -16, -32, 6, 38, 56, 60, 60]) },
+      { rotate: k(at, [0, 0, 0, -14, -18, 10, 28, 95, 150, 185, 190, 190].map(r => r - 45 + "deg")) },
+      { scale: k(at, [0.6, 0.6, 1, 0.92, 0.9, 1.05, 1.1, 0.92, 0.66, 0.36, 0.2, 0.2]) }
+    ]
+  };
+  const whiteOpacity = k(at, [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const greenOpacity = k(at, [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0]);
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <TouchableOpacity activeOpacity={1} style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Animated.View
+          style={[styles.sheet, { transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [320, 0] }) }] }]}
+        >
+          <TouchableOpacity style={styles.x} onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <Text style={styles.xTxt}>×</Text>
+          </TouchableOpacity>
+          <Text style={styles.doneTitle}>Submitted Form Successfully 🥳</Text>
+          <View style={styles.stage}>
+            <Animated.View style={[styles.circle, { transform: [{ scale: circleScale }] }]} />
+            {Array.from({ length: 12 }).map((_, i) => (
+              <Animated.View
+                key={i}
+                style={[styles.ray, { opacity: rayOpacity, transform: [{ rotate: i * 30 + "deg" }, { translateY: rayY }] }]}
+              />
+            ))}
+            <Animated.Text style={[styles.tick, { opacity: tickOpacity, transform: [{ scale: tickScale }] }]}>✓</Animated.Text>
+            <Animated.Text style={[styles.plane2, { color: "#fff", opacity: whiteOpacity }, planeStyle]}>➤</Animated.Text>
+            <Animated.Text style={[styles.plane2, { color: "#12cc6f", opacity: greenOpacity }, planeStyle]}>➤</Animated.Text>
+            <Animated.View style={[styles.dot, { opacity: dotOpacity }]} />
+          </View>
+          <Text style={styles.doneText}>Thank you for submitting your details!</Text>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
 export default function ContactFormScreen() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [sending, setSending] = useState(false);
@@ -1226,8 +1297,6 @@ export default function ContactFormScreen() {
   const [error, setError] = useState("");
 
   const fly = useRef(new Animated.Value(0)).current; // paper plane flight (0 -> 1, loops)
-  const pop = useRef(new Animated.Value(0)).current; // success card
-  const tick = useRef(new Animated.Value(0)).current; // big tick
 
   // the plane flies away while the message is being sent
   useEffect(() => {
@@ -1242,19 +1311,6 @@ export default function ContactFormScreen() {
     loop.start();
     return () => loop.stop();
   }, [sending, fly]);
-
-  // success popup: card pops in, then the tick bounces in
-  useEffect(() => {
-    if (!sent) {
-      pop.setValue(0);
-      tick.setValue(0);
-      return;
-    }
-    Animated.sequence([
-      Animated.spring(pop, { toValue: 1, friction: 7, useNativeDriver: true }),
-      Animated.spring(tick, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true })
-    ]).start();
-  }, [sent, pop, tick]);
 
   const planeStyle = {
     opacity: fly.interpolate({ inputRange: [0, 0.6, 0.8, 0.81, 1], outputRange: [1, 1, 0, 0, 1] }),
@@ -1303,20 +1359,7 @@ export default function ContactFormScreen() {
         <Animated.Text style={[styles.plane, planeStyle]}>➤</Animated.Text>
       </TouchableOpacity>
 
-      <Modal visible={sent} transparent animationType="fade" onRequestClose={() => setSent(false)}>
-        <View style={styles.backdrop}>
-          <Animated.View style={[styles.pop, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }]}>
-            <Animated.View style={[styles.disc, { transform: [{ scale: tick }, { rotate: tick.interpolate({ inputRange: [0, 1], outputRange: ["-25deg", "0deg"] }) }] }]}>
-              <Text style={styles.check}>✓</Text>
-            </Animated.View>
-            <Text style={styles.doneTitle}>Message sent!</Text>
-            <Text style={styles.doneText}>Thank you for reaching out. We will get back to you soon.</Text>
-            <TouchableOpacity style={[styles.btn, { alignSelf: "stretch" }]} onPress={() => setSent(false)}>
-              <Text style={styles.btnTxt}>Send another message</Text>
-            </TouchableOpacity>
-          </Animated.View>
-        </View>
-      </Modal>
+      <SentSheet visible={sent} onClose={() => setSent(false)} />
     </View>
   );
 }
@@ -1330,18 +1373,25 @@ const styles = StyleSheet.create({
   btnTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
   plane: { color: "#fff", fontSize: 16, marginLeft: 8 },
   err: { color: "#d92d38", borderWidth: 1, borderColor: "#d92d38", borderRadius: 10, padding: 10, marginBottom: 12 },
-  backdrop: { flex: 1, backgroundColor: "rgba(5,14,32,0.6)", alignItems: "center", justifyContent: "center", padding: 24 },
-  pop: { width: "100%", maxWidth: 360, backgroundColor: "#fff", borderRadius: 28, padding: 28, alignItems: "center" },
-  disc: { width: 104, height: 104, borderRadius: 52, backgroundColor: "#1a6dff", alignItems: "center", justifyContent: "center", marginBottom: 16 },
-  check: { color: "#fff", fontSize: 64, fontWeight: "800", lineHeight: 74 },
-  doneTitle: { fontSize: 24, fontWeight: "800", color: "#1a6dff", marginBottom: 6 },
-  doneText: { fontSize: 15, color: "#5f7396", textAlign: "center", marginBottom: 20, lineHeight: 22 }
+  backdrop: { flex: 1, backgroundColor: "rgba(5,14,32,0.58)", justifyContent: "flex-end" },
+  sheet: { width: "100%", backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 18, paddingBottom: 28, paddingHorizontal: 20, alignItems: "center" },
+  x: { position: "absolute", top: 8, right: 12, width: 34, height: 34, alignItems: "center", justifyContent: "center" },
+  xTxt: { fontSize: 28, lineHeight: 30, color: "#0a1b33" },
+  doneTitle: { fontSize: 16, fontWeight: "700", color: "#0a1b33", marginBottom: 2 },
+  stage: { width: 140, height: 140, alignItems: "center", justifyContent: "center" },
+  circle: { position: "absolute", left: 30, top: 30, width: 80, height: 80, borderRadius: 40, backgroundColor: "#12cc6f" },
+  ray: { position: "absolute", left: 68.5, top: 65.5, width: 3, height: 9, borderRadius: 2, backgroundColor: "#fff" },
+  tick: { position: "absolute", fontSize: 46, fontWeight: "800", color: "#fff", includeFontPadding: false },
+  plane2: { position: "absolute", fontSize: 34, includeFontPadding: false },
+  dot: { position: "absolute", width: 6, height: 6, borderRadius: 3, backgroundColor: "#fff" },
+  doneText: { fontSize: 13, color: "#5f7396", textAlign: "center", lineHeight: 19 }
 });`;
     }
 
     // 13. Dart / Flutter
     if (tab === "dart") {
         return `import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -1414,61 +1464,16 @@ class _ContactFormWidgetState extends State<ContactFormWidget>
     }
   }
 
-  // success popup: card pops in, big tick bounces in
+  // success popup: bottom sheet with the looping tick -> paper plane animation
   Future<void> _showSuccess() {
-    return showGeneralDialog(
+    return showModalBottomSheet<void>(
       context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Message sent',
+      backgroundColor: Theme.of(context).colorScheme.surface,
       barrierColor: Colors.black54,
-      transitionDuration: const Duration(milliseconds: 450),
-      pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-      transitionBuilder: (ctx, anim, _, __) {
-        return FadeTransition(
-          opacity: anim,
-          child: ScaleTransition(
-            scale: CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
-                child: Material(
-                  color: Theme.of(ctx).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(28),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(26, 32, 26, 24),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: 1),
-                        duration: const Duration(milliseconds: 900),
-                        curve: Curves.elasticOut,
-                        builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                        child: Container(
-                          width: 100,
-                          height: 100,
-                          decoration: const BoxDecoration(color: Color(0xFF1A6DFF), shape: BoxShape.circle),
-                          child: const Icon(Icons.check_rounded, color: Colors.white, size: 68),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      const Text('Message sent!', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF1A6DFF))),
-                      const SizedBox(height: 8),
-                      const Text('Thank you for reaching out. We will get back to you soon.', textAlign: TextAlign.center),
-                      const SizedBox(height: 22),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.of(ctx).pop(),
-                          child: const Text('Send another message'),
-                        ),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => const _SentSheet(),
     );
   }
 
@@ -1513,6 +1518,182 @@ class _ContactFormWidgetState extends State<ContactFormWidget>
       ),
     );
   }
+}
+
+// ---- success sheet: the same loop as the website popup (3.2 s) ----
+class _SentSheet extends StatefulWidget {
+  const _SentSheet();
+  @override
+  State<_SentSheet> createState() => _SentSheetState();
+}
+
+class _SentSheetState extends State<_SentSheet>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Stack(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text(
+              'Submitted Form Successfully 🥳',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            SizedBox(
+              width: 140,
+              height: 140,
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (_, __) => CustomPaint(painter: _SentPainter(_c.value)),
+              ),
+            ),
+            const Text(
+              'Thank you for submitting your details!',
+              style: TextStyle(fontSize: 13),
+            ),
+          ]),
+        ),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+// linear keyframes: at = time stops (0..1), v = values
+double _kf(double t, List<double> at, List<double> v) {
+  if (t <= at.first) return v.first;
+  for (var i = 1; i < at.length; i++) {
+    if (t <= at[i]) {
+      final k = ((t - at[i - 1]) / (at[i] - at[i - 1])).clamp(0.0, 1.0);
+      return v[i - 1] + (v[i] - v[i - 1]) * k;
+    }
+  }
+  return v.last;
+}
+
+class _SentPainter extends CustomPainter {
+  _SentPainter(this.t);
+  final double t;
+  static const green = Color(0xFF12CC6F);
+  static const ghost = Color(0xFFC4F1DA);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+
+    // green circle: squeezes while the plane leaves, shrinks to a dot, grows back
+    final s = _kf(t, [0, .47, .59, .62, .66, .70, .84, .875, .98, 1],
+        [1, 1, .8, .8, 1.04, 1, 1, .3, 1, 1]);
+    canvas.drawCircle(c, 40 * s, Paint()..color = green);
+
+    // sparkle rays right after the circle appears
+    if (t < .13) {
+      final op = _kf(t, [0, .04, .12, .13], [1, 1, 0, 0]);
+      final r0 = _kf(t, [0, .04, .13], [26, 44, 54]);
+      final p = Paint()
+        ..color = Colors.white.withOpacity(op)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 12; i++) {
+        final a = i * math.pi / 6;
+        final d = Offset(math.sin(a), -math.cos(a));
+        canvas.drawLine(c + d * (r0 - 4.5), c + d * (r0 + 4.5), p);
+      }
+    }
+
+    // tick draws itself, then disappears when the plane appears
+    if (t < .475) {
+      final op = _kf(t, [0, .45, .475], [1, 1, 0]);
+      final sc = _kf(t, [0, .45, .475], [1, 1, .5]);
+      final prog = t < .04 ? .6 + .4 * t / .04 : 1.0;
+      final path = Path()
+        ..moveTo(-10.2, .85)
+        ..lineTo(-3.4, 7.6)
+        ..lineTo(10.2, -7.6);
+      final m = path.computeMetrics().first;
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.scale(sc);
+      canvas.drawPath(
+        m.extractPath(0, m.length * prog),
+        Paint()
+          ..color = Colors.white.withOpacity(op)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+      canvas.restore();
+    }
+
+    // paper plane: white in the circle, green once it flies out
+    if (t > .465 && t < .86) {
+      const at = [.465, .475, .58, .61, .64, .68, .72, .78, .84, .86];
+      final op = _kf(t, at, [0, 1, 1, 1, 1, 1, 1, 1, 1, 0]);
+      final dx = _kf(t, at, [0, 0, -3, 0, 14, 34, 40, 26, 6, 4]);
+      final dy = _kf(t, at, [0, 0, 3, 0, -16, -32, 6, 38, 56, 60]);
+      final sc = _kf(t, at, [.6, 1, .92, .9, 1.05, 1.1, .92, .66, .36, .2]);
+      final rot = _kf(t, at, [0, 0, -14, -18, 10, 28, 95, 150, 185, 190]);
+      final col = t < .58
+          ? Colors.white
+          : t < .61
+              ? Color.lerp(Colors.white, ghost, (t - .58) / .03)!
+              : t < .64
+                  ? Color.lerp(ghost, green, (t - .61) / .03)!
+                  : green;
+      final paint = Paint()..color = col.withOpacity(op);
+      canvas.save();
+      canvas.translate(c.dx + dx, c.dy + dy);
+      canvas.rotate(rot * math.pi / 180);
+      canvas.scale(sc * 40 / 24);
+      canvas.translate(-12, -12);
+      canvas.drawPath(
+        Path()
+          ..moveTo(21.5, 2.6)
+          ..lineTo(3.3, 9.9)
+          ..lineTo(9.6, 12.4)
+          ..close(),
+        paint,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(21.5, 2.6)
+          ..lineTo(10.9, 13.6)
+          ..lineTo(13.9, 20.4)
+          ..close(),
+        paint,
+      );
+      canvas.restore();
+    }
+
+    // little white dot inside the shrinking circle
+    if (t > .85) {
+      final op = _kf(t, [.85, .875, .96, .99, 1], [0, 1, 1, 0, 0]);
+      canvas.drawCircle(c, 3, Paint()..color = Colors.white.withOpacity(op));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SentPainter old) => old.t != t;
 }`;
     }
 
