@@ -95,7 +95,7 @@ fastify.get("/.well-known/sync-verify.txt", async (request, reply) => {
             icon: "flask",
             lang: "python",
             file: "app.py  (your main Flask file)",
-            where: "Open your main Flask file (the one with app = Flask(__name__)) and paste this with your other routes. On PythonAnywhere press the green Reload button after saving.",
+            where: "Open your main Flask file (the one with app = Flask(__name__)) and paste this with your other routes. Using create_app() on PythonAnywhere? Paste it in your WSGI file (/var/www/..._wsgi.py) using @application.route instead of @app.route, then press the green Reload button.",
             code: `from flask import Response
 
 # Email Sender / Sync domain verification
