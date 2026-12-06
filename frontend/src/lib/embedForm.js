@@ -61,7 +61,7 @@ export const ES_CSS = `.es-form{${LIGHT}}
 @media (prefers-color-scheme:dark){.es-form:not([data-theme="light"]){${DARK}}}
 .es-form[data-theme="dark"]{${DARK}}
 .es-form,.es-form *{box-sizing:border-box}
-.es-form{position:relative;max-width:480px;margin:0 auto;padding:30px 28px 20px;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:24px;box-shadow:var(--es-sh);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .25s,border-color .25s;animation:es-in .75s cubic-bezier(.22,1,.36,1) backwards}
+.es-form{position:relative;width:100%;max-width:480px;margin:0 auto;padding:30px 28px 20px;box-sizing:border-box;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:24px;box-shadow:var(--es-sh);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .25s,border-color .25s;animation:es-in .75s cubic-bezier(.22,1,.36,1) backwards}
 .es-form::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--es-ac),var(--es-ac2),var(--es-or2),var(--es-or),var(--es-ac));background-size:300% 100%;animation:es-bar 6s linear infinite}
 .es-form::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(260px 200px at 100% 0,rgba(255,122,26,.13),transparent 70%),radial-gradient(280px 220px at 0 100%,rgba(26,109,255,.14),transparent 70%)}
 .es-form>*{position:relative;z-index:1}
@@ -101,7 +101,7 @@ ${POP_CSS}
 .es-badge:hover img{transform:rotate(-10deg) scale(1.12)}
 .es-badge b{font-size:14px;font-weight:800;color:var(--es-ac)}
 .es-badge b span{color:var(--es-or)}
-@media (max-width:420px){.es-form{padding:26px 18px 18px;border-radius:20px}}
+@media (max-width:480px){body{padding:12px!important}.es-form{padding:24px 18px 18px;border-radius:20px}}
 @media (prefers-reduced-motion:reduce){.es-form,.es-form *,.es-form::before{animation-duration:.001ms!important;transition-duration:.001ms!important}}`;
 
 // The copy-paste script of the contact form. It is written in Prettier style
@@ -1551,21 +1551,45 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         "pageUrl" => (isset($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off" ? "https" : "http")
             . "://" . $_SERVER["HTTP_HOST"] . $_SERVER["REQUEST_URI"]
     ]);
-    $ch = curl_init("${url}");
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER => ["Content-Type: application/json", "x-api-key: ${key}"],
-        CURLOPT_POSTFIELDS => $payload,
-        CURLOPT_TIMEOUT => 20
-    ]);
-    $res = curl_exec($ch);
-    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlErr = curl_error($ch);
-    curl_close($ch);
+    $res = "";
+    $code = 0;
+    $netErr = "";
+
+    if (function_exists("curl_init")) {
+        $ch = curl_init("${url}");
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => ["Content-Type: application/json", "x-api-key: ${key}"],
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_TIMEOUT => 20
+        ]);
+        $res = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $netErr = curl_error($ch);
+        curl_close($ch);
+    } elseif (ini_get("allow_url_fopen")) {
+        $ctx = stream_context_create([
+            "http" => [
+                "method" => "POST",
+                "header" => "Content-Type: application/json\r\nx-api-key: ${key}\r\n",
+                "content" => $payload,
+                "timeout" => 20,
+                "ignore_errors" => true
+            ]
+        ]);
+        $res = @file_get_contents("${url}", false, $ctx);
+        if ($res === false) {
+            $netErr = "Could not reach Email Sender (enable php-curl or openssl extension).";
+        } elseif (!empty($http_response_header[0]) && preg_match("/\s(\d{3})\s/", $http_response_header[0], $m)) {
+            $code = (int) $m[1];
+        }
+    } else {
+        $netErr = "PHP server needs either the php-curl extension or allow_url_fopen enabled.";
+    }
 
     $json = json_decode($res ?: "{}", true);
-    if ($curlErr) $error = "Network error: " . $curlErr;
+    if ($netErr) $error = $netErr;
     elseif ($code >= 200 && $code < 300) $sent = true;
     else $error = $json["message"] ?? ("Failed to send (HTTP " . $code . ")");
 }
@@ -1801,22 +1825,45 @@ $input = json_decode(file_get_contents("php://input"), true) ?: $_POST;
 $pageUrl = $input["pageUrl"] ?? ($_SERVER["HTTP_REFERER"] ?? "");
 $pageUrl = str_replace(["\\r", "\\n"], "", $pageUrl);
 
-$ch = curl_init("${url}");
-curl_setopt_array($ch, [
-    CURLOPT_POST => true,
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_HTTPHEADER => [
-        "Content-Type: application/json",
-        "x-api-key: " . (getenv("EMAIL_SENDER_KEY") ?: "${key}"),
-        "x-page-url: " . $pageUrl
-    ],
-    CURLOPT_POSTFIELDS => json_encode($input),
-    CURLOPT_TIMEOUT => 20
-]);
+$apiKey = getenv("EMAIL_SENDER_KEY") ?: "${key}";
+$bodyJson = json_encode($input);
+$response = "";
+$status = 502;
 
-$response = curl_exec($ch);
-$status = curl_getinfo($ch, CURLINFO_HTTP_CODE) ?: 502;
-curl_close($ch);
+if (function_exists("curl_init")) {
+    $ch = curl_init("${url}");
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => [
+            "Content-Type: application/json",
+            "x-api-key: " . $apiKey,
+            "x-page-url: " . $pageUrl
+        ],
+        CURLOPT_POSTFIELDS => $bodyJson,
+        CURLOPT_TIMEOUT => 20
+    ]);
+    $response = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE) ?: 502;
+    curl_close($ch);
+} elseif (ini_get("allow_url_fopen")) {
+    $ctx = stream_context_create([
+        "http" => [
+            "method" => "POST",
+            "header" => "Content-Type: application/json\r\nx-api-key: " . $apiKey . "\r\nx-page-url: " . $pageUrl . "\r\n",
+            "content" => $bodyJson,
+            "timeout" => 20,
+            "ignore_errors" => true
+        ]
+    ]);
+    $res = @file_get_contents("${url}", false, $ctx);
+    if ($res !== false) {
+        $response = $res;
+        if (!empty($http_response_header[0]) && preg_match("/\s(\d{3})\s/", $http_response_header[0], $m)) {
+            $status = (int) $m[1];
+        }
+    }
+}
 
 http_response_code($status);
 header("Content-Type: application/json");
