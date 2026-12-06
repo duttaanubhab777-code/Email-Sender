@@ -422,10 +422,12 @@ const data = await res.json();
                     <div class="code-head">
                         <div class="tab-bar">
                             <button class="tab-btn active" type="button" data-tab="dv-node">Node / Express</button>
-                            <button class="tab-btn" type="button" data-tab="dv-next">Next.js</button>
+                            <button class="tab-btn" type="button" data-tab="dv-next">Next.js (App Router)</button>
+                            <button class="tab-btn" type="button" data-tab="dv-next-pages">Next.js (Pages Router)</button>
                             <button class="tab-btn" type="button" data-tab="dv-nuxt">Nuxt.js</button>
                             <button class="tab-btn" type="button" data-tab="dv-fastify">Fastify</button>
-                            <button class="tab-btn" type="button" data-tab="dv-flask">Flask</button>
+                            <button class="tab-btn" type="button" data-tab="dv-flask">Flask (app.py)</button>
+                            <button class="tab-btn" type="button" data-tab="dv-flask-wsgi">Flask / PythonAnywhere (WSGI)</button>
                             <button class="tab-btn" type="button" data-tab="dv-fastapi">FastAPI</button>
                             <button class="tab-btn" type="button" data-tab="dv-django">Django</button>
                             <button class="tab-btn" type="button" data-tab="dv-php">PHP</button>
@@ -458,6 +460,9 @@ export function GET() {
   });
 }</code></pre>
                     </div>
+                    <div class="tab-panel" data-panel="dv-next-pages"><pre><code># Save as: public/.well-known/sync-verify.txt
+# Containing ONLY this single line:
+sync-verify=YOUR_TOKEN_HERE</code></pre></div>
                     <div class="tab-panel" data-panel="dv-nuxt">
                         <p class="dv-where"><strong>Where to paste:</strong> <code>server/middleware/sync-verify.ts</code> — Create this file inside your Nuxt project's server/middleware folder and paste the code. Then restart or redeploy.</p>
                         <pre><code>// server/middleware/sync-verify.ts
@@ -484,6 +489,11 @@ fastify.get("/.well-known/sync-verify.txt", async (request, reply) =&gt; {
 def sync_verify():
     return Response("sync-verify=YOUR_TOKEN_HERE", mimetype="text/plain")</code></pre>
                     </div>
+                    <div class="tab-panel" data-panel="dv-flask-wsgi"><pre><code># Paste at the bottom of /var/www/&lt;username&gt;_pythonanywhere_com_wsgi.py
+# (right after application = create_app())
+@application.route("/.well-known/sync-verify.txt")
+def sync_verify():
+    return "sync-verify=YOUR_TOKEN_HERE", 200, {"Content-Type": "text/plain"}</code></pre></div>
                     <div class="tab-panel" data-panel="dv-fastapi">
                         <p class="dv-where"><strong>Where to paste:</strong> <code>main.py  (your main FastAPI file)</code> — Paste this in the file where app = FastAPI() is created, then restart uvicorn.</p>
                         <pre><code>from fastapi.responses import PlainTextResponse

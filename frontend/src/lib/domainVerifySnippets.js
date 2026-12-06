@@ -22,8 +22,8 @@ export const LANG_TO_STACK = {
 };
 
 export const VERIFY_STACK_GROUPS = [
-    { id: "js", label: "JavaScript", items: ["node", "next", "nuxt", "fastify"] },
-    { id: "py", label: "Python", items: ["flask", "fastapi", "django"] },
+    { id: "js", label: "JavaScript", items: ["node", "next", "next_pages", "nuxt", "fastify"] },
+    { id: "py", label: "Python", items: ["flask", "flask_wsgi", "fastapi", "django"] },
     { id: "php", label: "PHP", items: ["php", "wordpress", "laravel"] },
     { id: "more", label: "Other", items: ["go", "java", "csharp", "ruby", "nginx"] },
     { id: "nocode", label: "No backend", items: ["static"] }
@@ -51,11 +51,11 @@ app.get("/.well-known/sync-verify.txt", (req, res) => {
 });`
         },
         next: {
-            label: "Next.js",
+            label: "Next.js (App Router)",
             icon: "next",
             lang: "js",
             file: "app/.well-known/sync-verify.txt/route.js",
-            where: "App Router: create this one file at the path shown (folders included) and paste the code. Using the Pages Router? Put a plain text file at public/.well-known/sync-verify.txt instead (see No backend). Then redeploy.",
+            where: "Create this file inside your app/ folder (folders included), paste the code, save, and redeploy.",
             code: `// app/.well-known/sync-verify.txt/route.js
 export const dynamic = "force-static";
 
@@ -64,6 +64,15 @@ export function GET() {
     headers: { "Content-Type": "text/plain; charset=utf-8" }
   });
 }`
+        },
+        next_pages: {
+            label: "Next.js (Pages Router)",
+            icon: "next",
+            lang: "text",
+            file: "public/.well-known/sync-verify.txt",
+            where: "Create a folder named .well-known inside your project's public/ folder, create sync-verify.txt inside it, paste ONLY the token below, save, and redeploy.",
+            code: T,
+            isFile: true
         },
         nuxt: {
             label: "Nuxt.js",
@@ -91,17 +100,28 @@ fastify.get("/.well-known/sync-verify.txt", async (request, reply) => {
 });`
         },
         flask: {
-            label: "Flask",
+            label: "Flask (app.py)",
             icon: "flask",
             lang: "python",
-            file: "app.py  (your main Flask file)",
-            where: "Open your main Flask file (the one with app = Flask(__name__)) and paste this with your other routes. Using create_app() on PythonAnywhere? Paste it in your WSGI file (/var/www/..._wsgi.py) using @application.route instead of @app.route, then press the green Reload button.",
+            file: "app.py",
+            where: "Open your app.py file (where app = Flask(__name__) is written). Paste this above app.run(), save, and restart your server.",
             code: `from flask import Response
 
 # Email Sender / Sync domain verification
 @app.route("/.well-known/sync-verify.txt")
 def sync_verify():
     return Response(${dq(T)}, mimetype="text/plain")`
+        },
+        flask_wsgi: {
+            label: "Flask / PythonAnywhere (WSGI)",
+            icon: "flask",
+            lang: "python",
+            file: "/var/www/<username>_pythonanywhere_com_wsgi.py",
+            where: "In PythonAnywhere, open the Web tab and click your WSGI configuration file link. Paste these lines at the very bottom (after application = ...), click Save, then press the green Reload button.",
+            code: `# Paste at the bottom of your WSGI file (after application = ...)
+@application.route("/.well-known/sync-verify.txt")
+def sync_verify():
+    return ${dq(T)}, 200, {"Content-Type": "text/plain"}`
         },
         fastapi: {
             label: "FastAPI",
@@ -133,11 +153,11 @@ from . import views
 path(".well-known/sync-verify.txt", views.sync_verify),`
         },
         php: {
-            label: "PHP",
+            label: "PHP (index.php Router)",
             icon: "php",
             lang: "php",
             file: "index.php  (very top)",
-            where: "Paste this at the very top of your site's main index.php (right after the opening <?php). If your site has no index.php router, use No backend instead.",
+            where: "Only if all URLs on your site route through index.php. Paste right after the opening <?php. On normal Apache/cPanel PHP hosting without a router, pick Static / cPanel instead.",
             code: `<?php
 // Email Sender / Sync domain verification
 if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/.well-known/sync-verify.txt') {
@@ -240,7 +260,7 @@ location = /.well-known/sync-verify.txt {
 }`
         },
         static: {
-            label: "No backend / cPanel / Static",
+            label: "Static / cPanel / Vercel / Netlify / React",
             icon: "globe",
             lang: "text",
             file: ".well-known/sync-verify.txt",
