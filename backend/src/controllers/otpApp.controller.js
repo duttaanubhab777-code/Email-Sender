@@ -291,11 +291,37 @@ const updateOtpApp = asyncHandler(async (req, res) => {
         app.deliveryPolicy = req.body.deliveryPolicy;
     }
     let syncOptInChanged = false;
+    let shouldRequestSyncOnToggle = false;
     if (req.body.syncDeliveryEnabled !== undefined) {
         const nextOpt =
             req.body.syncDeliveryEnabled === true || req.body.syncDeliveryEnabled === "true";
+        const curSync = plainSyncIdentity(app);
+        let isDomVerified = Boolean(curSync.domainVerified);
+        let curVer = curSync.verification || "auto_approved";
+
+        if (nextOpt) {
+            if ((!isDomVerified || !curVer || curVer === "auto_approved") && isProvisioningConfigured()) {
+                const live = await getSyncAppLinkStatus(app._id).catch(() => null);
+                if (live?.ok && live.data?.linked) {
+                    isDomVerified = Boolean(live.data.domainVerified);
+                    curVer = live.data.verification || curVer;
+                }
+            }
+            if (!isDomVerified) {
+                throw new ApiError(400, "Verify your domain first to enable dedicated Sync chat.");
+            }
+            if (curVer === "revoked") {
+                throw new ApiError(403, "This app was revoked by Sync admin and cannot be enabled.");
+            }
+            if (curVer === "auto_approved" || curVer === "rejected") {
+                shouldRequestSyncOnToggle = true;
+            }
+        }
+
         app.syncIdentity = {
-            ...plainSyncIdentity(app),
+            ...curSync,
+            domainVerified: isDomVerified,
+            verification: curVer,
             syncDeliveryEnabled: nextOpt
         };
         app.markModified("syncIdentity");
@@ -326,7 +352,40 @@ const updateOtpApp = asyncHandler(async (req, res) => {
 
     await app.save();
     if ((identityChanged || syncOptInChanged) && isProvisioningConfigured()) {
-        if (syncOptInChanged) {
+        if (shouldRequestSyncOnToggle) {
+            const reqRes = await requestSyncAppVerification({ app, ownerEmail: req.user?.email || "" });
+            if (!reqRes.ok) {
+                throw new ApiError(reqRes.status || 502, reqRes.message || "Could not submit Sync verification request");
+            }
+            app.syncIdentity = {
+                ...plainSyncIdentity(app),
+                syncDeliveryEnabled: true,
+                verification: reqRes.data?.verification || "pending",
+                domainVerified: Boolean(reqRes.data?.domainVerified ?? true),
+                domainVerifyToken: reqRes.data?.domainVerifyToken || app.syncIdentity?.domainVerifyToken || "",
+                reviewNote: reqRes.data?.reviewNote || "",
+                lastSyncedAt: new Date()
+            };
+            app.markModified("syncIdentity");
+            await app.save();
+
+            notifyUser(req.user._id, {
+                type: "otp_verify_requested",
+                title: `Sync verification requested: ${app.companyName}`,
+                body: `Your request for ${app.domain} is now in Sync's admin approval queue.`,
+                link: "/otp-studio"
+            });
+            notifyAdmins(
+                {
+                    type: "otp_verify_requested",
+                    title: `Sync verification requested: ${app.companyName}`,
+                    body: `${req.user.fullName || "User"} requested Sync verification for ${app.domain}.`,
+                    link: "/admin"
+                },
+                { exclude: [req.user._id], syncSuperAdmins: true }
+            );
+        } else if (syncOptInChanged) {
+            // pending বা approved থাকলে শুধু syncDeliveryEnabled আপডেট হবে — কোনো ডুপ্লিকেট রিকোয়েস্ট যাবে না
             await syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => null);
         } else {
             syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => {});
@@ -629,7 +688,7 @@ async function dispatchOtpCore({
                     email: cleanEmail,
                     code,
                     ttlSeconds: mins * 60,
-                    esAppId: String(app._id),
+                    esAppId: app.syncIdentity?.syncDeliveryEnabled ? String(app._id) : undefined,
                     // Sync DM-এ Gmail/Email থিমের হুবহু রঙ-ডিজাইন-ফন্ট (আলাদা Sync থিম বাছা থাকলে সেটা)
                     themeId: app.template?.syncDm?.theme || app.template?.theme || "modern",
                     ...buildSyncOtpCardContent({ app, purpose: cleanPurpose, expiryMinutes: mins, email: cleanEmail }),
@@ -1138,6 +1197,35 @@ const requestAppSyncVerification = asyncHandler(async (req, res) => {
         throw new ApiError(
             400,
             "Please verify your domain first before requesting Sync verification."
+        );
+    }
+
+    const existingVer = app.syncIdentity?.verification || "auto_approved";
+    if (existingVer === "pending" || existingVer === "approved") {
+        app.syncIdentity = {
+            ...plainSyncIdentity(app),
+            syncDeliveryEnabled: true,
+            lastSyncedAt: new Date()
+        };
+        app.markModified("syncIdentity");
+        await app.save();
+        await syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => null);
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                {
+                    linked: true,
+                    esAppId: String(app._id),
+                    verification: existingVer,
+                    domainVerified: true,
+                    domainVerifyToken: app.syncIdentity?.domainVerifyToken || "",
+                    syncDeliveryEnabled: true,
+                    alreadyRequested: true
+                },
+                existingVer === "approved"
+                    ? "Already verified on Sync — dedicated chat enabled"
+                    : "Verification request is already pending Sync admin review"
+            )
         );
     }
 

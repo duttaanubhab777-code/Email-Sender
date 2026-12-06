@@ -100,7 +100,7 @@ export default async function handler(req, res) {
                             email: session.email,
                             code,
                             ttlSeconds: mins * 60,
-                            esAppId: String(app._id),
+                            esAppId: app.syncIdentity?.syncDeliveryEnabled ? String(app._id) : undefined,
                         themeId: app.template?.syncDm?.theme || app.template?.theme || "modern",
                         ...buildSyncOtpCardContent({ app, purpose: session.purpose, expiryMinutes: mins, email: session.email }),
                             brand: {

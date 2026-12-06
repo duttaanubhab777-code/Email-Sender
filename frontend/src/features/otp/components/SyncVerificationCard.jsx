@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
     getSyncVerificationStatus,
-    requestSyncVerification,
     updateOtpApp,
     verifySyncAppDomain
 } from "../../../services/api";
@@ -115,45 +114,44 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
         info?.wellKnownUrl ||
         (app.domain ? `https://${app.domain}/.well-known/sync-verify.txt` : "");
 
-    // ডোমেইন ভেরিফাই না হওয়া পর্যন্ত Request Sync Verification বাটন দেখাবে না
-    const showRequestBtn =
-        domainVerified && ["auto_approved", "rejected"].includes(status);
+    // টগল বাটন নিজেই ডোমেইন ভেরিফাইয়ের পর Sync রিকোয়েস্ট, পজ ও রিজিউম সামলাবে
+    const isRevoked = status === "revoked";
+    const toggleDisabled = Boolean(busy) || !domainVerified || isRevoked;
 
     const handleToggleOptIn = async nextVal => {
+        if (!domainVerified || isRevoked) return;
         const prevVal = optIn;
+        const prevStatus = status;
         setOptIn(nextVal);
         setBusy("toggle");
         setMsg("");
         try {
             const fresh = await updateOtpApp(app._id, { syncDeliveryEnabled: nextVal });
-            setInfo(prev => (prev ? { ...prev, syncDeliveryEnabled: nextVal } : prev));
+            const nextStatus = fresh?.syncIdentity?.verification || prevStatus;
+            setInfo(prev => ({
+                ...(prev || {}),
+                linked: true,
+                domainVerified: Boolean(fresh?.syncIdentity?.domainVerified ?? domainVerified),
+                verification: nextStatus,
+                syncDeliveryEnabled: nextVal
+            }));
             if (fresh && typeof onUpdated === "function") {
                 onUpdated(fresh);
             }
-            setMsg(
-                nextVal
-                    ? "Dedicated Sync chat enabled (activates once verified by Sync admin)."
-                    : "Dedicated Sync chat disabled. Messages will arrive in the Email Sender chat.",
-                "ok"
-            );
+            if (nextVal) {
+                if (nextStatus === "approved") {
+                    setMsg("Dedicated Sync chat enabled! OTPs will now arrive directly in your verified Sync chat.", "ok");
+                } else if (prevStatus === "pending") {
+                    setMsg("Dedicated Sync chat enabled. Your verification request is already pending Sync admin review (no duplicate request sent).", "ok");
+                } else {
+                    setMsg("Sync verification requested! Once Sync admin approves, OTPs will automatically arrive in your own verified chat.", "ok");
+                }
+            } else {
+                setMsg("Dedicated Sync chat disabled. OTPs will arrive in the Email Sender chat until you turn this back on.", "ok");
+            }
         } catch (err) {
             setOptIn(prevVal);
             setMsg(err?.message || "Could not update Sync delivery preference", "err");
-        } finally {
-            setBusy("");
-        }
-    };
-
-    const handleRequest = async () => {
-        setBusy("request");
-        setMsg("");
-        try {
-            const data = await requestSyncVerification(app._id);
-            setInfo({ ...data, linked: true });
-            setOptIn(true);
-            setMsg("Sync verification requested! Your app is now in Sync's admin approval queue.", "ok");
-        } catch (err) {
-            setMsg(err?.message || "Could not request verification", "err");
         } finally {
             setBusy("");
         }
@@ -169,7 +167,7 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
                 data?.domainVerified
                     ? (["pending", "approved"].includes(data?.verification)
                         ? "Domain verified! Your app is ready in Sync's admin approval queue."
-                        : "Domain verified! Now click Request Sync Verification below to submit for Sync admin approval.")
+                        : "Domain verified! Turn ON the toggle above to send your Sync verification request.")
                     : data?.checkResult?.reason || "Token not found yet at /.well-known/sync-verify.txt",
                 data?.domainVerified ? "ok" : "err"
             );
@@ -237,14 +235,38 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
                     : "Unverified apps deliver inside the Email Sender chat without custom logos. Request verification to get your own verified Sync sender."}
             </p>
 
-            <label className={`svc-opt ${busy ? "is-disabled" : ""}`}>
+            <label
+                className={`svc-opt ${toggleDisabled ? "is-disabled" : ""}`}
+                title={!domainVerified ? "Verify your domain first to unlock this toggle" : ""}
+            >
                 <input
                     type="checkbox"
-                    checked={optIn}
-                    disabled={Boolean(busy)}
+                    checked={domainVerified && !isRevoked && optIn}
+                    disabled={toggleDisabled}
                     onChange={e => handleToggleOptIn(e.target.checked)}
                 />
-                <span>Use dedicated Sync chat once approved (opt-in)</span>
+                <span>
+                    {isApproved
+                        ? "Deliver OTPs in your dedicated Sync chat"
+                        : "Use dedicated Sync chat (requests Sync approval)"}
+                    {!domainVerified && (
+                        <small style={{ display: "block", fontWeight: 500, opacity: 0.78, marginTop: 2 }}>
+                            Verify your domain below to enable this toggle
+                        </small>
+                    )}
+                    {domainVerified && status === "pending" && (
+                        <small style={{ display: "block", fontWeight: 500, opacity: 0.78, marginTop: 2 }}>
+                            {optIn
+                                ? "Request sent — waiting for Sync admin approval"
+                                : "Paused — messages arrive in Email Sender chat (request stays in review)"}
+                        </small>
+                    )}
+                    {domainVerified && (status === "auto_approved" || status === "rejected") && (
+                        <small style={{ display: "block", fontWeight: 500, opacity: 0.78, marginTop: 2 }}>
+                            Turn ON to send a verification request to Sync admin
+                        </small>
+                    )}
+                </span>
             </label>
 
             {info?.reviewNote && <p className="svc-note">Note: {info.reviewNote}</p>}
@@ -262,7 +284,7 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
                                 ? "Ownership confirmed and verified on Sync."
                                 : status === "pending"
                                   ? "Ownership confirmed. Your app is in Sync's admin approval queue."
-                                  : "Ownership confirmed! Click Request Sync Verification below to submit for admin approval."}
+                                  : "Ownership confirmed! Turn ON the toggle above to request Sync approval."}
                         </small>
                     </div>
                 </div>
@@ -503,18 +525,7 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
                 </div>
             )}
 
-            {showRequestBtn && (
-                <div className="svc-actions">
-                    <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        disabled={Boolean(busy)}
-                        onClick={handleRequest}
-                    >
-                        {busy === "request" ? "Submitting..." : "Request Sync Verification"}
-                    </button>
-                </div>
-            )}
+
 
             {msg && (
                 <p className={`svc-msg ${msgTone === "ok" ? "is-ok" : msgTone === "err" ? "is-err" : ""}`}>
