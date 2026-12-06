@@ -6,6 +6,7 @@ import {
     verifySyncAppDomain
 } from "../../../services/api";
 import Icon from "../../../components/Icons";
+import OtpSheetModal from "./OtpSheetModal";
 import syncLogo from "../../../assets/sync-logo.png";
 import { LangBrandIcon } from "./OtpBrandIcons";
 import { highlight } from "../../../lib/highlight";
@@ -52,6 +53,8 @@ export default function SyncVerificationCard({ app, defaultLang }) {
         setMsgTone(tone);
     };
     const [copiedWhat, setCopiedWhat] = useState("");
+    const [stackOpen, setStackOpen] = useState(false);
+    const [stackQuery, setStackQuery] = useState("");
     const [stackId, setStackId] = useState(() => readStack() || LANG_TO_STACK[defaultLang] || "node");
     const [optIn, setOptIn] = useState(Boolean(app?.syncIdentity?.syncDeliveryEnabled));
 
@@ -84,6 +87,16 @@ export default function SyncVerificationCard({ app, defaultLang }) {
         [verifyToken, app?.domain]
     );
     const stack = getVerifyStack(stackData.stacks, stackId);
+    const groupedStacks = useMemo(() => {
+        const q = stackQuery.trim().toLowerCase();
+        return VERIFY_STACK_GROUPS.map(g => ({
+            ...g,
+            items: g.items
+                .map(id => ({ id, st: stackData.stacks[id] }))
+                .filter(x => x.st)
+                .filter(x => !q || `${x.st.label} ${x.st.file} ${g.label}`.toLowerCase().includes(q))
+        })).filter(g => g.items.length > 0);
+    }, [stackData, stackQuery]);
     const stackHtml = useMemo(() => highlight(stack.code, stack.lang), [stack]);
 
     if (!app?._id) return null;
@@ -256,43 +269,104 @@ export default function SyncVerificationCard({ app, defaultLang }) {
                             <div className="svc-st-body">
                                 <b className="svc-st-title">What is your website built with?</b>
                                 <span className="svc-st-sub">
-                                    Pick one. The right code for it appears below, already filled with your token.
+                                    Tap the menu and pick one. The right code appears below, already filled with your token.
                                 </span>
-                                <div className="svc-stacks">
-                                    {VERIFY_STACK_GROUPS.map(g => (
-                                        <div key={g.id} className="svc-sg">
-                                            <span className="svc-sg-title">{g.label}</span>
-                                            <div className="svc-sg-items">
-                                                {g.items.map(id => {
-                                                    const st = stackData.stacks[id];
-                                                    if (!st) return null;
-                                                    const on = id === stackId;
-                                                    return (
-                                                        <button
-                                                            key={id}
-                                                            type="button"
-                                                            className={`svc-chip ${on ? "on" : ""}`}
-                                                            aria-pressed={on}
-                                                            onClick={() => pickStack(id)}
-                                                        >
-                                                            {st.icon === "globe" ? (
-                                                                <Icon name="globe" size={16} />
-                                                            ) : (
-                                                                <LangBrandIcon id={st.icon} size={16} />
-                                                            )}
-                                                            <span>{st.label}</span>
-                                                            {on && (
-                                                                <span className="svc-chip-tick">
-                                                                    <Icon name="check" size={11} strokeWidth={3.4} />
+                                <button
+                                    type="button"
+                                    className="pop-trigger block otp-lang-trigger otp-tap-target svc-stack-trigger"
+                                    onClick={() => {
+                                        setStackQuery("");
+                                        setStackOpen(true);
+                                    }}
+                                    aria-haspopup="listbox"
+                                    aria-expanded={stackOpen}
+                                >
+                                    <span className="otp-lang-svg-wrap" aria-hidden="true">
+                                        {stack.icon === "globe" ? (
+                                            <Icon name="globe" size={20} />
+                                        ) : (
+                                            <LangBrandIcon id={stack.icon} size={20} />
+                                        )}
+                                    </span>
+                                    <span className="pop-trigger-text">
+                                        <span className="pop-trigger-label">{stack.label}</span>
+                                        <small className="mono">{stack.file}</small>
+                                    </span>
+                                    <Icon name="chevronDown" size={16} className="pop-chev" />
+                                </button>
+
+                                <OtpSheetModal
+                                    open={stackOpen}
+                                    onClose={() => setStackOpen(false)}
+                                    title="Choose your website's language"
+                                    subtitle="We will show the exact code for it"
+                                    icon="code"
+                                    tone="brand"
+                                >
+                                    <div className="pop-search otp-host-search">
+                                        <Icon name="search" size={16} />
+                                        <input
+                                            data-autofocus="true"
+                                            value={stackQuery}
+                                            onChange={e => setStackQuery(e.target.value)}
+                                            placeholder="Search Node, Flask, PHP, WordPress..."
+                                            aria-label="Search languages"
+                                        />
+                                        {stackQuery && (
+                                            <button
+                                                type="button"
+                                                className="btn-icon"
+                                                onClick={() => setStackQuery("")}
+                                                aria-label="Clear search"
+                                            >
+                                                <Icon name="x" size={14} />
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="otp-lang-groups" role="listbox" aria-label="Languages">
+                                        {groupedStacks.length === 0 && (
+                                            <p className="pop-none">No match for &ldquo;{stackQuery}&rdquo;.</p>
+                                        )}
+                                        {groupedStacks.map(g => (
+                                            <div key={g.id} className="otp-lang-group">
+                                                <div className="otp-lang-group-title">{g.label}</div>
+                                                <div className="otp-lang-group-items">
+                                                    {g.items.map(({ id, st }) => {
+                                                        const on = id === stackId;
+                                                        return (
+                                                            <button
+                                                                key={id}
+                                                                type="button"
+                                                                role="option"
+                                                                aria-selected={on}
+                                                                className={`pop-opt ${on ? "on" : ""}`}
+                                                                onClick={() => {
+                                                                    pickStack(id);
+                                                                    setStackOpen(false);
+                                                                }}
+                                                            >
+                                                                <span className="otp-lang-opt-svg" aria-hidden="true">
+                                                                    {st.icon === "globe" ? (
+                                                                        <Icon name="globe" size={22} />
+                                                                    ) : (
+                                                                        <LangBrandIcon id={st.icon} size={22} />
+                                                                    )}
                                                                 </span>
-                                                            )}
-                                                        </button>
-                                                    );
-                                                })}
+                                                                <span className="pop-opt-text">
+                                                                    <b>{st.label}</b>
+                                                                    <small className="mono">{st.file}</small>
+                                                                </span>
+                                                                <span className="pop-tick" aria-hidden="true">
+                                                                    {on && <Icon name="check" size={15} strokeWidth={3} />}
+                                                                </span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
-                                </div>
+                                        ))}
+                                    </div>
+                                </OtpSheetModal>
                             </div>
                         </li>
 
