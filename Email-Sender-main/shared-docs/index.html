@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Sender × Sync — Unified Developer Documentation</title>
+    <meta name="description" content="Complete API, Contact Form, OTP Studio, Sync DM, Domain Verification, and Theme Server documentation for Email Sender and Sync.">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <button id="menuToggle" class="icon-btn menu-btn" type="button" aria-label="Toggle Menu">☰</button>
+            <a class="brand" href="#overview">
+                <span class="brand-mark">ES</span>
+                <span>Email Sender × Sync</span>
+                <span class="brand-pill">Docs v2</span>
+            </a>
+        </div>
+
+        <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input id="docSearch" class="search-input" type="search" placeholder="Search endpoints, OTP, Contact Form, Sync..." autocomplete="off">
+            <div id="searchResults" class="search-results"></div>
+        </div>
+
+        <div class="topbar-actions">
+            <a class="icon-btn" href="https://email-sender-wy5o.onrender.com" target="_blank" rel="noopener">Email Sender ↗</a>
+            <a class="icon-btn" href="https://sync-5lfm.onrender.com" target="_blank" rel="noopener">Sync App ↗</a>
+            <button id="themeToggle" class="icon-btn" type="button">☀️ Light</button>
+        </div>
+    </header>
+
+    <div class="shell">
+        <aside id="sidebar" class="sidebar">
+            <div class="nav-group">
+                <div class="nav-group-title">Getting Started</div>
+                <a class="nav-link active" href="#overview">Overview &amp; Domains</a>
+                <a class="nav-link" href="#architecture">Unified Architecture</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-group-title">Email Sender</div>
+                <a class="nav-link" href="#contact-form">Contact Form &amp; Lead API</a>
+                <a class="nav-link" href="#otp-studio">OTP Studio &amp; Verification</a>
+                <a class="nav-link" href="#sync-dm-custom">Sync DM Customization</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-group-title">Sync Platform</div>
+                <a class="nav-link" href="#sync-api">Sync Business API</a>
+                <a class="nav-link" href="#domain-verify">Domain Verification &amp; Own Chat</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-group-title">Themes &amp; Operations</div>
+                <a class="nav-link" href="#theme-server">Dedicated Theme Server</a>
+                <a class="nav-link" href="#env-matrix">Env &amp; Deploy Matrix</a>
+                <a class="nav-link" href="#contact-support">Live Contact Form</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="hero">
+                <span class="hero-kicker">Unified Developer Hub · Cloudflare Pages</span>
+                <h1>Email Sender × Sync Documentation</h1>
+                <p>
+                    One shared reference for embedding Contact Forms, sending OTPs over Sync DM with automatic Email fallback,
+                    verifying your domain for a dedicated Sync Business chat, and managing all 25 themes from a single Theme Server.
+                </p>
+                <div class="hero-links">
+                    <a class="btn-primary" href="#contact-form">Contact Form Quickstart</a>
+                    <a class="btn-ghost" href="#otp-studio">OTP API Guide</a>
+                    <a class="btn-ghost" href="#domain-verify">Verify Your Domain</a>
+                </div>
+            </div>
+
+            <!-- 1. OVERVIEW & PRODUCTION DOMAINS -->
+            <section id="overview" class="doc-section">
+                <h2>1. Production Domains &amp; Endpoints</h2>
+                <p>
+                    Both platforms share the same delivery ecosystem while staying decoupled on free-tier infrastructure
+                    (Vercel Hobby, Render Free, MongoDB Atlas M0, and Cloudflare Pages — zero cronjobs).
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Base URL</th>
+                                <th>Primary Role</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Email Sender Web &amp; Dashboard</strong></td>
+                                <td><code>https://email-sender-wy5o.onrender.com</code></td>
+                                <td>User dashboard, API keys, OTP Studio, Live Preview, Contact Form builder</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email Sender OTP API</strong></td>
+                                <td><code>https://email-sender-vercel-otp.vercel.app</code></td>
+                                <td>High-speed OTP send/verify/hosted sessions (<code>/api/v1/otp/*</code>)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email Sender Mail Receiver</strong></td>
+                                <td><code>https://email-sender-vercel-receiver.vercel.app</code></td>
+                                <td>Contact Form / Lead submissions (<code>POST /api/v1/mail/send</code>)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Sync Real-Time Chat App</strong></td>
+                                <td><code>https://sync-5lfm.onrender.com</code></td>
+                                <td>Sync chat frontend, Socket.IO real-time messaging &amp; Super Admin panel</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Sync Business API</strong></td>
+                                <td><code>https://sync-vercel-api.vercel.app</code></td>
+                                <td>OTP &amp; Business card delivery, recipient lookup, app-link provisioning</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Dedicated Theme Server</strong></td>
+                                <td><code>https://&lt;your-vercel-themes&gt;.vercel.app</code></td>
+                                <td>Single source of truth for 25 JSON palettes + all OTP &amp; Lead HTML templates</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="callout success">
+                    <strong>Zero-Loss Delivery Guarantee:</strong> When <code>deliveryPolicy: "auto"</code> is active, Email Sender checks if the recipient is registered on Sync. If yes, the OTP arrives instantly as a rich Sync DM card. If not—or if Sync is unreachable—Email Sender falls back to Gmail/SMTP automatically so no OTP is ever lost.
+                </div>
+            </section>
+
+            <!-- 2. ARCHITECTURE -->
+            <section id="architecture" class="doc-section">
+                <h2>2. Unified Architecture</h2>
+                <div class="grid-3">
+                    <div class="card">
+                        <h4>1. Email Sender</h4>
+                        <p>Manages app profiles, API keys, Contact Forms, OTP Studio templates, per-app rate limits, and Sync DM customization.</p>
+                    </div>
+                    <div class="card">
+                        <h4>2. Sync Business API</h4>
+                        <p>Delivers instant OTP &amp; Lead cards inside Sync chat with zero raw HTML/CSS, gold/blue verified badges, and own-sender routing.</p>
+                    </div>
+                    <div class="card">
+                        <h4>3. Dedicated Theme Server</h4>
+                        <p>Serves all 25 JSON palettes + full HTML email templates (<code>/api/themes</code>, <code>/api/render-otp</code>, <code>/api/render-lead</code>) from one repo folder.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. CONTACT FORM & LEAD API -->
+            <section id="contact-form" class="doc-section">
+                <h2>3. Contact Form &amp; Lead Mailer API</h2>
+                <p>
+                    Add a working Contact Form to any static site, portfolio, React app, or backend without running your own mail server.
+                    Every submission is delivered as a styled Gmail/Outlook-safe HTML email (choose from 25 themes) and optionally as a Sync Business Card.
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Method &amp; Endpoint</th><th>Auth Header</th><th>Description</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge post">POST</span> <code>https://email-sender-vercel-receiver.vercel.app/api/v1/mail/send</code></td>
+                                <td><code>x-api-key: &lt;YOUR_API_KEY&gt;</code></td>
+                                <td>Validates, escapes HTML/XSS, renders your chosen Lead theme, and emails the site owner (with <code>Reply-To</code> set to the visitor).</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Request Body Fields</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>name</code></td><td>string</td><td>Yes</td><td>Visitor full name</td></tr>
+                            <tr><td><code>email</code></td><td>string</td><td>Yes</td><td>Visitor email (used as Reply-To)</td></tr>
+                            <tr><td><code>subject</code></td><td>string</td><td>Yes</td><td>Subject line of the inquiry</td></tr>
+                            <tr><td><code>message</code></td><td>string</td><td>Yes</td><td>Plain-text message body (auto-escaped)</td></tr>
+                            <tr><td><code>sourceUrl</code></td><td>string</td><td>Optional</td><td>Page URL where the form was submitted</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Copy-Paste Integration Examples</h3>
+                <div class="code-box">
+                    <div class="code-head">
+                        <div class="tab-bar">
+                            <button class="tab-btn active" type="button" data-tab="cf-html">HTML + JS</button>
+                            <button class="tab-btn" type="button" data-tab="cf-react">React</button>
+                            <button class="tab-btn" type="button" data-tab="cf-curl">cURL</button>
+                            <button class="tab-btn" type="button" data-tab="cf-py">Python</button>
+                        </div>
+                        <button class="copy-btn" type="button">Copy</button>
+                    </div>
+                    <div class="tab-panel active" data-panel="cf-html"><pre><code>&lt;form id="contactForm"&gt;
+  &lt;input name="name" placeholder="Your name" required /&gt;
+  &lt;input name="email" type="email" placeholder="Your email" required /&gt;
+  &lt;input name="subject" placeholder="Subject" required /&gt;
+  &lt;textarea name="message" placeholder="Message" required&gt;&lt;/textarea&gt;
+  &lt;button type="submit"&gt;Send Message&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;script&gt;
+document.getElementById("contactForm").addEventListener("submit", async (e) =&gt; {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const res = await fetch("https://email-sender-vercel-receiver.vercel.app/api/v1/mail/send", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": "YOUR_EMAIL_SENDER_API_KEY"
+    },
+    body: JSON.stringify({
+      name: fd.get("name"),
+      email: fd.get("email"),
+      subject: fd.get("subject"),
+      message: fd.get("message"),
+      sourceUrl: window.location.href
+    })
+  });
+  const data = await res.json();
+  alert(res.ok ? "Message sent!" : (data.message || "Failed"));
+});
+&lt;/script&gt;</code></pre></div>
+                    <div class="tab-panel" data-panel="cf-react"><pre><code>async function submitContactForm({ name, email, subject, message }) {
+  const res = await fetch("https://email-sender-vercel-receiver.vercel.app/api/v1/mail/send", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": import.meta.env.VITE_EMAIL_SENDER_KEY
+    },
+    body: JSON.stringify({
+      name,
+      email,
+      subject,
+      message,
+      sourceUrl: window.location.href
+    })
+  });
+  if (!res.ok) throw new Error((await res.json()).message || "Send failed");
+  return res.json();
+}</code></pre></div>
+                    <div class="tab-panel" data-panel="cf-curl"><pre><code>curl -X POST https://email-sender-vercel-receiver.vercel.app/api/v1/mail/send \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: YOUR_EMAIL_SENDER_API_KEY" \
+  -d '{
+    "name": "Anubhab Dutta",
+    "email": "visitor@example.com",
+    "subject": "Project Inquiry",
+    "message": "Hi! I would love to collaborate on a web app.",
+    "sourceUrl": "https://yoursite.com/contact"
+  }'</code></pre></div>
+                    <div class="tab-panel" data-panel="cf-py"><pre><code>import requests
+
+resp = requests.post(
+    "https://email-sender-vercel-receiver.vercel.app/api/v1/mail/send",
+    headers={"x-api-key": "YOUR_EMAIL_SENDER_API_KEY"},
+    json={
+        "name": "Anubhab Dutta",
+        "email": "visitor@example.com",
+        "subject": "Project Inquiry",
+        "message": "Hello from Python!",
+        "sourceUrl": "https://yoursite.com/contact"
+    },
+    timeout=10
+)
+print(resp.status_code, resp.json())</code></pre></div>
+                </div>
+            </section>
+
+            <!-- 4. OTP STUDIO & VERIFICATION API -->
+            <section id="otp-studio" class="doc-section">
+                <h2>4. OTP Studio &amp; Verification API</h2>
+                <p>
+                    Send co-branded 4, 6, or 8-digit OTP codes with per-flow templates (<code>register</code>, <code>login</code>,
+                    <code>forgot_password</code>, <code>verify</code>), built-in central rate limiting, and automatic Sync DM → Email routing.
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Endpoint</th><th>Purpose</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge post">POST</span> <code>https://email-sender-vercel-otp.vercel.app/api/v1/otp/send</code></td>
+                                <td>Generate &amp; deliver an OTP via Sync DM (if recipient has Sync) or co-branded Email.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span> <code>https://email-sender-vercel-otp.vercel.app/api/v1/otp/verify</code></td>
+                                <td>Verify the user's code (single-use, constant-time hashed comparison).</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span> <code>https://email-sender-vercel-otp.vercel.app/api/v1/otp/session/create</code></td>
+                                <td>Create a Hosted Co-Branded Verify Page session (Zero-Proxy safe for PythonAnywhere Free).</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="code-box">
+                    <div class="code-head">
+                        <div class="tab-bar">
+                            <button class="tab-btn active" type="button" data-tab="otp-send">Send OTP (JS)</button>
+                            <button class="tab-btn" type="button" data-tab="otp-verify">Verify OTP (JS)</button>
+                            <button class="tab-btn" type="button" data-tab="otp-curl">cURL</button>
+                        </div>
+                        <button class="copy-btn" type="button">Copy</button>
+                    </div>
+                    <div class="tab-panel active" data-panel="otp-send"><pre><code>const res = await fetch("https://email-sender-vercel-otp.vercel.app/api/v1/otp/send", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "x-otp-key": "YOUR_OTP_APP_API_KEY"
+  },
+  body: JSON.stringify({
+    email: "user@example.com",
+    purpose: "register",      // register | login | forgot_password | verify
+    channel: "auto"           // auto (Sync -> Email) | email | sync
+  })
+});
+const data = await res.json();
+// data.data -> { deliveredVia: "sync" | "email", expiresInSeconds: 300 }</code></pre></div>
+                    <div class="tab-panel" data-panel="otp-verify"><pre><code>const res = await fetch("https://email-sender-vercel-otp.vercel.app/api/v1/otp/verify", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "x-otp-key": "YOUR_OTP_APP_API_KEY"
+  },
+  body: JSON.stringify({
+    email: "user@example.com",
+    purpose: "register",
+    code: "482910"
+  })
+});
+const data = await res.json();
+// data.success === true when valid</code></pre></div>
+                    <div class="tab-panel" data-panel="otp-curl"><pre><code>curl -X POST https://email-sender-vercel-otp.vercel.app/api/v1/otp/send \
+  -H "Content-Type: application/json" \
+  -H "x-otp-key: YOUR_OTP_APP_API_KEY" \
+  -d '{"email":"user@example.com","purpose":"register","channel":"auto"}'</code></pre></div>
+                </div>
+            </section>
+
+            <!-- 5. SYNC DM CUSTOMIZATION -->
+            <section id="sync-dm-custom" class="doc-section">
+                <h2>5. Sync DM Live Preview &amp; Customization</h2>
+                <p>
+                    In <strong>OTP Studio → Live Preview → Sync DM</strong>, you can preview the exact card users will receive in Sync chat
+                    across every flow tab (<code>Sign-up</code>, <code>Login</code>, <code>Password reset</code>, <code>Security verify</code>).
+                </p>
+                <div class="grid-2">
+                    <div class="card">
+                        <h4>Automatic Email Theme Default</h4>
+                        <p>When you save an Email theme (e.g. <code>brutal</code>, <code>education</code>, <code>aurora</code>), Sync DM automatically inherits that exact theme and copy by default.</p>
+                    </div>
+                    <div class="card">
+                        <h4>Independent Sync DM Overrides</h4>
+                        <p>Click <strong>Customize Sync DM card</strong> to override <code>theme</code>, <code>kicker</code>, <code>headline</code>, <code>intro</code>, <code>footerNote</code>, or toggle <code>showCta</code> independently—or click <em>Reset to Email defaults</em> anytime.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. SYNC BUSINESS API -->
+            <section id="sync-api" class="doc-section">
+                <h2>6. Sync Business API &amp; Security Rules</h2>
+                <p>
+                    Sync exposes a lightweight Vercel Business API (<code>https://sync-vercel-api.vercel.app</code>) for first-party and verified business senders.
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Endpoint</th><th>Auth</th><th>Function</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><span class="badge get">GET</span> <code>/api/v1/health</code></td><td>Public</td><td>Live feature flags (<code>perMessageBrand</code>, <code>themes</code>, <code>appLinks</code>, <code>ownSender</code>)</td></tr>
+                            <tr><td><span class="badge get">GET</span> <code>/api/v1/themes</code></td><td>Public</td><td>Unified 25-theme catalogue with <code>ETag</code> &amp; <code>304 Not Modified</code></td></tr>
+                            <tr><td><span class="badge get">GET</span> <code>/api/v1/check-recipient?email=...</code></td><td>Bearer Key</td><td>Checks whether an email belongs to an active Sync account</td></tr>
+                            <tr><td><span class="badge post">POST</span> <code>/api/v1/messages</code></td><td>Bearer Key</td><td>Sends OTP or Business Notification cards with pinned theme &amp; optional HTTPS CTA</td></tr>
+                            <tr><td><span class="badge post">POST</span> <code>/api/v1/app-links</code></td><td>Provisioning Key</td><td>Scoped endpoint for Email Sender ↔ Sync app verification &amp; own-sender provisioning</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="callout warn">
+                    <strong>Non-Negotiable Sync Security Rules:</strong>
+                    No raw HTML or CSS is ever rendered inside Sync chat cards—only whitelisted <code>#RRGGBB</code> tokens and plain text.
+                    CTA links must be strictly <code>https://</code>. Unverified apps stay inside the shared <em>Email Sender</em> chat with <code>brandLogo: false</code>.
+                </div>
+            </section>
+
+            <!-- 7. DOMAIN VERIFICATION & OWN VERIFIED CHAT -->
+            <section id="domain-verify" class="doc-section">
+                <h2>7. Domain Verification &amp; Own Verified Sync Chat</h2>
+                <p>
+                    Verified apps graduate from the shared <strong>Email Sender</strong> chat into their own dedicated Sync chat thread—with their
+                    custom logo, gold Sync Verified Badge, and full customized OTP cards (plus a one-time move notice in the old chat).
+                </p>
+
+                <h3>Step-by-Step Verification Flow</h3>
+                <ol>
+                    <li>Open <strong>OTP Studio → Sync Identity &amp; Verification</strong> and click <strong>Request Sync Verification</strong>.</li>
+                    <li><strong>Step 1 — Pick your stack.</strong> Choose what your website is built with (Node, Flask, PHP, WordPress, and more). The right code appears with your token already filled in.</li>
+                    <li><strong>Step 2 — Copy the code and paste it in your project.</strong> The <em>Where to paste</em> box tells you the exact file. You do not need to create a separate verify file (except for static sites).</li>
+                    <li><strong>Step 3 — Save, restart or redeploy, then check.</strong> Open <code>https://&lt;your-domain&gt;/.well-known/sync-verify.txt</code> in a new tab. You should see only your token as plain text. Then click <strong>Verify Domain Now</strong>.</li>
+                    <li>Sync fetches that HTTPS URL (SSRF-protected) and marks your domain verified. A Sync Super Admin then approves your app under <strong>Sync Admin → Business → OTP Apps</strong>.</li>
+                </ol>
+                <p>
+                    Prefer DNS? You can add a TXT record at <code>_sync-verify.&lt;your-domain&gt;</code> with the same token instead.
+                </p>
+
+                <h3>Ready-to-Paste Code for Every Stack</h3>
+                <p>The token below is a placeholder. OTP Studio shows the same snippets with <strong>your real token</strong> already inserted and a one-click <strong>Copy code</strong> button.</p>
+                <div class="code-box">
+                    <div class="code-head">
+                        <div class="tab-bar">
+                            <button class="tab-btn active" type="button" data-tab="dv-node">Node / Express</button>
+                            <button class="tab-btn" type="button" data-tab="dv-next">Next.js</button>
+                            <button class="tab-btn" type="button" data-tab="dv-nuxt">Nuxt.js</button>
+                            <button class="tab-btn" type="button" data-tab="dv-fastify">Fastify</button>
+                            <button class="tab-btn" type="button" data-tab="dv-flask">Flask</button>
+                            <button class="tab-btn" type="button" data-tab="dv-fastapi">FastAPI</button>
+                            <button class="tab-btn" type="button" data-tab="dv-django">Django</button>
+                            <button class="tab-btn" type="button" data-tab="dv-php">PHP</button>
+                            <button class="tab-btn" type="button" data-tab="dv-wordpress">WordPress</button>
+                            <button class="tab-btn" type="button" data-tab="dv-laravel">Laravel</button>
+                            <button class="tab-btn" type="button" data-tab="dv-go">Go</button>
+                            <button class="tab-btn" type="button" data-tab="dv-java">Java Spring Boot</button>
+                            <button class="tab-btn" type="button" data-tab="dv-csharp">ASP.NET Core</button>
+                            <button class="tab-btn" type="button" data-tab="dv-ruby">Ruby on Rails</button>
+                            <button class="tab-btn" type="button" data-tab="dv-nginx">Nginx (VPS)</button>
+                            <button class="tab-btn" type="button" data-tab="dv-static">No backend / cPanel / Static</button>
+                        </div>
+                        <button class="copy-btn" type="button">Copy</button>
+                    </div>
+                    <div class="tab-panel active" data-panel="dv-node">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>app.js  (or server.js)</code> — Open your main server file (the one with const app = express()). Paste this above your other routes, then restart the server.</p>
+                        <pre><code>// Email Sender / Sync domain verification
+app.get("/.well-known/sync-verify.txt", (req, res) =&gt; {
+  res.type("text/plain").send("sync-verify=YOUR_TOKEN_HERE");
+});</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-next">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>app/.well-known/sync-verify.txt/route.js</code> — App Router: create this one file at the path shown (folders included) and paste the code. Using the Pages Router? Put a plain text file at public/.well-known/sync-verify.txt instead (see No backend). Then redeploy.</p>
+                        <pre><code>// app/.well-known/sync-verify.txt/route.js
+export const dynamic = "force-static";
+
+export function GET() {
+  return new Response("sync-verify=YOUR_TOKEN_HERE", {
+    headers: { "Content-Type": "text/plain; charset=utf-8" }
+  });
+}</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-nuxt">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>server/middleware/sync-verify.ts</code> — Create this file inside your Nuxt project's server/middleware folder and paste the code. Then restart or redeploy.</p>
+                        <pre><code>// server/middleware/sync-verify.ts
+export default defineEventHandler((event) =&gt; {
+  if (event.path.split("?")[0] === "/.well-known/sync-verify.txt") {
+    setHeader(event, "content-type", "text/plain; charset=utf-8");
+    return "sync-verify=YOUR_TOKEN_HERE";
+  }
+});</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-fastify">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>server.js  (or app.js)</code> — Paste this next to your other routes (after const fastify = Fastify()), then restart the server.</p>
+                        <pre><code>// Email Sender / Sync domain verification
+fastify.get("/.well-known/sync-verify.txt", async (request, reply) =&gt; {
+  return reply.type("text/plain").send("sync-verify=YOUR_TOKEN_HERE");
+});</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-flask">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>app.py  (your main Flask file)</code> — Open your main Flask file (the one with app = Flask(__name__)) and paste this with your other routes. On PythonAnywhere press the green Reload button after saving.</p>
+                        <pre><code>from flask import Response
+
+# Email Sender / Sync domain verification
+@app.route("/.well-known/sync-verify.txt")
+def sync_verify():
+    return Response("sync-verify=YOUR_TOKEN_HERE", mimetype="text/plain")</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-fastapi">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>main.py  (your main FastAPI file)</code> — Paste this in the file where app = FastAPI() is created, then restart uvicorn.</p>
+                        <pre><code>from fastapi.responses import PlainTextResponse
+
+# Email Sender / Sync domain verification
+@app.get("/.well-known/sync-verify.txt", response_class=PlainTextResponse)
+def sync_verify():
+    return "sync-verify=YOUR_TOKEN_HERE"</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-django">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>views.py + urls.py</code> — Two small pastes: the function goes in any views.py, and the path() line goes into the urlpatterns list in your project's main urls.py. Then restart.</p>
+                        <pre><code># 1) views.py
+from django.http import HttpResponse
+
+def sync_verify(request):
+    return HttpResponse("sync-verify=YOUR_TOKEN_HERE", content_type="text/plain")
+
+# 2) urls.py  (inside urlpatterns = [ ... ])
+from . import views
+path(".well-known/sync-verify.txt", views.sync_verify),</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-php">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>index.php  (very top)</code> — Paste this at the very top of your site's main index.php (right after the opening &lt;?php). If your site has no index.php router, use No backend instead.</p>
+                        <pre><code>&lt;?php
+// Email Sender / Sync domain verification
+if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/.well-known/sync-verify.txt') {
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'sync-verify=YOUR_TOKEN_HERE';
+    exit;
+}</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-wordpress">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>Appearance → Theme File Editor → functions.php</code> — WordPress admin → Appearance → Theme File Editor → functions.php. Paste at the very bottom and click Update File. A snippets plugin (e.g. WPCode) works too.</p>
+                        <pre><code>// Email Sender / Sync domain verification
+add_action('init', function () {
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+    if ($path === '/.well-known/sync-verify.txt') {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'sync-verify=YOUR_TOKEN_HERE';
+        exit;
+    }
+});</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-laravel">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>routes/web.php</code> — Open routes/web.php and paste this at the bottom. Then run php artisan route:clear if routes are cached.</p>
+                        <pre><code>use Illuminate\Support\Facades\Route;
+
+// Email Sender / Sync domain verification
+Route::get('/.well-known/sync-verify.txt', function () {
+    return response('sync-verify=YOUR_TOKEN_HERE', 200)-&gt;header('Content-Type', 'text/plain');
+});</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-go">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>main.go</code> — Paste the handler with your other routes in main(), then rebuild and restart your server.</p>
+                        <pre><code>// Email Sender / Sync domain verification
+http.HandleFunc("/.well-known/sync-verify.txt", func(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+    w.Write([]byte("sync-verify=YOUR_TOKEN_HERE"))
+})</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-java">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>SyncVerifyController.java</code> — Create this class next to your other controllers (same package as your @SpringBootApplication or below it) and restart the app.</p>
+                        <pre><code>import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class SyncVerifyController {
+    // Email Sender / Sync domain verification
+    @GetMapping(value = "/.well-known/sync-verify.txt", produces = MediaType.TEXT_PLAIN_VALUE)
+    public String verify() {
+        return "sync-verify=YOUR_TOKEN_HERE";
+    }
+}</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-csharp">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>Program.cs</code> — Paste this in Program.cs after var app = builder.Build(); and before app.Run();, then redeploy.</p>
+                        <pre><code>// Email Sender / Sync domain verification
+app.MapGet("/.well-known/sync-verify.txt", () =&gt;
+    Results.Text("sync-verify=YOUR_TOKEN_HERE", "text/plain"));</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-ruby">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>config/routes.rb</code> — Paste inside Rails.application.routes.draw do ... end in config/routes.rb, then restart the server.</p>
+                        <pre><code># Email Sender / Sync domain verification
+get "/.well-known/sync-verify.txt", to: proc {
+  [200, { "Content-Type" =&gt; "text/plain" }, ["sync-verify=YOUR_TOKEN_HERE"]]
+}</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-nginx">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>/etc/nginx/sites-available/your-site</code> — Paste inside your HTTPS server { ... } block, then run: sudo nginx -t &amp;&amp; sudo systemctl reload nginx</p>
+                        <pre><code># Email Sender / Sync domain verification
+location = /.well-known/sync-verify.txt {
+    default_type text/plain;
+    return 200 'sync-verify=YOUR_TOKEN_HERE';
+}</code></pre>
+                    </div>
+                    <div class="tab-panel" data-panel="dv-static">
+                        <p class="dv-where"><strong>Where to paste:</strong> <code>.well-known/sync-verify.txt</code> — Only for static sites, cPanel / shared hosting, Vercel, Netlify, GitHub Pages, React or Vite builds. Create a folder named .well-known in your site's public root (public_html, or the public/ folder of Vite / React / Next), create a file named sync-verify.txt inside it, paste the text below as the ONLY content, save, and redeploy.</p>
+                        <pre><code>sync-verify=YOUR_TOKEN_HERE</code></pre>
+                    </div>
+                </div>
+
+                <h3>Not Working? Quick Fixes</h3>
+                <ul>
+                    <li>The URL must open over <strong>https</strong> and show only the token: no HTML, no quotes, no extra lines.</li>
+                    <li>Restart or redeploy after adding the code. On PythonAnywhere, press the green <strong>Reload</strong> button.</li>
+                    <li>The URL must not redirect to another page or ask for a login.</li>
+                    <li>Behind Cloudflare or a CDN? Purge the cache for that URL.</li>
+                    <li>The domain saved in your OTP App must match the website where you added the code. Changing the domain resets verification.</li>
+                </ul>
+            </section>
+
+            <!-- 8. DEDICATED THEME SERVER -->
+            <section id="theme-server" class="doc-section">
+                <h2>8. Dedicated Theme Server (<code>vercel-themes</code>)</h2>
+                <p>
+                    All 25 Sync JSON palettes and all 24 OTP + 25 Contact Form HTML email templates live in one lightweight Vercel project
+                    (<code>Email-Sender/vercel-themes</code> — 4 serverless functions, 0 env vars, 0 database, 0 cronjobs).
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Endpoint</th><th>Method</th><th>Response</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>/api/health</code></td><td><span class="badge get">GET</span></td><td>Service status, default theme ID, and total theme count (25)</td></tr>
+                            <tr><td><code>/api/themes</code></td><td><span class="badge get">GET</span></td><td>All 25 JSON palettes with <code>ETag</code> &amp; <code>304</code> support (also supports <code>?id=brutal</code>)</td></tr>
+                            <tr><td><code>/api/render-otp</code></td><td><span class="badge post">POST</span></td><td>Renders full Gmail/Outlook-safe OTP HTML from <code>{ theme, ctx }</code></td></tr>
+                            <tr><td><code>/api/render-lead</code></td><td><span class="badge post">POST</span></td><td>Renders full Contact Form / Lead HTML from <code>{ theme, opts }</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>All 25 Unified Themes</h3>
+                <div class="theme-chips">
+                    <span class="theme-chip"><span class="swatch" style="background:#2563eb"></span>classic</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#1a6dff"></span>modern</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#10b981"></span>minimal</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#091b34"></span>corporate</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#19c3ff"></span>dark</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#38bdf8"></span>tech</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#059669"></span>chat</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#c89b3c"></span>banking</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#18181b"></span>ecommerce</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#14532d"></span>education</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#0f172a"></span>research</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#0d9488"></span>healthcare</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#f43f5e"></span>gaming</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#34d399"></span>crypto</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#ea580c"></span>food</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#c5a059"></span>realestate</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#1e293b"></span>legal</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#238636"></span>terminal</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#2a2118"></span>editorial</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#7c3aed"></span>aurora</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#ff3d71"></span>sunset</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#22d3ee"></span>neon</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#f97316"></span>ticket</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#6366f1"></span>soft</span>
+                    <span class="theme-chip"><span class="swatch" style="background:#c026d3"></span>brutal</span>
+                </div>
+            </section>
+
+            <!-- 9. ENV & DEPLOY MATRIX -->
+            <section id="env-matrix" class="doc-section">
+                <h2>9. Environment Variables &amp; Deploy Matrix</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Deployment</th><th>Required / Key Env Vars</th><th>Notes</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong><code>vercel-themes</code></strong></td>
+                                <td><em>None (0 env vars)</em></td>
+                                <td>Root dir: <code>vercel-themes</code>. Deploy first to get your <code>THEME_SERVICE_URL</code>.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Sync (<code>sync-vercel-api</code>)</strong></td>
+                                <td><code>MONGODB_URI</code>, <code>SYNC_PROVISIONING_KEY</code>, <code>SYNC_FIRST_PARTY_KEY_PREFIXES</code>, <code>THEME_SERVICE_URL</code>, <code>SYNC_ENABLE_PER_MESSAGE_BRAND=true</code>, <code>SYNC_ENABLE_BRAND_LOGO=false</code>, <code>SYNC_PHASE3_THEMES_ENABLED=true</code>, <code>SYNC_PHASE4_APP_LINKS_ENABLED=true</code>, <code>SYNC_PHASE5_OWN_SENDER_ENABLED=true</code></td>
+                                <td>Always deploy Sync before Email Sender.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email Sender (Render Backend)</strong></td>
+                                <td><code>MONGODB_URI</code>, <code>SYNC_API_URL</code>, <code>SYNC_API_KEY</code>, <code>SYNC_PROVISIONING_KEY</code>, <code>THEME_SERVICE_URL</code>, <code>OTP_CENTRAL_LIMITER_ENABLED=true</code></td>
+                                <td>Frontend automatically discovers <code>THEME_SERVICE_URL</code> via <code>/otp-apps/sync-themes</code>.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email Sender (<code>vercel-otp</code>)</strong></td>
+                                <td><code>MONGODB_URI</code>, <code>SYNC_API_URL</code>, <code>SYNC_API_KEY</code>, <code>THEME_SERVICE_URL</code></td>
+                                <td>Fast serverless OTP endpoints (9/12 functions).</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email Sender (<code>vercel-receiver</code>)</strong></td>
+                                <td><code>MONGODB_URI</code>, <code>THEME_SERVICE_URL</code>, SMTP/Brevo keys</td>
+                                <td>Fast serverless Contact Form receiver (2/12 functions).</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 10. BUILT-IN LIVE CONTACT FORM -->
+            <section id="contact-support" class="doc-section">
+                <h2>10. Contact &amp; Developer Support</h2>
+                <p>
+                    Have a question about integrating Email Sender or Sync? This form itself is powered by
+                    <code>POST https://email-sender-vercel-receiver.vercel.app/api/v1/mail/send</code>.
+                </p>
+
+                <form id="docsContactForm" class="contact-form">
+                    <div class="form-row">
+                        <div class="field">
+                            <label for="cfName">Your Name</label>
+                            <input id="cfName" name="name" type="text" placeholder="Anubhab Dutta" required>
+                        </div>
+                        <div class="field">
+                            <label for="cfEmail">Your Email</label>
+                            <input id="cfEmail" name="email" type="email" placeholder="you@example.com" required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="cfSubject">Subject</label>
+                        <input id="cfSubject" name="subject" type="text" placeholder="API Integration / Domain Verification / Feedback" required>
+                    </div>
+                    <div class="field">
+                        <label for="cfMessage">Message</label>
+                        <textarea id="cfMessage" name="message" rows="4" placeholder="Tell us what you're building or where you need help..." required></textarea>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                        <button class="btn-primary" type="submit">Send via Email Sender →</button>
+                        <span id="contactStatus" class="form-status"></span>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script src="./app.js"></script>
+</body>
+</html>

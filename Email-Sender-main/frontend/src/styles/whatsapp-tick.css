@@ -1,0 +1,117 @@
+/* =====================================================================
+   WhatsApp-style ticks everywhere
+   - every checkbox  -> WhatsApp switch (green track, white thumb with a green tick)
+   - selection boxes -> round green tick (like WhatsApp chat selection)
+   - green = on / done, same tone used by Icon "checkCircle", "verified", "checkDouble"
+   ===================================================================== */
+:root {
+    --wa-green: #1daa61;
+    --wa-green-dark: #178f51;
+    --wa-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231daa61' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.8 4.6 4.6L19 7'/%3E%3C/svg%3E");
+    --wa-tick-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.8 4.6 4.6L19 7'/%3E%3C/svg%3E");
+}
+
+/* ---------- switch (default for every checkbox) ---------- */
+input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    margin: 0;
+    border-radius: 999px;
+    border: 2px solid var(--line-strong, #9aa7b8);
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+input[type="checkbox"]::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 4px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border-radius: 50%;
+    background: var(--line-strong, #9aa7b8);
+    transform: translateY(-50%);
+    transition: left 0.2s cubic-bezier(0.3, 1.2, 0.5, 1), width 0.2s, height 0.2s, background 0.2s;
+}
+input[type="checkbox"]:checked {
+    background: var(--wa-green);
+    border-color: var(--wa-green);
+}
+input[type="checkbox"]:checked::before {
+    left: 20px;
+    width: 22px;
+    height: 22px;
+    margin-left: -3px;
+    background: #fff var(--wa-tick) center / 14px 14px no-repeat;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+input[type="checkbox"]:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--wa-green) 35%, transparent);
+    outline-offset: 2px;
+}
+input[type="checkbox"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+input[type="checkbox"]:checked::after {
+    content: none;
+}
+
+/* ---------- round tick (selection style) ---------- */
+.checkbox input[type="checkbox"],
+.otp-dont-show input[type="checkbox"],
+.dr-prose li.task input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--line-strong, #9aa7b8);
+    background: transparent;
+    display: inline-block;
+}
+.checkbox input[type="checkbox"]::before,
+.otp-dont-show input[type="checkbox"]::before,
+.dr-prose li.task input[type="checkbox"]::before {
+    content: none;
+}
+.checkbox input[type="checkbox"]:checked,
+.otp-dont-show input[type="checkbox"]:checked,
+.dr-prose li.task input[type="checkbox"]:checked {
+    background: var(--wa-green) var(--wa-tick-white) center / 13px 13px no-repeat;
+    border-color: var(--wa-green);
+}
+.dr-prose li.task input[type="checkbox"] {
+    transform: none;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+/* row layout next to a switch */
+.otp-check-row,
+.svc-opt {
+    gap: 12px;
+}
+.otp-check-row input[type="checkbox"] {
+    order: 2;
+    margin-left: auto;
+}
+.otp-check-row span {
+    order: 1;
+}
+
+/* ---------- popup option tick (language / host pickers) ---------- */
+.pop-opt.on .pop-tick {
+    background: var(--wa-green);
+    border-color: var(--wa-green);
+}
+
+/* ---------- small success text ticks ---------- */
+.help.ok::before {
+    color: var(--wa-green);
+}
