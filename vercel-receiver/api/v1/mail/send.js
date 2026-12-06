@@ -220,6 +220,7 @@ export default async function handler(req, res) {
                         title: `New email from ${senderName}`,
                         body: subject,
                         syncText: message,
+                        dedicatedChannel: "contact_form",
                         link: "/users/dashboard",
                         themeId: emailTheme,
                         cardContent: {

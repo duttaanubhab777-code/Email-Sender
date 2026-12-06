@@ -52,7 +52,8 @@ export const notify = async (
         brand = null,
         cardContent = null,
         cta = null,
-        syncText = ""
+        syncText = "",
+        dedicatedChannel = ""
     }
 ) => {
     try {
@@ -112,6 +113,7 @@ export const notify = async (
                                   ...(brand ? { brand } : {}),
                                   ...(cardContent ? { cardContent } : {}),
                                   ...(cta || autoCta ? { cta: cta || autoCta } : {}),
+                                  ...(dedicatedChannel ? { dedicatedChannel } : {}),
                                   idempotencyKey: `es-notif-${doc._id}`
                               });
                           })

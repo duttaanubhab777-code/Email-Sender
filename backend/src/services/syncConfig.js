@@ -62,7 +62,8 @@ export const buildSyncNotificationPayload = ({
     brand,
     esAppId,
     cardContent,
-    cta
+    cta,
+    dedicatedChannel
 }) => ({
     to: { email: String(email || "").trim().toLowerCase() },
     kind: "notification",
@@ -73,5 +74,6 @@ export const buildSyncNotificationPayload = ({
     ...(brand ? { brand } : {}),
     ...(esAppId ? { esAppId: String(esAppId).trim().slice(0, 64) } : {}),
     ...(cardContent ? { cardContent } : {}),
-    ...(cta ? { cta } : {})
+    ...(cta ? { cta } : {}),
+    ...(dedicatedChannel ? { dedicatedChannel: String(dedicatedChannel).trim().toLowerCase() } : {})
 });

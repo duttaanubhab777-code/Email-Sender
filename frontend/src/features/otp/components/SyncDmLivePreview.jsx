@@ -167,10 +167,30 @@ export default function SyncDmLivePreview({
                                 {!isApproved && <span className="sync-bizmsg-via">via Email Sender</span>}
                             </div>
                         </div>
-                        <span className="sync-bizmsg-tag is-otp">
-                            <Icon name="shieldCheck" size={11} />
-                            OTP
-                        </span>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: "5px", flexShrink: 0 }}>
+                            <span
+                                title="Disappears automatically after 24 hours"
+                                style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "3px",
+                                    padding: "3px 7px",
+                                    borderRadius: "999px",
+                                    fontSize: "10px",
+                                    fontWeight: 800,
+                                    background: "rgba(0,0,0,0.22)",
+                                    color: "var(--t-header-text, #ffffff)",
+                                    border: "1px dashed rgba(255,255,255,0.38)"
+                                }}
+                            >
+                                <Icon name="clock" size={10} />
+                                24h
+                            </span>
+                            <span className="sync-bizmsg-tag is-otp">
+                                <Icon name="shieldCheck" size={11} />
+                                OTP
+                            </span>
+                        </div>
                     </div>
 
                     <div className="sync-otpcard-page-body">
@@ -191,7 +211,7 @@ export default function SyncDmLivePreview({
 
                         <div className="sync-otpcard-meta">
                             <Icon name="clock" size={12} />
-                            <span>Expires in {expiryMinutes}:00 · single use</span>
+                            <span>Expires in {expiryMinutes}:00 · auto-clears in 24h</span>
                         </div>
 
                         {showCta && resolvedCta && (
