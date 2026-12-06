@@ -891,36 +891,41 @@
         const inp = document.createElement("input");
         inp.type = "text";
         inp.inputMode = "numeric";
-        inp.maxLength = 1;
+        inp.maxLength = len;
         inp.autocomplete = i === 0 ? "one-time-code" : "off";
         inp.className = "otp-box";
         inp.setAttribute("aria-label", `Digit ${i + 1}`);
+        const fillFrom = (digits, startIdx = 0) => {
+          const start = digits.length >= len ? 0 : startIdx;
+          digits.slice(0, len - start).split("").forEach((ch, offset) => {
+            const box = inputs[start + offset];
+            if (box) { box.value = ch; box.classList.add("filled"); }
+          });
+          inputs[Math.min(start + digits.length, len - 1)]?.focus();
+          syncCode();
+        };
+        inp.addEventListener("focus", () => inp.select());
         inp.addEventListener("input", e => {
           const val = e.target.value.replace(/\D/g, "");
           if (val.length > 1) {
-            val.slice(0, len).split("").forEach((ch, idx) => {
-              if (inputs[idx]) { inputs[idx].value = ch; inputs[idx].classList.add("filled"); }
-            });
-            inputs[Math.min(val.length, len - 1)].focus();
+            fillFrom(val, i);
           } else {
             e.target.value = val;
             e.target.classList.toggle("filled", Boolean(val));
             if (val && i < len - 1) inputs[i + 1].focus();
+            syncCode();
           }
-          syncCode();
         });
         inp.addEventListener("keydown", e => {
           if (e.key === "Backspace" && !e.target.value && i > 0) inputs[i - 1].focus();
+          if (e.key === "ArrowLeft" && i > 0) inputs[i - 1].focus();
+          if (e.key === "ArrowRight" && i < len - 1) inputs[i + 1].focus();
         });
         inp.addEventListener("paste", e => {
           const pasted = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "");
           if (!pasted) return;
           e.preventDefault();
-          pasted.slice(0, len).split("").forEach((ch, idx) => {
-            if (inputs[idx]) { inputs[idx].value = ch; inputs[idx].classList.add("filled"); }
-          });
-          inputs[Math.min(pasted.length, len - 1)].focus();
-          syncCode();
+          fillFrom(pasted, i);
         });
         row.appendChild(inp);
         inputs.push(inp);
