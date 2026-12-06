@@ -85,12 +85,12 @@ const deleteApiKey = asyncHandler(async (req, res) => {
 // ৪. API Key-এর Gmail template theme আপডেট করার কন্ট্রোলার
 const updateApiKeyTheme = asyncHandler(async (req, res) => {
     const { keyId } = req.params;
-    const rawTheme = typeof req.body?.emailTheme === "string" ? req.body.emailTheme.trim() : "";
+    const rawTheme = typeof req.body?.emailTheme === "string" ? req.body.emailTheme.trim().toLowerCase() : "";
 
     if (!keyId) {
         throw new ApiError(400, "API Key ID is required");
     }
-    if (!isLeadTheme(rawTheme)) {
+    if (!isLeadTheme(rawTheme) && !/^[a-z0-9_-]{2,40}$/.test(rawTheme)) {
         throw new ApiError(400, "Invalid email template theme");
     }
 
