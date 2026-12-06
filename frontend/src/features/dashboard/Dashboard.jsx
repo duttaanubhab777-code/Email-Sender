@@ -69,6 +69,7 @@ export default function Dashboard() {
         []
     );
     const [range, setRange] = useState(14);
+    const [chartFilter, setChartFilter] = useState("all"); // all | contact | otp | sync | otp_email
     const [q, setQ] = useState("");
     const [status, setStatus] = useState("all");
     const [page, setPage] = useState(0);
@@ -89,8 +90,36 @@ export default function Dashboard() {
         () => subs.filter(s => new Date(s.createdAt).getTime() >= start).length,
         [subs, start]
     );
-    const days = useMemo(() => buildDays(subs, range), [subs, range]);
+    const otp = data?.otpSummary || {
+        totalApps: 0,
+        activeApps: 0,
+        verifiedOnSync: 0,
+        totalSent: 0,
+        syncSent: 0,
+        emailSent: 0,
+        totalVerified: 0,
+        totalFailed: 0,
+        verifyRatePct: 0,
+        syncSharePct: 0,
+        usedToday: 0,
+        dailyLimit: 400,
+        usedMonth: 0,
+        monthlyLimit: 12000,
+        apps: [],
+        recentLogs: []
+    };
+    const chartEvents = useMemo(() => {
+        const otpLogs = otp.recentLogs || [];
+        if (chartFilter === "contact") return subs;
+        if (chartFilter === "otp") return otpLogs;
+        if (chartFilter === "sync") return otpLogs.filter(l => l.channel === "sync");
+        if (chartFilter === "otp_email") return otpLogs.filter(l => l.channel !== "sync");
+        return [...subs, ...otpLogs];
+    }, [subs, otp.recentLogs, chartFilter]);
+    const days = useMemo(() => buildDays(chartEvents, range), [chartEvents, range]);
     const rangeTotal = days.reduce((a, d) => a + d.count, 0);
+    const otpDailyPct = otp.dailyLimit ? Math.min(100, Math.round((otp.usedToday / otp.dailyLimit) * 100)) : 0;
+    const otpMonthPct = otp.monthlyLimit ? Math.min(100, Math.round((otp.usedMonth / otp.monthlyLimit) * 100)) : 0;
 
     const filtered = useMemo(() => {
         const term = q.trim().toLowerCase();
@@ -152,6 +181,9 @@ export default function Dashboard() {
                 >
                     <Icon name="refresh" size={15} /> Refresh
                 </button>
+                <Link to="/otp-studio" className="btn btn-secondary">
+                    <Icon name="sparkles" size={15} /> OTP Studio
+                </Link>
                 <Link to="/apiKeys/all" className="btn btn-primary">
                     <Icon name="plus" size={16} /> New API key
                 </Link>
@@ -170,42 +202,40 @@ export default function Dashboard() {
             <section className="stats">
                 <div className="card stat">
                     <span className="lab">
-                        <Icon name="mail" size={16} /> Emails this month
+                        <Icon name="mail" size={16} /> Contact forms
                     </span>
                     <span className="val">
                         {fmtNum(usedMonth)} <small>/ {fmtNum(limit)}</small>
                     </span>
                     <span className="sub">
-                        {fmtNum(Math.max(0, limit - usedMonth))} remaining
+                        {fmtNum(data.totalEmailsSent)} all time · {keys.filter(k => k.isActive).length} active keys
                     </span>
                 </div>
                 <div className="card stat">
                     <span className="lab">
-                        <Icon name="inbox" size={16} /> Total emails sent
+                        <Icon name="sparkles" size={16} /> OTP Studio total
                     </span>
-                    <span className="val">{fmtNum(data.totalEmailsSent)}</span>
-                    <span className="sub">All time</span>
-                </div>
-                <div className="card stat">
-                    <span className="lab">
-                        <Icon name="key" size={16} /> API keys
-                    </span>
-                    <span className="val">{fmtNum(data.totalApiKeys)}</span>
+                    <span className="val">{fmtNum(otp.totalSent)}</span>
                     <span className="sub">
-                        {keys.filter(k => k.isActive).length} active
+                        {fmtNum(otp.syncSent)} Sync DM · {fmtNum(otp.emailSent)} Email
                     </span>
                 </div>
                 <div className="card stat">
                     <span className="lab">
-                        <Icon name="clock" size={16} /> Last email
+                        <Icon name="send" size={16} /> Sync DM share
                     </span>
-                    <span className="val" style={{ fontSize: 22 }}>
-                        {subs[0] ? timeAgo(subs[0].createdAt) : "—"}
-                    </span>
+                    <span className="val">{otp.syncSharePct}%</span>
                     <span className="sub">
-                        {subs[0]
-                            ? fmtDateTime(subs[0].createdAt)
-                            : "Nothing sent yet"}
+                        {fmtNum(otp.syncSent)} instant Sync · {otp.verifiedOnSync}/{otp.totalApps} verified apps
+                    </span>
+                </div>
+                <div className="card stat">
+                    <span className="lab">
+                        <Icon name="checkCircle" size={16} /> OTP verify rate
+                    </span>
+                    <span className="val">{otp.verifyRatePct}%</span>
+                    <span className="sub">
+                        {fmtNum(otp.totalVerified)} verified · {fmtNum(otp.usedToday)} sent today
                     </span>
                 </div>
             </section>
@@ -228,10 +258,9 @@ export default function Dashboard() {
                 <section className="card">
                     <div className="card-head">
                         <div>
-                            <h2>Email activity</h2>
+                            <h2>Unified delivery activity</h2>
                             <p>
-                                {fmtNum(rangeTotal)} emails in the last {range}{" "}
-                                days
+                                {fmtNum(rangeTotal)} deliveries in the last {range} days
                             </p>
                         </div>
                         <div className="seg" role="group" aria-label="Range">
@@ -247,6 +276,25 @@ export default function Dashboard() {
                         </div>
                     </div>
                     <div className="card-body">
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+                            {[
+                                { id: "all", label: "All combined" },
+                                { id: "contact", label: "Contact forms" },
+                                { id: "otp", label: "OTP total" },
+                                { id: "sync", label: "Sync DM" },
+                                { id: "otp_email", label: "OTP Email" }
+                            ].map(f => (
+                                <button
+                                    key={f.id}
+                                    type="button"
+                                    className={`btn btn-sm ${chartFilter === f.id ? "btn-primary" : "btn-secondary"}`}
+                                    style={{ padding: "4px 10px", fontSize: 12 }}
+                                    onClick={() => setChartFilter(f.id)}
+                                >
+                                    {f.label}
+                                </button>
+                            ))}
+                        </div>
                         <ActivityChart days={days} />
                         <div className="chart-x">
                             <span>
@@ -300,6 +348,118 @@ export default function Dashboard() {
                     </div>
                 </section>
             </div>
+
+            <div className="grid-2" style={{ marginBottom: 16 }}>
+                <section className="card">
+                    <div className="card-head">
+                        <div>
+                            <h2>OTP daily limit</h2>
+                            <p>{fmtNum(otp.usedToday)} / {fmtNum(otp.dailyLimit)} used today (UTC)</p>
+                        </div>
+                    </div>
+                    <div className="card-body">
+                        <QuotaRing
+                            percent={otpDailyPct}
+                            used={otp.usedToday}
+                            limit={otp.dailyLimit}
+                            size={170}
+                        />
+                    </div>
+                </section>
+
+                <section className="card">
+                    <div className="card-head">
+                        <div>
+                            <h2>OTP monthly limit</h2>
+                            <p>{fmtNum(otp.usedMonth)} / {fmtNum(otp.monthlyLimit)} this month · Resets {fmtDate(resetOn)}</p>
+                        </div>
+                    </div>
+                    <div className="card-body">
+                        <QuotaRing
+                            percent={otpMonthPct}
+                            used={otp.usedMonth}
+                            limit={otp.monthlyLimit}
+                            size={170}
+                        />
+                    </div>
+                </section>
+            </div>
+
+            <section className="card" style={{ marginBottom: 16 }}>
+                <div className="card-head">
+                    <div>
+                        <h2>OTP Apps monitor</h2>
+                        <p>
+                            {otp.totalApps} {otp.totalApps === 1 ? "app" : "apps"} ·{" "}
+                            {fmtNum(otp.syncSent)} Sync DM + {fmtNum(otp.emailSent)} Email OTPs
+                        </p>
+                    </div>
+                    <Link to="/otp-studio" className="btn btn-secondary btn-sm">
+                        <Icon name="sparkles" size={14} /> Open OTP Studio
+                    </Link>
+                </div>
+                <div className="card-body">
+                    {otp.apps.length === 0 ? (
+                        <Empty
+                            icon="sparkles"
+                            title="No OTP apps yet"
+                            text="Create an OTP app in OTP Studio to send Sync DM & branded Email verification codes."
+                        >
+                            <Link to="/otp-studio" className="btn btn-primary">
+                                <Icon name="plus" size={15} /> Create OTP app
+                            </Link>
+                        </Empty>
+                    ) : (
+                        <div style={{ display: "grid", gap: 10 }}>
+                            {otp.apps.map(a => (
+                                <div
+                                    key={a._id}
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "space-between",
+                                        gap: 12,
+                                        flexWrap: "wrap",
+                                        padding: "12px 14px",
+                                        borderRadius: 14,
+                                        border: "1px solid var(--line)",
+                                        background: "var(--surface-2, rgba(148,163,184,0.06))"
+                                    }}
+                                >
+                                    <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 180 }}>
+                                        {a.logoUrl && (
+                                            <img
+                                                src={a.logoUrl}
+                                                alt={a.companyName}
+                                                style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover", border: "1px solid var(--line)" }}
+                                            />
+                                        )}
+                                        <div>
+                                            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                                                <strong>{a.companyName}</strong>
+                                                <Badge tone={a.verification === "approved" ? "ok" : a.verification === "pending" ? "warn" : "neutral"}>
+                                                    {a.verification === "approved" ? "Sync Verified" : a.verification === "pending" ? "Pending Sync" : "Auto"}
+                                                </Badge>
+                                            </div>
+                                            <small style={{ color: "var(--muted)" }}>{a.domain}</small>
+                                        </div>
+                                    </div>
+
+                                    <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", fontSize: 13 }}>
+                                        <span><b>{fmtNum(a.totalSent)}</b> total</span>
+                                        <span style={{ color: "#10b981" }}><b>{fmtNum(a.syncSent)}</b> Sync</span>
+                                        <span style={{ color: "#3b82f6" }}><b>{fmtNum(a.emailSent)}</b> Email</span>
+                                        <span><b>{a.verifyRatePct}%</b> verified</span>
+                                        <span style={{ color: "var(--muted)", fontSize: 12 }}>
+                                            {a.lastUsedAt ? timeAgo(a.lastUsedAt) : "Idle"}
+                                        </span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </section>
 
             <section className="card">
                 <div className="card-head">

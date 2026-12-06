@@ -6,6 +6,9 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { User } from "../models/user.model.js";
+import { OtpApp } from "../models/otpApp.model.js";
+import { OtpLog } from "../models/otpLog.model.js";
+import { OtpLimitSettings } from "../models/otpRateLimit.model.js";
 import { notifyUser, notifyAdmins } from "../services/notification.service.js";
 import { checkSyncRecipient } from "../services/sync.service.js";
 import {
@@ -760,12 +763,91 @@ const getUserDashboardStats = asyncHandler(async (req, res) => {
         throw new ApiError(404, "User dashboard data not found");
     }
 
+    const now = new Date();
+    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    const [otpApps, otpLogs, limitSettings] = await Promise.all([
+        OtpApp.find({ user: userId })
+            .select("companyName domain logoUrl isActive deliveryPolicy syncIdentity stats createdAt")
+            .sort({ "stats.totalSent": -1, createdAt: -1 })
+            .lean(),
+        OtpLog.find({ user: userId, createdAt: { $gte: thirtyDaysAgo } })
+            .select("otpApp channel status createdAt")
+            .lean(),
+        OtpLimitSettings.findOne({ key: "default" }).lean().catch(() => null)
+    ]);
+
+    let otpTotalSent = 0;
+    let otpSyncSent = 0;
+    let otpEmailSent = 0;
+    let otpTotalVerified = 0;
+    let otpTotalFailed = 0;
+    for (const a of otpApps) {
+        otpTotalSent += Number(a.stats?.totalSent || 0);
+        otpSyncSent += Number(a.stats?.syncSent || 0);
+        otpEmailSent += Number(a.stats?.emailSent || 0);
+        otpTotalVerified += Number(a.stats?.totalVerified || 0);
+        otpTotalFailed += Number(a.stats?.totalFailed || 0);
+    }
+
+    const sentLogs = otpLogs.filter(l => l.status === "sent" || l.status === "verified");
+    const otpUsedToday = sentLogs.filter(l => new Date(l.createdAt) >= todayStart).length;
+    const otpUsedMonth = sentLogs.filter(l => new Date(l.createdAt) >= monthStart).length;
+    const otpDailyLimit = Math.max(50, Number(limitSettings?.globalPerDay || 400));
+    const otpMonthlyLimit = Math.max(otpDailyLimit * 30, 10000);
+
+    const otpSummary = {
+        totalApps: otpApps.length,
+        activeApps: otpApps.filter(a => a.isActive).length,
+        verifiedOnSync: otpApps.filter(a => a.syncIdentity?.verification === "approved").length,
+        totalSent: otpTotalSent,
+        syncSent: otpSyncSent,
+        emailSent: otpEmailSent,
+        totalVerified: otpTotalVerified,
+        totalFailed: otpTotalFailed,
+        verifyRatePct: otpTotalSent > 0 ? Math.min(100, Math.round((otpTotalVerified / otpTotalSent) * 100)) : 0,
+        syncSharePct: otpTotalSent > 0 ? Math.min(100, Math.round((otpSyncSent / otpTotalSent) * 100)) : 0,
+        usedToday: otpUsedToday,
+        dailyLimit: otpDailyLimit,
+        usedMonth: otpUsedMonth,
+        monthlyLimit: otpMonthlyLimit,
+        apps: otpApps.map(a => {
+            const sent = Number(a.stats?.totalSent || 0);
+            const verified = Number(a.stats?.totalVerified || 0);
+            return {
+                _id: a._id,
+                companyName: a.companyName,
+                domain: a.domain,
+                logoUrl: a.logoUrl,
+                isActive: Boolean(a.isActive),
+                deliveryPolicy: a.deliveryPolicy || "auto",
+                verification: a.syncIdentity?.verification || "auto_approved",
+                domainVerified: Boolean(a.syncIdentity?.domainVerified),
+                totalSent: sent,
+                syncSent: Number(a.stats?.syncSent || 0),
+                emailSent: Number(a.stats?.emailSent || 0),
+                totalVerified: verified,
+                totalFailed: Number(a.stats?.totalFailed || 0),
+                verifyRatePct: sent > 0 ? Math.min(100, Math.round((verified / sent) * 100)) : 0,
+                lastUsedAt: a.stats?.lastUsedAt || null
+            };
+        }),
+        recentLogs: sentLogs.map(l => ({
+            createdAt: l.createdAt,
+            channel: l.channel,
+            status: l.status,
+            otpApp: l.otpApp
+        }))
+    };
+
     return res
         .status(200)
         .json(
             new ApiResponse(
                 200,
-                dashboardData[0],
+                { ...dashboardData[0], otpSummary },
                 "User dashboard stats fetched successfully"
             )
         );

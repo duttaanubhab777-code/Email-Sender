@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { waitUntil } from "@vercel/functions";
 import { connectDB } from "../../../../src/db.js";
 import { fail, hashOtp, ok, parseBody, setCors } from "../../../../src/auth.js";
-import { ExternalOtp, OtpApp, OtpLog, OtpSession } from "../../../../src/models.js";
+import { ExternalOtp, Notification, OtpApp, OtpLog, OtpSession } from "../../../../src/models.js";
 import { sendMail } from "../../../../src/mailer.js";
 import { checkSyncRecipient, isSyncConfigured, sendSyncOtp } from "../../../../src/sync.js";
 import { enforceOtpRateLimit } from "../../../../src/otpRateLimit.js";
@@ -176,13 +176,31 @@ export default async function handler(req, res) {
 
             const incField = finalChannel === "sync" ? "stats.syncSent" : "stats.emailSent";
             const sendBg = Promise.allSettled([
-                OtpApp.updateOne(
+                OtpApp.findOneAndUpdate(
                     { _id: app._id },
                     {
                         $inc: { "stats.totalSent": 1, [incField]: 1 },
                         $set: { "stats.lastUsedAt": now }
-                    }
-                ),
+                    },
+                    { new: true }
+                )
+                    .lean()
+                    .then(updatedApp => {
+                        const milestone = Number(updatedApp?.stats?.totalSent || 0);
+                        if (milestone > 0 && milestone % 50 === 0) {
+                            const sCnt = Number(updatedApp?.stats?.syncSent || 0);
+                            const eCnt = Number(updatedApp?.stats?.emailSent || 0);
+                            return Notification.create({
+                                recipient: session.user,
+                                type: "otp_milestone",
+                                title: `Milestone: ${milestone} OTPs sent!`,
+                                body: `${app.companyName} reached ${milestone} OTPs (${sCnt} via Sync DM, ${eCnt} via Email).`,
+                                link: "/users/dashboard"
+                            });
+                        }
+                        return null;
+                    })
+                    .catch(() => null),
                 OtpLog.create({
                     otpApp: app._id,
                     user: session.user,

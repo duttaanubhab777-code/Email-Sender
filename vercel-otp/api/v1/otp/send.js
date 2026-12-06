@@ -9,7 +9,7 @@ import {
     parseBody,
     setCors
 } from "../../../src/auth.js";
-import { ExternalOtp, OtpApp, OtpLog, OtpNonce } from "../../../src/models.js";
+import { ExternalOtp, Notification, OtpApp, OtpLog, OtpNonce } from "../../../src/models.js";
 import { sendMail } from "../../../src/mailer.js";
 import { checkSyncRecipient, isSyncConfigured, sendSyncOtp } from "../../../src/sync.js";
 import { enforceOtpRateLimit } from "../../../src/otpRateLimit.js";
@@ -220,14 +220,15 @@ export default async function handler(req, res) {
         }
 
         const incField = finalChannel === "sync" ? "stats.syncSent" : "stats.emailSent";
-        await Promise.all([
-            OtpApp.updateOne(
+        const [updatedApp] = await Promise.all([
+            OtpApp.findOneAndUpdate(
                 { _id: app._id },
                 {
                     $inc: { "stats.totalSent": 1, [incField]: 1 },
                     $set: { "stats.lastUsedAt": now }
-                }
-            ),
+                },
+                { new: true }
+            ).lean(),
             OtpLog.create({
                 otpApp: app._id,
                 user: owner._id,
@@ -239,6 +240,18 @@ export default async function handler(req, res) {
                 ipAddress: ip
             })
         ]);
+        const milestone = Number(updatedApp?.stats?.totalSent || 0);
+        if (milestone > 0 && milestone % 50 === 0) {
+            const sCnt = Number(updatedApp?.stats?.syncSent || 0);
+            const eCnt = Number(updatedApp?.stats?.emailSent || 0);
+            await Notification.create({
+                recipient: owner._id,
+                type: "otp_milestone",
+                title: `Milestone: ${milestone} OTPs sent!`,
+                body: `${app.companyName} reached ${milestone} OTPs (${sCnt} via Sync DM, ${eCnt} via Email).`,
+                link: "/users/dashboard"
+            }).catch(() => {});
+        }
 
         return ok(
             res,

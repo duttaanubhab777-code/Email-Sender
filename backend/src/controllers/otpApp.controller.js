@@ -15,6 +15,7 @@ import { OtpLog } from "../models/otpLog.model.js";
 import { OtpSession } from "../models/otpSession.model.js";
 import { User } from "../models/user.model.js";
 import { sendMail } from "../services/mailer.service.js";
+import { notifyUser, notifyAdmins } from "../services/notification.service.js";
 import {
     checkSyncRecipient,
     isSyncConfigured,
@@ -208,6 +209,22 @@ const createOtpApp = asyncHandler(async (req, res) => {
             expiryMinutes: 5
         }
     });
+
+    notifyUser(req.user._id, {
+        type: "otp_app_created",
+        title: `OTP app created: ${app.companyName}`,
+        body: `${app.companyName} (${app.domain}) is ready in OTP Studio.`,
+        link: "/otp-studio"
+    });
+    notifyAdmins(
+        {
+            type: "otp_app_created",
+            title: `${req.user.fullName || "User"} created an OTP app`,
+            body: `${app.companyName} (${app.domain})`,
+            link: "/admin"
+        },
+        { exclude: [req.user._id] }
+    );
 
     return res
         .status(201)
@@ -441,6 +458,22 @@ const deleteOtpApp = asyncHandler(async (req, res) => {
         revokeSyncAppOnDelete(app._id).catch(() => {});
     }
 
+    notifyUser(req.user._id, {
+        type: "otp_app_deleted",
+        title: `OTP app deleted: ${app.companyName}`,
+        body: `${app.companyName} (${app.domain}) and its OTP keys were removed.`,
+        link: "/otp-studio"
+    });
+    notifyAdmins(
+        {
+            type: "otp_app_deleted",
+            title: `${req.user.fullName || "User"} deleted an OTP app`,
+            body: `${app.companyName} (${app.domain})`,
+            link: "/admin"
+        },
+        { exclude: [req.user._id] }
+    );
+
     return res
         .status(200)
         .json(new ApiResponse(200, { _id: id }, "OTP app deleted successfully"));
@@ -647,14 +680,15 @@ async function dispatchOtpCore({
 
     const incField =
         finalChannel === "sync" ? "stats.syncSent" : "stats.emailSent";
-    await Promise.all([
-        OtpApp.updateOne(
+    const [updatedApp] = await Promise.all([
+        OtpApp.findOneAndUpdate(
             { _id: app._id },
             {
                 $inc: { "stats.totalSent": 1, [incField]: 1 },
                 $set: { "stats.lastUsedAt": now }
-            }
-        ),
+            },
+            { new: true }
+        ).lean(),
         OtpLog.create({
             otpApp: app._id,
             user: owner._id,
@@ -666,6 +700,27 @@ async function dispatchOtpCore({
             ipAddress
         })
     ]);
+
+    const totalMilestone = Number(updatedApp?.stats?.totalSent || 0);
+    if (totalMilestone > 0 && totalMilestone % 50 === 0) {
+        const sCnt = Number(updatedApp?.stats?.syncSent || 0);
+        const eCnt = Number(updatedApp?.stats?.emailSent || 0);
+        notifyUser(owner._id, {
+            type: "otp_milestone",
+            title: `Milestone: ${totalMilestone} OTPs sent!`,
+            body: `${app.companyName} reached ${totalMilestone} OTPs (${sCnt} via Sync DM, ${eCnt} via Email).`,
+            link: "/users/dashboard"
+        });
+        notifyAdmins(
+            {
+                type: "otp_milestone",
+                title: `${app.companyName} hit ${totalMilestone} OTPs`,
+                body: `Sync DM: ${sCnt} · Email: ${eCnt}`,
+                link: "/admin"
+            },
+            { exclude: [owner._id] }
+        );
+    }
 
     return {
         sent: true,
@@ -987,16 +1042,36 @@ const getAppSyncVerification = asyncHandler(async (req, res) => {
     }
 
     if (remote.data?.linked) {
+        const prevVerification = app.syncIdentity?.verification || "auto_approved";
+        const nextVerification = remote.data.verification || "auto_approved";
         app.syncIdentity = {
             ...(app.syncIdentity || {}),
             syncDeliveryEnabled: Boolean(remote.data.syncDeliveryEnabled),
-            verification: remote.data.verification || "auto_approved",
+            verification: nextVerification,
             domainVerified: Boolean(remote.data.domainVerified),
             domainVerifyToken: remote.data.domainVerifyToken || "",
             reviewNote: remote.data.reviewNote || "",
             lastSyncedAt: new Date()
         };
         await app.save();
+
+        if (prevVerification !== "approved" && nextVerification === "approved") {
+            notifyUser(req.user._id, {
+                type: "otp_sync_approved",
+                title: `${app.companyName} verified on Sync!`,
+                body: `Sync approved ${app.companyName}. OTPs now deliver in your own dedicated Sync chat with your logo and gold badge.`,
+                link: "/otp-studio"
+            });
+            notifyAdmins(
+                {
+                    type: "otp_sync_approved",
+                    title: `Sync approved: ${app.companyName}`,
+                    body: `${app.companyName} (${app.domain}) is now live on Sync.`,
+                    link: "/admin"
+                },
+                { exclude: [req.user._id] }
+            );
+        }
     }
 
     return res.status(200).json(
@@ -1031,6 +1106,22 @@ const requestAppSyncVerification = asyncHandler(async (req, res) => {
     };
     await app.save();
 
+    notifyUser(req.user._id, {
+        type: "otp_verify_requested",
+        title: `Sync verification requested: ${app.companyName}`,
+        body: `Complete domain verification for ${app.domain} to unlock your own Sync chat.`,
+        link: "/otp-studio"
+    });
+    notifyAdmins(
+        {
+            type: "otp_verify_requested",
+            title: `Sync verification requested: ${app.companyName}`,
+            body: `${req.user.fullName || "User"} requested Sync verification for ${app.domain}.`,
+            link: "/admin"
+        },
+        { exclude: [req.user._id], syncSuperAdmins: true }
+    );
+
     return res.status(200).json(
         new ApiResponse(200, remote.data, "Sync verification requested")
     );
@@ -1050,6 +1141,7 @@ const verifyAppSyncDomain = asyncHandler(async (req, res) => {
     if (!remote.ok) throw new ApiError(remote.status || 502, remote.message);
 
     if (remote.data) {
+        const wasVerified = Boolean(app.syncIdentity?.domainVerified);
         app.syncIdentity = {
             ...(app.syncIdentity || {}),
             verification: remote.data.verification || app.syncIdentity?.verification || "pending",
@@ -1058,6 +1150,24 @@ const verifyAppSyncDomain = asyncHandler(async (req, res) => {
             lastSyncedAt: new Date()
         };
         await app.save();
+
+        if (!wasVerified && remote.data.domainVerified) {
+            notifyUser(req.user._id, {
+                type: "otp_domain_verified",
+                title: `Domain verified: ${app.domain}`,
+                body: `${app.companyName} is now verified and waiting in Sync's admin approval queue.`,
+                link: "/otp-studio"
+            });
+            notifyAdmins(
+                {
+                    type: "otp_domain_verified",
+                    title: `Domain verified: ${app.companyName}`,
+                    body: `${app.domain} verified — ready in Sync Admin → Business → OTP Apps.`,
+                    link: "/admin"
+                },
+                { exclude: [req.user._id], syncSuperAdmins: true }
+            );
+        }
     }
 
     return res.status(200).json(
