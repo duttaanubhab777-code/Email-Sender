@@ -138,17 +138,30 @@
       margin-bottom: 12px;
     }
     .logo-tile {
+      position: relative;
       width: 48px;
       height: 48px;
+      padding: 0;
       border-radius: 14px;
       background: #fff;
       border: 1px solid var(--line);
       box-shadow: 0 6px 16px rgba(10, 30, 80, 0.08);
       overflow: hidden;
-      display: grid;
-      place-items: center;
+      display: block;
+      flex: none;
     }
-    .logo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .logo-tile img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      margin: 0;
+      padding: 0;
+    }
     .collab-x {
       display: inline-flex;
       color: var(--muted);

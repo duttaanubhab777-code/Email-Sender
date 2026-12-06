@@ -56,6 +56,7 @@ import SmartHelperModals from "./components/SmartHelperModals";
 import LivePlaygroundAccordion from "./components/LivePlaygroundAccordion";
 import { getCachedThemeCatalogue, loadThemeCatalogue, subscribeThemeCatalogue } from "../../lib/themeCatalogue.js";
 import SyncVerificationCard from "./components/SyncVerificationCard.jsx";
+import LogoCropModal from "./components/LogoCropModal.jsx";
 import logoMark from "../../assets/logo-mark.png";
 import { renderThemeHtml, renderThemeHtmlRemote } from "../../lib/emailThemes";
 import { FLOW_META, FROM_NAME_OPTIONS } from "../../lib/otpFlowMeta";
@@ -303,6 +304,7 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
     const [enabledFlows, setEnabledFlows] = useState({ ...DEFAULT_FLOWS });
     const [logoFile, setLogoFile] = useState(null);
     const [logoPreview, setLogoPreview] = useState("");
+    const [cropRawFile, setCropRawFile] = useState(null);
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState("");
 
@@ -315,6 +317,7 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
 
     function onPickLogo(e) {
         const f = e.target.files?.[0];
+        e.target.value = "";
         if (!f) return;
         if (!f.type.startsWith("image/")) {
             return toast.error("Please select an image file (PNG, JPG, WebP)");
@@ -322,8 +325,7 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
         if (f.size > 5 * 1024 * 1024) {
             return toast.error("Logo image must be 5 MB or smaller");
         }
-        setLogoFile(f);
-        setLogoPreview(URL.createObjectURL(f));
+        setCropRawFile(f);
     }
 
     const ready =
@@ -422,6 +424,16 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
                         />
                     </div>
                 </div>
+
+                <LogoCropModal
+                    file={cropRawFile}
+                    onCancel={() => setCropRawFile(null)}
+                    onApply={cropped => {
+                        setLogoFile(cropped);
+                        setLogoPreview(URL.createObjectURL(cropped));
+                        setCropRawFile(null);
+                    }}
+                />
 
                 <div className="two">
                     <div className="field">
@@ -1951,6 +1963,7 @@ function BrandKeyTab({ app, onUpdated, onDeleted, toast }) {
     });
     const [logoFile, setLogoFile] = useState(null);
     const [logoPreview, setLogoPreview] = useState(app.logoUrl);
+    const [cropRawFile, setCropRawFile] = useState(null);
 
     async function saveBrand(e) {
         e.preventDefault();
@@ -2085,13 +2098,29 @@ function BrandKeyTab({ app, onUpdated, onDeleted, toast }) {
                                 hidden
                                 onChange={e => {
                                     const f = e.target.files?.[0];
+                                    e.target.value = "";
                                     if (!f) return;
-                                    setLogoFile(f);
-                                    setLogoPreview(URL.createObjectURL(f));
+                                    if (!f.type.startsWith("image/")) {
+                                        return toast.error("Please select an image file (PNG, JPG, WebP)");
+                                    }
+                                    if (f.size > 5 * 1024 * 1024) {
+                                        return toast.error("Logo image must be 5 MB or smaller");
+                                    }
+                                    setCropRawFile(f);
                                 }}
                             />
                         </div>
                     </div>
+
+                    <LogoCropModal
+                        file={cropRawFile}
+                        onCancel={() => setCropRawFile(null)}
+                        onApply={cropped => {
+                            setLogoFile(cropped);
+                            setLogoPreview(URL.createObjectURL(cropped));
+                            setCropRawFile(null);
+                        }}
+                    />
 
                     <div className="two">
                         <div className="field">
