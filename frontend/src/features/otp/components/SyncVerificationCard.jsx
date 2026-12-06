@@ -5,8 +5,8 @@ import {
     updateOtpApp,
     verifySyncAppDomain
 } from "../../../services/api";
-import EmailSenderBadge from "../../../components/EmailSenderBadge.jsx";
 import Icon from "../../../components/Icons";
+import syncLogo from "../../../assets/sync-logo.png";
 import { LangBrandIcon } from "./OtpBrandIcons";
 import { highlight } from "../../../lib/highlight";
 import {
@@ -194,7 +194,7 @@ export default function SyncVerificationCard({ app, defaultLang }) {
         <div className="svc">
             <div className="svc-head">
                 <div className="svc-title">
-                    <EmailSenderBadge size={26} />
+                    <img className="svc-logo" src={syncLogo} alt="" width={28} height={28} draggable={false} />
                     <span>Sync Identity &amp; Verification</span>
                 </div>
                 <span className="svc-pill" style={{ background: meta.bg, color: meta.color }}>

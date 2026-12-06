@@ -667,3 +667,13 @@ code {
         display: none;
     }
 }
+
+/* Domain verification: many stack tabs wrap instead of overflowing */
+#domain-verify .tab-bar { flex-wrap: wrap; gap: 6px; }
+#domain-verify .dv-where {
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+}

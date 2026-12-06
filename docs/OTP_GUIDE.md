@@ -29,7 +29,7 @@ Normally, adding OTP verification to a website is painful: you have to buy an em
 
 ## Quick Start in 3 Minutes
 
-You only need **4 small steps** to go live:
+You only need **4 small steps** to go live (plus an optional 5th to get your own verified Sync chat):
 
 | Step | Where | What you do |
 | :--- | :--- | :--- |
@@ -37,6 +37,7 @@ You only need **4 small steps** to go live:
 | **2. Pick Your Flows** | **Brand & API Key** tab | **Register**, **Forgot Password**, and **Security Verify** are ON by default. **Login / 2FA** is **OFF by default** so normal password login stays fast (turn it ON anytime if you want 2FA). |
 | **3. Copy `.env` Key** | **Code & Playground** tab | Click **Copy `.env`** and paste `EMAIL_SENDER_OTP_KEY=es_otp_...` into your backend `.env` file. **Never paste this key into frontend HTML/JS or GitHub.** |
 | **4. Paste Code or AI Prompt** | **Code & Playground** tab | Pick **Hosted Verify (Zero-Proxy)** (works everywhere!) and copy the snippet for your framework — or paste one of the Vibe Coder AI Prompts below. |
+| **5. Verify Domain** *(optional)* | **Sync Identity & Verification** card | Get your own verified Sync chat with your logo. Pick your language, copy the code, paste it in one place and click **Verify Domain Now**. See **Verify Your Domain** below. |
 
 ---
 
@@ -277,6 +278,73 @@ Both **Managed OTP** and **Send-Only** now support **Dual-Auth**:
 
 ---
 
+## Verify Your Domain (Get Your Own Verified Sync Chat)
+
+**What is it?** Domain verification proves that the website in your OTP App really belongs to you. Once verified (and approved by a Sync admin), your OTPs stop landing in the shared *Email Sender* chat and arrive in **your own Sync chat** with **your logo** and the green verified badge.
+
+**Do I have to do it?** No. OTPs work without it. Verification only upgrades how your brand looks inside Sync.
+
+> **Good news:** you do **not** need to create a separate verify file in most cases. OTP Studio gives you a ready-made code snippet for your language. You paste it in **one place** in your project and you are done.
+
+### The 3 Steps (inside OTP Studio → Sync Identity & Verification)
+
+| Step | What you do |
+| :--- | :--- |
+| **0. Request** | Click **Request Sync Verification**. A unique token is created for your app (it looks like `sync-verify=abc123...`). |
+| **1. Pick your stack** | Choose what your website is built with: Node, Next.js, Flask, Django, PHP, WordPress, Laravel, Go and more. The snippet changes automatically and **your token is already filled in**. OTP Studio also preselects the language you chose in the **Code & Playground** tab. |
+| **2. Copy and paste** | Click **Copy code**. The yellow **Where to paste** box tells you the exact file (for example `app.py` for Flask or `functions.php` for WordPress). Paste the code there and save. |
+| **3. Redeploy and check** | Restart or redeploy your site (on PythonAnywhere press the green **Reload** button). Open `https://YOUR-DOMAIN/.well-known/sync-verify.txt` in a new tab. You should see **only your token**. Then click **Verify Domain Now**. |
+
+When it works you will see a green **Domain verified** badge. A Sync Super Admin then approves your app, usually shortly after.
+
+### Where Does the Code Go? (Cheat Sheet)
+
+| Your website | Paste the code in | New file needed? |
+| :--- | :--- | :---: |
+| **Node / Express** | Your main server file, above other routes | No |
+| **Fastify** | Your main server file, next to other routes | No |
+| **Next.js (App Router)** | `app/.well-known/sync-verify.txt/route.js` | One route file |
+| **Nuxt.js** | `server/middleware/sync-verify.ts` | One middleware file |
+| **Flask** *(PythonAnywhere too)* | Your main `app.py` | No |
+| **FastAPI** | Your main `main.py` | No |
+| **Django** | `views.py` + one line in `urls.py` | No |
+| **PHP** | Very top of `index.php` | No |
+| **WordPress** | Appearance → Theme File Editor → `functions.php` | No |
+| **Laravel** | `routes/web.php` | No |
+| **Go / Spring Boot / ASP.NET / Rails** | Main file, controller, `Program.cs` or `routes.rb` | No |
+| **Nginx (VPS)** | Your HTTPS `server { }` block | No |
+| **Static site, cPanel, Vercel, Netlify, GitHub Pages** | A plain text file at `.well-known/sync-verify.txt` in your public folder, containing **only** the token | Yes |
+
+### Example: Flask (PythonAnywhere)
+
+```python
+from flask import Response
+
+@app.route("/.well-known/sync-verify.txt")
+def sync_verify():
+    return Response("sync-verify=YOUR_TOKEN_HERE", mimetype="text/plain")
+```
+
+Use your real token from OTP Studio. After saving, press **Reload** on the PythonAnywhere **Web** tab.
+
+### Prefer DNS?
+
+Instead of the URL you can add a **TXT** record at `_sync-verify.YOUR-DOMAIN` with the same token as its value.
+
+### Domain Verification Troubleshooting
+
+| Problem | Fix |
+| :--- | :--- |
+| The link shows a 404 page | The code is not live yet. Restart or redeploy, or press **Reload** on PythonAnywhere. Check that the path is exactly `/.well-known/sync-verify.txt`. |
+| The link shows extra text, HTML or quotes | The response must be **only** the token as plain text. Remove any extra lines, quotes or HTML. |
+| The link redirects or asks for login | Make sure the URL opens directly over `https` with no redirect. |
+| It works in the browser but verification fails | You may be behind Cloudflare or a CDN. Purge the cache for that URL and try again. |
+| It worked, then stopped | Changing your OTP App **domain, name or logo** triggers a new review. Verify again with the new domain. |
+
+> **Vibe Coder shortcut:** paste this into Cursor, ChatGPT, Gemini or Bolt: *"Add a GET route at /.well-known/sync-verify.txt to my app that returns exactly this text with Content-Type text/plain and nothing else: `sync-verify=YOUR_TOKEN_HERE`. Use my framework's normal routing."*
+
+---
+
 ## Security Checklist for Beginners
 
 1. **Always use `.env`:** Store `EMAIL_SENDER_OTP_KEY` in `.env` and add `.env` to `.gitignore`. Never commit keys to GitHub or put them in frontend JavaScript.
@@ -294,6 +362,7 @@ Both **Managed OTP** and **Send-Only** now support **Dual-Auth**:
 | **`403 ProxyError`** *(PythonAnywhere Free)* | Free host blocked server-side `POST` to `*.vercel.app`. | Switch to **Hosted Verify (Zero-Proxy Signed Redirect)** — uses zero outbound requests! |
 | **`401 Invalid verification signature`** | `EMAIL_SENDER_OTP_KEY` in `.env` does not match the active key, or `vercel-otp` has wrong `DB_NAME`. | Re-copy `.env` from OTP Studio (no extra quotes/spaces) and verify `DB_NAME=email-sender` in Vercel env vars. |
 | **`403 Flow disabled`** | You sent `purpose: "login"` while Login OTP is turned OFF. | Enable **Login / 2FA** in **Brand & API Key → Enabled OTP Flows** (or use password login). |
+| **Domain not verified yet** | Sync cannot find your token at `/.well-known/sync-verify.txt`. | Open that URL in a browser. It must show only your token. Redeploy, then click **Verify Domain Now**. See **Verify Your Domain** above. |
 | **`400 redirectUrl must belong to your verified domain`** | Callback URL domain does not match your OTP App domain. | Update your OTP App **Domain** in OTP Studio (e.g. `yoursite.pythonanywhere.com`) or test on `localhost`. |
 | **`410 Verification link expired`** | User waited more than 5 minutes before opening `/session/start` or 10 minutes on the verify page. | Go back and click **Continue to Verify OTP** again to generate a fresh link. |
 | **`429 Please wait Xs`** | Resend button clicked inside the 30-second cooldown window. | Wait for the countdown timer to finish (read `retryAfter` from the JSON response). |

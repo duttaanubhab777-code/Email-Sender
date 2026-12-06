@@ -769,6 +769,34 @@ In addition to contact forms, **Email Sender** now includes a full **Developer O
    - **Managed OTP API:** Call `POST /api/v1/otp/send` and `POST /api/v1/otp/verify` from your backend while using your own custom OTP input UI.
    - **Send-Only API:** Pass your own generated `otp` to `POST /api/v1/otp/send` for instant Sync DM or co-branded Gmail delivery.
 
+### Verify Your Domain (Get Your Own Verified Sync Chat)
+
+Verifying your domain proves the website really belongs to you. Verified apps get their own Sync chat with your logo and the green verified badge. Unverified apps still work, but OTPs arrive inside the shared Email Sender chat.
+
+You do **not** need to create a separate file in most cases. Just paste one small piece of code into your project.
+
+1. Open **OTP → Sync Identity & Verification** and click **Request Sync Verification**.
+2. **Pick what your website is built with** (Node, Next.js, Flask, Django, PHP, WordPress, Laravel, Go and more). The right code appears with **your token already filled in**.
+3. **Copy the code and paste it where the *Where to paste* box tells you** (for Flask it is your main `app.py`, for WordPress it is `functions.php`).
+4. **Save, restart or redeploy.** On PythonAnywhere press the green **Reload** button.
+5. Open `https://YOUR-DOMAIN/.well-known/sync-verify.txt` in a new tab. You should see **only your token** as plain text.
+6. Click **Verify Domain Now**. A green *Domain verified* badge means you are done. A Sync admin then approves your app.
+
+| Your website | Paste the code in | Needs a new file? |
+|---|---|:---:|
+| Node / Express, Fastify | your main server file | No |
+| Next.js | `app/.well-known/sync-verify.txt/route.js` | One route file |
+| Nuxt | `server/middleware/sync-verify.ts` | One middleware file |
+| Flask, FastAPI | your main app file | No |
+| Django | `views.py` and `urls.py` | No |
+| PHP | top of `index.php` | No |
+| WordPress | `functions.php` | No |
+| Laravel | `routes/web.php` | No |
+| Go, Spring Boot, ASP.NET, Rails, Nginx | main file / controller / routes / server block | No |
+| Static site, cPanel, Vercel, Netlify | `.well-known/sync-verify.txt` | Yes, a plain text file |
+
+**Not working?** Check that the link opens over `https`, shows only the token (no HTML or quotes), does not redirect, and that you restarted or redeployed. Behind Cloudflare, purge the cache for that URL. The domain saved in your OTP App must match the website where you added the code, because changing the domain resets verification.
+
 ### Want Diagrams, AI Prompts & Full Step-by-Step Setup?
 
 We wrote a dedicated, beginner-friendly second book just for OTP Studio — complete with animated diagrams, **Zero-Proxy Free Hosting guide**, and **copy-paste Vibe Coder prompts** for Cursor, Gemini, ChatGPT, and Bolt:

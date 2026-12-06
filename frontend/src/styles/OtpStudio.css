@@ -1976,3 +1976,4 @@
 .svc-msg { margin: 0; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink); }
 .svc-msg.is-ok { color: #047857; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); }
 .svc-msg.is-err { color: #b91c1c; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); }
+.svc-logo { border-radius: 8px; flex-shrink: 0; object-fit: cover; }
