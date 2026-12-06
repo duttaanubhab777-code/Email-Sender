@@ -16,44 +16,42 @@ const POP_CSS = `.es-btn svg,.es-plane{width:19px;height:19px;fill:#fff;transiti
 .es-btn:hover svg{transform:translate(4px,-3px) rotate(-8deg)}
 .es-btn:disabled{opacity:.92;cursor:progress;transform:none}
 .es-form.is-busy .es-btn svg,.es-btn:disabled svg,.es-root.is-busy .es-plane{animation:es-fly 1.15s cubic-bezier(.5,0,.75,.4) infinite}
-@keyframes es-fly{0%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 0 0 rgba(255,255,255,0))}22%{opacity:1;transform:translate(-4px,4px) rotate(-14deg) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 0 0 rgba(255,255,255,0))}60%{opacity:1;transform:translate(46px,-32px) rotate(8deg) scale(.8);filter:drop-shadow(-7px 7px 0 rgba(255,255,255,.4)) drop-shadow(-14px 14px 0 rgba(255,255,255,.2))}78%{opacity:0;transform:translate(84px,-56px) rotate(10deg) scale(.45);filter:drop-shadow(-10px 10px 0 rgba(255,255,255,.2)) drop-shadow(-20px 20px 0 rgba(255,255,255,0))}79%{opacity:0;transform:translate(-64px,46px) rotate(-8deg) scale(.45);filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 0 0 rgba(255,255,255,0))}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:drop-shadow(0 0 0 rgba(255,255,255,0)) drop-shadow(0 0 0 rgba(255,255,255,0))}}
+@keyframes es-fly{0%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}22%{opacity:1;transform:translate(-4px,4px) rotate(-14deg) scale(1)}60%{opacity:1;transform:translate(46px,-32px) rotate(8deg) scale(.8)}78%{opacity:0;transform:translate(84px,-56px) rotate(10deg) scale(.45)}79%{opacity:0;transform:translate(-64px,46px) rotate(-8deg) scale(.45)}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
 .es-hp{position:absolute;left:-9999px;width:0;height:0;opacity:0}
-.es-done{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:20px;text-align:center;outline:none;background:rgba(5,14,32,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.es-done{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:20px;text-align:center;outline:none;background:rgba(5,14,32,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .es-form>.es-done,.es-root>.es-done{position:fixed;z-index:2147483000}
-.es-form.is-sent>.es-done,.es-root.is-sent>.es-done{display:flex;animation:es-fade .3s both}
-.es-pop{position:relative;width:100%;max-width:372px;padding:36px 26px 26px;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:28px;box-shadow:0 34px 90px rgba(0,0,0,.5);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:es-pop .65s cubic-bezier(.34,1.56,.64,1) both}
-.es-pop::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--es-ac),var(--es-ac2),var(--es-or2),var(--es-or))}
-.es-pop::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(240px 170px at 50% 0,rgba(26,109,255,.18),transparent 70%)}
+.es-form.is-sent>.es-done,.es-root.is-sent>.es-done{display:flex;animation:es-fade .28s both}
+.es-pop{position:relative;width:100%;max-width:368px;padding:34px 24px 24px;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.42);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:es-pop .5s cubic-bezier(.34,1.56,.64,1) both}
 .es-pop>*{position:relative;z-index:1}
-.es-check{position:relative;width:120px;height:120px;margin:0 auto 16px}
-.es-check svg.es-tick{display:block;width:120px;height:120px;overflow:visible;animation:es-bounce .8s .1s cubic-bezier(.34,1.56,.64,1) both}
-.es-tick .es-line{fill:none;stroke:var(--es-ac);stroke-width:2.6;stroke-dasharray:145;stroke-dashoffset:145;animation:es-draw .7s .15s ease forwards}
-.es-tick .es-disc{fill:var(--es-ac);stroke:none;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:es-disc .5s .5s cubic-bezier(.34,1.56,.64,1) forwards}
-.es-tick path{fill:none;stroke:#fff;stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:es-draw .45s .85s ease forwards}
-@keyframes es-draw{to{stroke-dashoffset:0}}
-@keyframes es-disc{to{transform:scale(1)}}
+.es-close{position:absolute;top:14px;right:14px;z-index:3;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--es-tx);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:.68;transition:opacity .15s,background .15s}
+.es-close:hover{opacity:1;background:rgba(148,163,184,.16)}
+.es-pop h3{margin:6px 0 18px;font-size:20px;font-weight:800;letter-spacing:-.01em;color:var(--es-tx);animation:es-up .4s .1s both}
+.es-check{position:relative;width:128px;height:128px;margin:0 auto 18px;display:grid;place-items:center}
+.es-ok-circle{position:relative;width:96px;height:96px;border-radius:50%;background:#10c965;box-shadow:0 12px 30px rgba(16,201,101,.34);overflow:hidden;display:grid;place-items:center;animation:es-ok-pulse 3.4s ease-in-out infinite}
+.es-ok-plane{position:absolute;width:44px;height:44px;fill:#fff;animation:es-ok-plane 3.4s cubic-bezier(.45,0,.25,1) infinite}
+.es-ok-tick{position:absolute;width:48px;height:48px;overflow:visible}
+.es-ok-tick path{fill:none;stroke:#fff;stroke-width:4.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:46;stroke-dashoffset:46;animation:es-ok-tick 3.4s ease-in-out infinite}
+.es-ok-rays{position:absolute;inset:0;pointer-events:none}
+.es-ok-rays i{position:absolute;left:50%;top:50%;width:3px;height:10px;margin:-5px 0 0 -1.5px;border-radius:99px;background:#10c965;opacity:0;animation:es-ok-ray 3.4s ease-out infinite}
+.es-ok-rays i:nth-child(1){--a:0deg}
+.es-ok-rays i:nth-child(2){--a:36deg}
+.es-ok-rays i:nth-child(3){--a:72deg}
+.es-ok-rays i:nth-child(4){--a:108deg}
+.es-ok-rays i:nth-child(5){--a:144deg}
+.es-ok-rays i:nth-child(6){--a:180deg}
+.es-ok-rays i:nth-child(7){--a:216deg}
+.es-ok-rays i:nth-child(8){--a:252deg}
+.es-ok-rays i:nth-child(9){--a:288deg}
+.es-ok-rays i:nth-child(10){--a:324deg}
+@keyframes es-ok-pulse{0%,100%{transform:scale(1)}46%{transform:scale(1.06)}56%{transform:scale(.97)}64%{transform:scale(1)}}
+@keyframes es-ok-plane{0%{opacity:0;transform:translate(-46px,42px) scale(.45) rotate(-8deg)}14%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}32%{opacity:1;transform:translate(-3px,3px) scale(.96) rotate(-6deg)}46%{opacity:1;transform:translate(46px,-42px) scale(.55) rotate(8deg)}50%,100%{opacity:0;transform:translate(60px,-56px) scale(.35) rotate(10deg)}}
+@keyframes es-ok-tick{0%,47%{stroke-dashoffset:46;opacity:0}50%{stroke-dashoffset:46;opacity:1}64%{stroke-dashoffset:0;opacity:1}88%{stroke-dashoffset:0;opacity:1}95%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes es-ok-ray{0%,45%{opacity:0;transform:rotate(var(--a)) translateY(-48px) scaleY(.4)}54%{opacity:1;transform:rotate(var(--a)) translateY(-56px) scaleY(1)}66%,100%{opacity:0;transform:rotate(var(--a)) translateY(-64px) scaleY(.3)}}
 @keyframes es-fade{from{opacity:0}to{opacity:1}}
-@keyframes es-pop{0%{opacity:0;transform:translateY(26px) scale(.82)}100%{opacity:1;transform:none}}
-@keyframes es-bounce{0%{opacity:0;transform:scale(.4) rotate(-12deg)}100%{opacity:1;transform:none}}
-.es-wave{position:absolute;inset:6px;border-radius:50%;border:2px solid var(--es-ac);opacity:0;animation:es-wave 1.6s .8s ease-out 2}
-.es-wave.w2{animation-delay:1.15s;border-color:var(--es-or)}
-@keyframes es-wave{0%{opacity:.6;transform:scale(.9)}100%{opacity:0;transform:scale(1.9)}}
-.es-sparks{position:absolute;left:50%;top:50%;width:0;height:0}
-.es-sparks i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--es-ac);opacity:0;animation:es-burst .95s .85s ease-out forwards}
-.es-sparks i:nth-child(even){background:var(--es-or)}
-.es-sparks i:nth-child(1){--a:0deg}
-.es-sparks i:nth-child(2){--a:45deg}
-.es-sparks i:nth-child(3){--a:90deg}
-.es-sparks i:nth-child(4){--a:135deg}
-.es-sparks i:nth-child(5){--a:180deg}
-.es-sparks i:nth-child(6){--a:225deg}
-.es-sparks i:nth-child(7){--a:270deg}
-.es-sparks i:nth-child(8){--a:315deg}
-@keyframes es-burst{0%{opacity:1;transform:rotate(var(--a)) translateY(-50px) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-104px) scale(.3)}}
-.es-pop h3{margin:0 0 8px;font-size:25px;font-weight:800;letter-spacing:-.01em;background:linear-gradient(100deg,var(--es-ac),var(--es-ac2));-webkit-background-clip:text;background-clip:text;color:transparent;animation:es-up .5s .8s both}
-.es-pop p{margin:0 auto 22px;max-width:300px;font-size:15px;line-height:1.6;color:var(--es-mu);animation:es-up .5s .92s both}
-.es-again{display:block;width:100%;padding:13px 18px;font:inherit;font-size:15.5px;font-weight:800;color:#fff;background:linear-gradient(110deg,var(--es-ac),var(--es-ac2));border:0;border-radius:14px;cursor:pointer;box-shadow:0 10px 22px var(--es-ring);transition:transform .15s,box-shadow .25s;animation:es-up .5s 1.05s both}
-.es-again:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(255,106,0,.3)}
+@keyframes es-pop{0%{opacity:0;transform:translateY(22px) scale(.86)}100%{opacity:1;transform:none}}
+.es-pop p{margin:0 auto 20px;max-width:290px;font-size:14.5px;line-height:1.55;color:var(--es-mu);animation:es-up .4s .18s both}
+.es-again{display:block;width:100%;padding:12px 18px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(110deg,#10c965,#0ea854);border:0;border-radius:14px;cursor:pointer;box-shadow:0 10px 22px rgba(16,201,101,.28);transition:transform .15s,box-shadow .2s;animation:es-up .4s .25s both}
+.es-again:hover{transform:translateY(-2px);box-shadow:0 14px 26px rgba(16,201,101,.36)}
 .es-again:active{transform:translateY(0)}
 @keyframes es-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}`;
 
@@ -273,7 +271,8 @@ export const ES_JS = `(function () {
     if (first) first.focus();
   }
 
-  var again = form.querySelector(".es-again");
+  form.querySelectorAll(".es-again,.es-close").forEach(function (el) { el.addEventListener("click", closeSent); });
+  var again = null;
   if (again) again.addEventListener("click", closeSent);
 
   // click on the dark backdrop or press Esc to close the popup too
@@ -364,20 +363,18 @@ const PLANE =
 // again = the framework's click handler that closes the popup.
 const donePopup = ({ cls = "class", again = "", root = "", pad = "" } = {}) =>
     [
-        `<div ${cls}="es-done" role="dialog" aria-modal="true" aria-label="Message sent"${root}>`,
+        `<div ${cls}="es-done" role="dialog" aria-modal="true" aria-label="Submitted Form Successfully"${root}>`,
         `  <div ${cls}="es-pop">`,
+        `    <button type="button" ${cls}="es-close" aria-label="Close"${again ? " " + again : ""}>&times;</button>`,
+        `    <h3>Submitted Form Successfully 🥳</h3>`,
         `    <div ${cls}="es-check" aria-hidden="true">`,
-        `      <span ${cls}="es-wave"></span>`,
-        `      <span ${cls}="es-wave w2"></span>`,
-        `      <div ${cls}="es-sparks">${"<i></i>".repeat(8)}</div>`,
-        `      <svg ${cls}="es-tick" viewBox="0 0 52 52">`,
-        `        <circle ${cls}="es-disc" cx="26" cy="26" r="20" />`,
-        `        <circle ${cls}="es-line" cx="26" cy="26" r="23" />`,
-        `        <path d="M15 27l8 8 14-16" />`,
-        `      </svg>`,
+        `      <div ${cls}="es-ok-rays">${"<i></i>".repeat(10)}</div>`,
+        `      <div ${cls}="es-ok-circle">`,
+        `        <svg ${cls}="es-ok-plane" viewBox="0 0 24 24"><path d="M21.5 3.2 2.9 10.4c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-2.7 4.6 3.4c.8.6 1.9.1 2.1-.8L23.4 4.9c.2-1.1-.8-1.9-1.9-1.7z" /></svg>`,
+        `        <svg ${cls}="es-ok-tick" viewBox="0 0 52 52"><path d="M14 27l8 8 16-18" /></svg>`,
+        `      </div>`,
         `    </div>`,
-        `    <h3>Message sent!</h3>`,
-        `    <p>Thank you for reaching out. We will get back to you soon.</p>`,
+        `    <p>Thank you for submitting your details!</p>`,
         `    <button type="button" ${cls}="es-again"${again ? " " + again : ""}>Send another message</button>`,
         `  </div>`,
         `</div>`
