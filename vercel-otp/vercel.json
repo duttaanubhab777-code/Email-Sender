@@ -4,7 +4,23 @@
   "installCommand": "npm install",
   "buildCommand": "echo skip",
   "outputDirectory": "public",
+  "regions": [
+    "bom1"
+  ],
   "functions": {
-    "api/**/*.js": { "maxDuration": 60 }
-  }
+    "api/**/*.js": {
+      "maxDuration": 60
+    }
+  },
+  "headers": [
+    {
+      "source": "/verify.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, stale-while-revalidate=3600"
+        }
+      ]
+    }
+  ]
 }

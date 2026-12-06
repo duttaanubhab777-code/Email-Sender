@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { waitUntil } from "@vercel/functions";
 import { connectDB } from "../../../../src/db.js";
 import { fail, hashOtp, ok, parseBody, setCors } from "../../../../src/auth.js";
 import { ExternalOtp, OtpApp, OtpLog, OtpSession } from "../../../../src/models.js";
@@ -174,7 +175,7 @@ export default async function handler(req, res) {
             await session.save();
 
             const incField = finalChannel === "sync" ? "stats.syncSent" : "stats.emailSent";
-            await Promise.all([
+            const sendBg = Promise.allSettled([
                 OtpApp.updateOne(
                     { _id: app._id },
                     {
@@ -193,6 +194,7 @@ export default async function handler(req, res) {
                     ipAddress: ip
                 })
             ]);
+            try { waitUntil(sendBg); } catch { await sendBg; }
 
             return ok(
                 res,
@@ -249,10 +251,11 @@ export default async function handler(req, res) {
         session.status = "verified";
         session.verifyToken = verifyToken;
         session.verifiedAt = now;
-        await session.save();
+        // নিরাপত্তা: OTP রি-প্লে আটকাতে session.save() ও doc.deleteOne() রেসপন্সের আগেই parallel-এ শেষ হবে
+        await Promise.all([session.save(), doc.deleteOne()]);
 
-        await Promise.all([
-            doc.deleteOne(),
+        // স্ট্যাটস ও লগ আপডেট ব্যাকগ্রাউন্ডে (রেসপন্স ও রিডাইরেক্ট দ্রুত করার জন্য)
+        const verifyBg = Promise.allSettled([
             OtpApp.updateOne({ _id: app._id }, { $inc: { "stats.totalVerified": 1 } }),
             OtpLog.findOneAndUpdate(
                 { otpApp: app._id, email: session.email, purpose: session.purpose, status: "sent" },
@@ -260,6 +263,7 @@ export default async function handler(req, res) {
                 { sort: { createdAt: -1 } }
             )
         ]);
+        try { waitUntil(verifyBg); } catch { await verifyBg; }
 
         const sigExp = Math.floor(Date.now() / 1000) + 600; // 10 min callback validity
         const verifySig = crypto

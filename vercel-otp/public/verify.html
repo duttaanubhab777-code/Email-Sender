@@ -4,6 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>Verify your identity · Email Sender</title>
+  <script>
+    // CSS/DOM পার্স হওয়ার আগেই session/info ফেচ শুরু — পেজ খোলার স্পিড অনেক বাড়ে
+    (function () {
+      try {
+        var sid = new URLSearchParams(location.search).get("s") || "";
+        if (sid) {
+          window.__esInfoPromise = fetch("/api/v1/otp/session/info?s=" + encodeURIComponent(sid));
+        }
+      } catch (e) {}
+    })();
+  </script>
   <style>
     :root {
       --accent: #1a6dff;
@@ -1003,7 +1014,7 @@
           a.href = redirectUrl;
           a.textContent = `Continue to ${info.brand.companyName}`;
           a.classList.remove("hidden");
-          setTimeout(() => { location.href = redirectUrl; }, 1500);
+          setTimeout(() => { location.replace(redirectUrl); }, 400);
         } else {
           $("doneSub").textContent = `Verified for ${info.brand.companyName}! Use this one-time token on /session/confirm:`;
           $("tokVal").textContent = token;
@@ -1036,7 +1047,8 @@
         return;
       }
       try {
-        const r = await fetch(`/api/v1/otp/session/info?s=${encodeURIComponent(sessionId)}`);
+        const r = await (window.__esInfoPromise || fetch(`/api/v1/otp/session/info?s=${encodeURIComponent(sessionId)}`));
+        fetch("/api/v1/otp/session/action", { method: "OPTIONS" }).catch(() => {});
         const json = await r.json();
         if (!r.ok) throw new Error(json.message || "Invalid session");
         info = json.data;
@@ -1044,6 +1056,14 @@
         otpLen = b.otpLength || 6;
 
         document.title = `Verify · ${b.companyName} × Email Sender`;
+        try {
+          if (b.websiteUrl && /^https:\/\//i.test(b.websiteUrl)) {
+            const pc = document.createElement("link");
+            pc.rel = "preconnect";
+            pc.href = new URL(b.websiteUrl).origin;
+            document.head.appendChild(pc);
+          }
+        } catch {}
         document.documentElement.style.setProperty("--accent", b.accentColor || "#1a6dff");
         const otpTheme = b.theme || "modern";
         document.documentElement.dataset.otpTheme = otpTheme;

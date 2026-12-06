@@ -15,6 +15,7 @@ const EMAIL_SENDER_LOGO =
 
 export default async function handler(req, res) {
     setCors(req, res, "GET, OPTIONS");
+    res.setHeader("Cache-Control", "no-store");
     if (req.method === "OPTIONS") return res.status(204).end();
     if (req.method !== "GET") return fail(res, 405, "Method not allowed");
 
@@ -24,7 +25,7 @@ export default async function handler(req, res) {
         if (!sid) return fail(res, 400, "Missing session id");
 
         const session = await OtpSession.findOne({ sessionId: sid })
-            .populate("otpApp")
+            .populate("otpApp", "companyName description domain websiteUrl logoUrl template.theme template.accentColor template.otpLength template.expiryMinutes")
             .lean();
 
         if (!session || !session.otpApp) {

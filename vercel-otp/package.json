@@ -5,7 +5,8 @@
   "private": true,
   "dependencies": {
     "mongoose": "^9.10.3",
-    "nodemailer": "^10.0.13"
+    "nodemailer": "^10.0.13",
+    "@vercel/functions": "^2.0.0"
   },
   "engines": {
     "node": ">=20"
