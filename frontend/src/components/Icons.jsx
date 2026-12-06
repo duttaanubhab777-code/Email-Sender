@@ -112,10 +112,29 @@ const P = {
             <path d="M12 16v-4M12 8h.01" />
         </>
     ),
+    // WhatsApp-style: filled round badge with a bold white tick
     checkCircle: (
         <>
-            <path d="M22 11.1V12a10 10 0 1 1-5.9-9.1" />
-            <path d="m9 11 3 3L22 4" />
+            <circle cx="12" cy="12" r="10.5" fill="currentColor" stroke="none" />
+            <path d="m7.4 12.4 3.3 3.3 6-7" stroke="#fff" strokeWidth="2.6" />
+        </>
+    ),
+    // WhatsApp "verified" scalloped seal with a white tick
+    verified: (
+        <>
+            <path
+                d="M12 1.6l2.5 1.9 3.1-.3 1.3 2.8 2.8 1.3-.3 3.1 1.9 2.5-1.9 2.5.3 3.1-2.8 1.3-1.3 2.8-3.1-.3L12 22.4l-2.5-1.9-3.1.3-1.3-2.8-2.8-1.3.3-3.1L.7 12l1.9-2.5-.3-3.1 2.8-1.3 1.3-2.8 3.1.3L12 1.6z"
+                fill="currentColor"
+                stroke="none"
+            />
+            <path d="m7.8 12.2 3 3 5.6-6.2" stroke="#fff" strokeWidth="2.4" />
+        </>
+    ),
+    // WhatsApp double tick (delivered)
+    checkDouble: (
+        <>
+            <path d="m2 12.5 4.5 4.5L15 7.5" />
+            <path d="m10.5 15.6 1.4 1.4L22 6.5" />
         </>
     ),
     xCircle: (

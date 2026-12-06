@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
     getSyncVerificationStatus,
     requestSyncVerification,
@@ -7,6 +7,30 @@ import {
 } from "../../../services/api";
 import EmailSenderBadge from "../../../components/EmailSenderBadge.jsx";
 import Icon from "../../../components/Icons";
+import { LangBrandIcon } from "./OtpBrandIcons";
+import { highlight } from "../../../lib/highlight";
+import {
+    LANG_TO_STACK,
+    VERIFY_STACK_GROUPS,
+    buildVerifyStacks,
+    getVerifyStack
+} from "../../../lib/domainVerifySnippets";
+
+const STACK_KEY = "es_verify_stack";
+const readStack = () => {
+    try {
+        return localStorage.getItem(STACK_KEY) || "";
+    } catch {
+        return "";
+    }
+};
+const writeStack = id => {
+    try {
+        localStorage.setItem(STACK_KEY, id);
+    } catch {
+        // ignore
+    }
+};
 
 const STATUS_META = {
     auto_approved: { label: "Auto Mode (via Email Sender)", bg: "rgba(99,102,241,0.12)", color: "#4f46e5" },
@@ -17,7 +41,7 @@ const STATUS_META = {
 };
 
 // OTP Studio-তে Sync ভেরিফিকেশন রিকোয়েস্ট, অপ্ট-ইন Dedicated Chat টগল ও .well-known ডোমেইন ভেরিফিকেশন কার্ড
-export default function SyncVerificationCard({ app }) {
+export default function SyncVerificationCard({ app, defaultLang }) {
     const [info, setInfo] = useState(null);
     const [loading, setLoading] = useState(false);
     const [busy, setBusy] = useState("");
@@ -27,7 +51,8 @@ export default function SyncVerificationCard({ app }) {
         setMsgRaw(text);
         setMsgTone(tone);
     };
-    const [copied, setCopied] = useState(false);
+    const [copiedWhat, setCopiedWhat] = useState("");
+    const [stackId, setStackId] = useState(() => readStack() || LANG_TO_STACK[defaultLang] || "node");
     const [optIn, setOptIn] = useState(Boolean(app?.syncIdentity?.syncDeliveryEnabled));
 
     useEffect(() => {
@@ -52,6 +77,14 @@ export default function SyncVerificationCard({ app }) {
             alive = false;
         };
     }, [app?._id]);
+
+    const verifyToken = info?.domainVerifyToken || app?.syncIdentity?.domainVerifyToken || "";
+    const stackData = useMemo(
+        () => buildVerifyStacks({ token: verifyToken, domain: app?.domain }),
+        [verifyToken, app?.domain]
+    );
+    const stack = getVerifyStack(stackData.stacks, stackId);
+    const stackHtml = useMemo(() => highlight(stack.code, stack.lang), [stack]);
 
     if (!app?._id) return null;
 
@@ -92,7 +125,7 @@ export default function SyncVerificationCard({ app }) {
             const data = await requestSyncVerification(app._id);
             setInfo({ ...data, linked: true });
             setOptIn(true);
-            setMsg("Verification requested! Upload the .well-known file below to verify your domain.", "ok");
+            setMsg("Verification requested! Now follow the 3 steps below to verify your domain.", "ok");
         } catch (err) {
             setMsg(err?.message || "Could not request verification", "err");
         } finally {
@@ -119,15 +152,31 @@ export default function SyncVerificationCard({ app }) {
         }
     };
 
-    const copyToken = async () => {
-        if (!token) return;
+    const copyText = async (text, what) => {
+        if (!text) return;
         try {
-            await navigator.clipboard.writeText(token);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1800);
+            await navigator.clipboard.writeText(text);
         } catch {
-            // ignore
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                document.body.removeChild(ta);
+            } catch {
+                return;
+            }
         }
+        setCopiedWhat(what);
+        setTimeout(() => setCopiedWhat(w => (w === what ? "" : w)), 1800);
+    };
+
+    const pickStack = id => {
+        setStackId(id);
+        writeStack(id);
     };
 
     const wellKnownPath = (() => {
@@ -138,20 +187,24 @@ export default function SyncVerificationCard({ app }) {
         }
     })();
 
+    const isApproved = status === "approved";
+    const checkUrl = wellKnownUrl || `https://${app.domain || "yourdomain.com"}${wellKnownPath}`;
+
     return (
         <div className="svc">
             <div className="svc-head">
                 <div className="svc-title">
-                    <EmailSenderBadge size={18} />
+                    <EmailSenderBadge size={26} />
                     <span>Sync Identity &amp; Verification</span>
                 </div>
                 <span className="svc-pill" style={{ background: meta.bg, color: meta.color }}>
+                    {isApproved && !loading && <Icon name="verified" size={14} />}
                     {loading ? "Checking..." : meta.label}
                 </span>
             </div>
 
             <p className="svc-desc">
-                {status === "approved"
+                {isApproved
                     ? "Verified on Sync. When dedicated chat is enabled, OTPs arrive in your own verified chat with your logo and Sync badge. Changing name, logo, or domain triggers re-review."
                     : "Unverified apps deliver inside the Email Sender chat without custom logos. Request verification to get your own verified Sync sender."}
             </p>
@@ -168,75 +221,190 @@ export default function SyncVerificationCard({ app }) {
 
             {info?.reviewNote && <p className="svc-note">Note: {info.reviewNote}</p>}
 
-            {(token || domainVerified) && (
-                <div className={`svc-domain ${domainVerified ? "is-ok" : ""}`}>
-                    <div className="svc-domain-head">
-                        <span className="svc-domain-ico">
-                            <Icon name={domainVerified ? "check" : "globe"} size={16} />
+            {domainVerified && (
+                <div className="svc-vok">
+                    <span className="svc-vok-seal">
+                        <Icon name="verified" size={44} />
+                    </span>
+                    <div className="svc-vok-text">
+                        <b>Domain verified</b>
+                        <span className="svc-vok-domain">{app.domain}</span>
+                        <small>Ownership confirmed. Your app is in Sync&apos;s admin approval queue.</small>
+                    </div>
+                </div>
+            )}
+
+            {token && !domainVerified && (
+                <div className="svc-vd">
+                    <div className="svc-vd-head">
+                        <span className="svc-vd-ico">
+                            <Icon name="globe" size={20} />
                         </span>
-                        <div style={{ minWidth: 0 }}>
-                            <b>{domainVerified ? "Domain verified" : "Verify your domain"}</b>
+                        <div className="svc-vd-headtext">
+                            <b>Verify your domain</b>
                             <small>
-                                {domainVerified
-                                    ? app.domain
-                                    : "Prove you own this domain with a small text file"}
+                                Prove <span className="mono">{app.domain || "your domain"}</span> is yours.
+                                Takes about 2 minutes, no extra file needed for most websites.
                             </small>
                         </div>
                     </div>
 
-                    {!domainVerified && (
-                        <ol className="svc-steps">
-                            <li className="svc-step">
-                                <span className="svc-num">1</span>
-                                <div className="svc-step-body">
-                                    <b>Create this file on your website</b>
-                                    <div className="svc-code">
-                                        <code>{wellKnownPath}</code>
-                                    </div>
+                    <ol className="svc-flow">
+                        {/* STEP 1 — স্ট্যাক সিলেক্ট */}
+                        <li className="svc-st">
+                            <span className="svc-st-num">1</span>
+                            <div className="svc-st-body">
+                                <b className="svc-st-title">What is your website built with?</b>
+                                <span className="svc-st-sub">
+                                    Pick one. The right code for it appears below, already filled with your token.
+                                </span>
+                                <div className="svc-stacks">
+                                    {VERIFY_STACK_GROUPS.map(g => (
+                                        <div key={g.id} className="svc-sg">
+                                            <span className="svc-sg-title">{g.label}</span>
+                                            <div className="svc-sg-items">
+                                                {g.items.map(id => {
+                                                    const st = stackData.stacks[id];
+                                                    if (!st) return null;
+                                                    const on = id === stackId;
+                                                    return (
+                                                        <button
+                                                            key={id}
+                                                            type="button"
+                                                            className={`svc-chip ${on ? "on" : ""}`}
+                                                            aria-pressed={on}
+                                                            onClick={() => pickStack(id)}
+                                                        >
+                                                            {st.icon === "globe" ? (
+                                                                <Icon name="globe" size={16} />
+                                                            ) : (
+                                                                <LangBrandIcon id={st.icon} size={16} />
+                                                            )}
+                                                            <span>{st.label}</span>
+                                                            {on && (
+                                                                <span className="svc-chip-tick">
+                                                                    <Icon name="check" size={11} strokeWidth={3.4} />
+                                                                </span>
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
-                            </li>
-                            <li className="svc-step">
-                                <span className="svc-num">2</span>
-                                <div className="svc-step-body">
-                                    <b>Paste this token as the only content</b>
-                                    <div className="svc-code">
-                                        <code>{token}</code>
-                                        <button type="button" className="btn btn-sm" onClick={copyToken}>
-                                            <Icon name={copied ? "check" : "copy"} size={13} />{" "}
-                                            {copied ? "Copied" : "Copy"}
-                                        </button>
-                                    </div>
-                                </div>
-                            </li>
-                            <li className="svc-step">
-                                <span className="svc-num">3</span>
-                                <div className="svc-step-body">
-                                    <b>Check that it works</b>
-                                    <span>
-                                        We will look for it at <code>{wellKnownUrl}</code>
+                            </div>
+                        </li>
+
+                        {/* STEP 2 — কোড কপি */}
+                        <li className="svc-st">
+                            <span className="svc-st-num">2</span>
+                            <div className="svc-st-body">
+                                <b className="svc-st-title">
+                                    {stack.isFile ? "Create this file and paste the text" : "Copy this code and paste it in your project"}
+                                </b>
+                                <div className="svc-where">
+                                    <span className="svc-where-ico">
+                                        <Icon name="info" size={14} />
                                     </span>
-                                    <div className="svc-actions">
+                                    <div>
+                                        <span className="svc-where-label">Where to paste</span>
+                                        <span className="svc-where-file mono">{stack.file}</span>
+                                        <p>{stack.where}</p>
+                                    </div>
+                                </div>
+
+                                <div className="code svc-codebox">
+                                    <div className="svc-codebar">
+                                        <span className="svc-codebar-name">
+                                            {stack.icon === "globe" ? (
+                                                <Icon name="globe" size={14} />
+                                            ) : (
+                                                <LangBrandIcon id={stack.icon} size={14} />
+                                            )}
+                                            {stack.label}
+                                        </span>
                                         <button
                                             type="button"
-                                            className="btn btn-primary btn-sm"
-                                            disabled={Boolean(busy)}
-                                            onClick={handleVerifyDomain}
+                                            className={`svc-copy ${copiedWhat === "code" ? "is-done" : ""}`}
+                                            onClick={() => copyText(stack.code, "code")}
                                         >
-                                            {busy === "domain" ? (
-                                                <>
-                                                    <span className="spin" /> Checking...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Icon name="shieldCheck" size={14} /> Verify Domain Now
-                                                </>
-                                            )}
+                                            <Icon name={copiedWhat === "code" ? "check" : "copy"} size={13} strokeWidth={copiedWhat === "code" ? 3 : 2} />
+                                            {copiedWhat === "code" ? "Copied!" : stack.isFile ? "Copy text" : "Copy code"}
                                         </button>
                                     </div>
+                                    <pre className="code-pre svc-pre" data-lang={stack.lang}>
+                                        <code dangerouslySetInnerHTML={{ __html: stackHtml }} />
+                                    </pre>
                                 </div>
-                            </li>
-                        </ol>
-                    )}
+
+                                <div className="svc-token-row">
+                                    <span>Just need your token?</span>
+                                    <code>{token}</code>
+                                    <button
+                                        type="button"
+                                        className="svc-copy svc-copy-ghost"
+                                        onClick={() => copyText(token, "token")}
+                                    >
+                                        <Icon name={copiedWhat === "token" ? "check" : "copy"} size={12} strokeWidth={copiedWhat === "token" ? 3 : 2} />
+                                        {copiedWhat === "token" ? "Copied!" : "Copy"}
+                                    </button>
+                                </div>
+                            </div>
+                        </li>
+
+                        {/* STEP 3 — ডিপ্লয় ও চেক */}
+                        <li className="svc-st">
+                            <span className="svc-st-num">3</span>
+                            <div className="svc-st-body">
+                                <b className="svc-st-title">Save, restart or redeploy, then check</b>
+                                <span className="svc-st-sub">
+                                    Open this link in a new tab. You should see only your token as plain text, nothing else.
+                                </span>
+                                <div className="svc-url">
+                                    <Icon name="globe" size={14} />
+                                    <a href={checkUrl} target="_blank" rel="noopener noreferrer">
+                                        {checkUrl}
+                                    </a>
+                                    <button
+                                        type="button"
+                                        className="svc-copy svc-copy-ghost"
+                                        onClick={() => copyText(checkUrl, "url")}
+                                    >
+                                        <Icon name={copiedWhat === "url" ? "check" : "copy"} size={12} strokeWidth={copiedWhat === "url" ? 3 : 2} />
+                                        {copiedWhat === "url" ? "Copied!" : "Copy"}
+                                    </button>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="btn btn-primary svc-verify-btn"
+                                    disabled={Boolean(busy)}
+                                    onClick={handleVerifyDomain}
+                                >
+                                    {busy === "domain" ? (
+                                        <>
+                                            <span className="spin" /> Checking...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Icon name="shieldCheck" size={16} /> Verify Domain Now
+                                        </>
+                                    )}
+                                </button>
+
+                                <details className="svc-help">
+                                    <summary>Not working? Quick fixes</summary>
+                                    <ul>
+                                        <li>The link must open over <b>https</b> and show only the token (no HTML, no quotes, no extra lines).</li>
+                                        <li>You must restart or redeploy after adding the code. On PythonAnywhere, press <b>Reload</b>.</li>
+                                        <li>The link must not redirect to another page or ask for a login.</li>
+                                        <li>Behind Cloudflare or a CDN? Purge the cache for that URL.</li>
+                                        <li>The domain here must match the website you added the code to: <span className="mono">{app.domain || "yourdomain.com"}</span></li>
+                                    </ul>
+                                </details>
+                            </div>
+                        </li>
+                    </ol>
                 </div>
             )}
 
@@ -255,7 +423,8 @@ export default function SyncVerificationCard({ app }) {
 
             {msg && (
                 <p className={`svc-msg ${msgTone === "ok" ? "is-ok" : msgTone === "err" ? "is-err" : ""}`}>
-                    {msg}
+                    {msgTone === "ok" && <Icon name="checkCircle" size={16} />}
+                    <span>{msg}</span>
                 </p>
             )}
         </div>

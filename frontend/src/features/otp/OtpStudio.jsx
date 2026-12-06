@@ -1824,7 +1824,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                 )}
             </section>
 
-            <SyncVerificationCard app={app} />
+            <SyncVerificationCard app={app} defaultLang={lang} />
 
             {/* Live Test Playground — ডিফল্টভাবে collapsed অ্যাকর্ডিয়ন */}
             <LivePlaygroundAccordion

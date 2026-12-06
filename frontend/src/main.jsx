@@ -11,7 +11,8 @@ import "./styles/gradient-theme.css"; // blue↔orange gradients, status colours
 import "./styles/polish.css"; // green = right / red = wrong everywhere, code-box expand, docs links
 import "./styles/console-ux.css"; // navigation, command palette, mobile sheet, smart cards, motion + perf tuning
 import "./styles/Admin.css"; // redesigned Admin Panel UI/UX + Analytics charts
-import "./styles/popups.css"; // popup picker, richer toasts, coloured menu bar (must stay last)
+import "./styles/popups.css"; // popup picker, richer toasts, coloured menu bar
+import "./styles/whatsapp-tick.css"; // WhatsApp-style ticks / switches everywhere (must stay last)
 import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./components/Toast";
 import { ThemeProvider } from "./context/ThemeContext";
