@@ -5,7 +5,68 @@ import Icon from "../../../components/Icons";
 const EXPORT_SIZE = 512;
 const STAGE_SIZE = 280;
 
-// WhatsApp-style interactive 1:1 Logo Cropper (drag, pinch/wheel zoom, rotate, fill/fit)
+// অদৃশ্য/ফাঁকা transparent বর্ডার (যেমন নিচে বা পাশে ফাঁকা PNG স্পেস) অটোমেটিক ট্রিম করে দেয়
+function trimTransparentPadding(img) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h) return null;
+    try {
+        // বড় ইমেজ হলে দ্রুত স্ক্যান করার জন্য max 1024px-এ স্কেল করে স্ক্যান
+        const maxScan = 1024;
+        const scale = Math.min(1, maxScan / Math.max(w, h));
+        const sw = Math.max(1, Math.round(w * scale));
+        const sh = Math.max(1, Math.round(h * scale));
+        const scanCanvas = document.createElement("canvas");
+        scanCanvas.width = sw;
+        scanCanvas.height = sh;
+        const sctx = scanCanvas.getContext("2d", { willReadFrequently: true });
+        sctx.drawImage(img, 0, 0, sw, sh);
+        const { data } = sctx.getImageData(0, 0, sw, sh);
+
+        let minX = sw;
+        let minY = sh;
+        let maxX = -1;
+        let maxY = -1;
+        const ALPHA_MIN = 12;
+
+        for (let y = 0; y < sh; y++) {
+            const row = y * sw * 4;
+            for (let x = 0; x < sw; x++) {
+                if (data[row + x * 4 + 3] > ALPHA_MIN) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+
+        if (maxX < minX || maxY < minY) return null;
+
+        // মূল রেজোলিউশনে বাউন্ডস ম্যাপ করি
+        const sx = Math.max(0, Math.floor(minX / scale));
+        const sy = Math.max(0, Math.floor(minY / scale));
+        const ex = Math.min(w, Math.ceil((maxX + 1) / scale));
+        const ey = Math.min(h, Math.ceil((maxY + 1) / scale));
+        const tw = ex - sx;
+        const th = ey - sy;
+
+        // অন্তত ২% ফাঁকা বর্ডার থাকলেই কেবল ট্রিম করবো
+        if (tw >= w * 0.98 && th >= h * 0.98) return null;
+        if (tw < 8 || th < 8) return null;
+
+        const out = document.createElement("canvas");
+        out.width = tw;
+        out.height = th;
+        const octx = out.getContext("2d");
+        octx.drawImage(img, sx, sy, tw, th, 0, 0, tw, th);
+        return { dataUrl: out.toDataURL("image/png"), w: tw, h: th };
+    } catch {
+        return null;
+    }
+}
+
+// WhatsApp-style interactive 1:1 Logo Cropper (auto-trim transparent gaps, drag, pinch/wheel zoom, rotate, fill/fit)
 export default function LogoCropModal({ file, onCancel, onApply }) {
     const [imgUrl, setImgUrl] = useState("");
     const [nat, setNat] = useState({ w: 0, h: 0 });
@@ -16,13 +77,14 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
     const [exporting, setExporting] = useState(false);
 
     const imgRef = useRef(null);
-    const stageRef = useRef(null);
+    const trimmedOnceRef = useRef(false);
     const dragRef = useRef(null);
     const pinchRef = useRef(null);
 
     useEffect(() => {
         if (!file) return;
         const url = URL.createObjectURL(file);
+        trimmedOnceRef.current = false;
         setImgUrl(url);
         setNat({ w: 0, h: 0 });
         setMode("fill");
@@ -63,8 +125,8 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
             : 1;
 
     const totalScale = baseScale * zoom;
-    const dispW = effW * totalScale;
-    const dispH = effH * totalScale;
+    const renderW = nat.w > 0 ? nat.w * totalScale : 0;
+    const renderH = nat.h > 0 ? nat.h * totalScale : 0;
 
     const clampOffset = (nx, ny, nextScale = totalScale, nextMode = mode) => {
         if (!effW || !effH) return { x: 0, y: 0 };
@@ -78,7 +140,6 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
                 y: Math.max(-maxY, Math.min(maxY, ny))
             };
         }
-        // Fit mode: allow panning inside stage with generous bounds
         const maxX = Math.max(STAGE_SIZE * 0.45, Math.abs(dw - STAGE_SIZE) / 2);
         const maxY = Math.max(STAGE_SIZE * 0.45, Math.abs(dh - STAGE_SIZE) / 2);
         return {
@@ -111,9 +172,8 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
         setOffset({ x: 0, y: 0 });
     };
 
-    // Mouse / Pointer drag
     const onPointerDown = e => {
-        if (e.pointerType === "touch") return; // touch handled below for pinch-zoom
+        if (e.pointerType === "touch") return;
         e.preventDefault();
         e.currentTarget.setPointerCapture?.(e.pointerId);
         dragRef.current = {
@@ -135,7 +195,6 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
         dragRef.current = null;
     };
 
-    // Touch pan + 2-finger pinch zoom
     const onTouchStart = e => {
         if (e.touches.length === 1) {
             const t = e.touches[0];
@@ -194,7 +253,6 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = "high";
 
-            // In Fit mode fill subtle white background so transparent/wide logos never look cut
             if (mode === "fit") {
                 ctx.fillStyle = "#ffffff";
                 ctx.fillRect(0, 0, EXPORT_SIZE, EXPORT_SIZE);
@@ -223,18 +281,17 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
             });
             onApply?.(croppedFile);
         } catch {
-            // Fallback to original file if canvas fails
             onApply?.(file);
         } finally {
             setExporting(false);
         }
     };
 
-    // Shared CSS transform for both stage and mini previews
-    const imgTransform = `translate(-50%, -50%) translate(${offset.x}px, ${offset.y}px) rotate(${rot}deg) scale(${totalScale})`;
-
+    const imgTransform = `translate(-50%, -50%) translate(${offset.x}px, ${offset.y}px) rotate(${rot}deg)`;
     const previewScale = 44 / STAGE_SIZE;
-    const miniTransform = `translate(-50%, -50%) translate(${offset.x * previewScale}px, ${offset.y * previewScale}px) rotate(${rot}deg) scale(${totalScale * previewScale})`;
+    const miniW = renderW * previewScale;
+    const miniH = renderH * previewScale;
+    const miniTransform = `translate(-50%, -50%) translate(${offset.x * previewScale}px, ${offset.y * previewScale}px) rotate(${rot}deg)`;
 
     return createPortal(
         <div className="lcrop-backdrop" role="dialog" aria-modal="true" aria-label="Crop company logo">
@@ -256,7 +313,6 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
 
                 <div className="lcrop-stage-wrap">
                     <div
-                        ref={stageRef}
                         className={`lcrop-stage ${mode === "fit" ? "is-fit" : ""}`}
                         style={{ width: STAGE_SIZE, height: STAGE_SIZE }}
                         onPointerDown={onPointerDown}
@@ -276,18 +332,28 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
                                 draggable={false}
                                 className="lcrop-img"
                                 style={{
-                                    width: nat.w || "auto",
-                                    height: nat.h || "auto",
-                                    transform: imgTransform
+                                    width: renderW ? `${renderW}px` : "auto",
+                                    height: renderH ? `${renderH}px` : "auto",
+                                    transform: imgTransform,
+                                    opacity: nat.w ? 1 : 0
                                 }}
                                 onLoad={e => {
                                     const el = e.currentTarget;
+                                    if (!trimmedOnceRef.current) {
+                                        trimmedOnceRef.current = true;
+                                        const trimmed = trimTransparentPadding(el);
+                                        if (trimmed) {
+                                            setImgUrl(trimmed.dataUrl);
+                                            setNat({ w: trimmed.w, h: trimmed.h });
+                                            setOffset({ x: 0, y: 0 });
+                                            return;
+                                        }
+                                    }
                                     setNat({ w: el.naturalWidth, h: el.naturalHeight });
                                     setOffset({ x: 0, y: 0 });
                                 }}
                             />
                         )}
-                        {/* WhatsApp-style rule-of-thirds grid + circle avatar guide */}
                         <div className="lcrop-grid" aria-hidden="true">
                             <span className="lcrop-corner tl" />
                             <span className="lcrop-corner tr" />
@@ -298,7 +364,6 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
                     </div>
                 </div>
 
-                {/* Controls */}
                 <div className="lcrop-controls">
                     <div className="lcrop-zoom-row">
                         <button
@@ -356,7 +421,6 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
                     </div>
                 </div>
 
-                {/* Live preview of exact square & circle output */}
                 <footer className="lcrop-foot">
                     <div className="lcrop-previews">
                         <div className="lcrop-prev-item">
@@ -365,7 +429,7 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
                                     <img
                                         src={imgUrl}
                                         alt=""
-                                        style={{ width: nat.w, height: nat.h, transform: miniTransform }}
+                                        style={{ width: `${miniW}px`, height: `${miniH}px`, transform: miniTransform }}
                                     />
                                 )}
                             </span>
@@ -377,7 +441,7 @@ export default function LogoCropModal({ file, onCancel, onApply }) {
                                     <img
                                         src={imgUrl}
                                         alt=""
-                                        style={{ width: nat.w, height: nat.h, transform: miniTransform }}
+                                        style={{ width: `${miniW}px`, height: `${miniH}px`, transform: miniTransform }}
                                     />
                                 )}
                             </span>
