@@ -12,27 +12,29 @@ export const LOGO_FALLBACK =
 const LIGHT = `--es-bg:#fff;--es-bd:#dde7f6;--es-tx:#0a1b33;--es-mu:#5f7396;--es-in:#f6f9ff;--es-inb:#c9d8ee;--es-ac:#1a6dff;--es-ac2:#19c3ff;--es-or:#ff6a00;--es-or2:#ffa11f;--es-ring:rgba(26,109,255,.2);--es-err:#d92d38;--es-sh:0 18px 50px rgba(20,70,170,.14);--es-link:#0b57c4`;
 const DARK = `--es-bg:#0b1730;--es-bd:#1c3560;--es-tx:#e8f0ff;--es-mu:#93a9cf;--es-in:#071126;--es-inb:#2a4676;--es-ac:#3d94ff;--es-ac2:#22d0ff;--es-or:#ff8a2a;--es-or2:#ffb347;--es-ring:rgba(61,148,255,.3);--es-err:#ff7b7b;--es-sh:0 24px 60px rgba(0,0,0,.55);--es-link:#7ab8ff;`;
 
-const POP_CSS = `.es-btn svg,.es-plane{width:19px;height:19px;fill:#fff;transition:transform .35s}
-.es-btn:hover svg{transform:translate(4px,-3px) rotate(-8deg)}
-.es-btn:disabled{opacity:.92;cursor:progress;transform:none}
-.es-form.is-busy .es-btn svg,.es-btn:disabled svg,.es-root.is-busy .es-plane{animation:es-fly 1.15s cubic-bezier(.5,0,.75,.4) infinite}
-@keyframes es-fly{0%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}22%{opacity:1;transform:translate(-4px,4px) rotate(-14deg) scale(1)}60%{opacity:1;transform:translate(46px,-32px) rotate(8deg) scale(.8)}78%{opacity:0;transform:translate(84px,-56px) rotate(10deg) scale(.45)}79%{opacity:0;transform:translate(-64px,46px) rotate(-8deg) scale(.45)}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
+const POP_CSS = `.es-btn svg,.es-plane{width:19px;height:19px;fill:#fff;transition:transform .28s ease;will-change:transform}
+.es-btn:hover svg{transform:translate(3px,-3px) scale(1.06)}
+.es-btn:disabled,.es-form.is-busy .es-btn{opacity:.92;cursor:progress;transform:none}
+.es-form.is-busy .es-btn::before,.es-btn:disabled::before,.es-root.is-busy .es-btn::before{content:"";width:18px;height:18px;border-radius:50%;border:2.4px solid rgba(255,255,255,.32);border-top-color:#fff;animation:es-spin .7s linear infinite;flex:none;will-change:transform}
+.es-form.is-busy .es-btn svg,.es-btn:disabled svg,.es-root.is-busy .es-plane{display:none}
+@keyframes es-spin{to{transform:rotate(360deg)}}
 .es-hp{position:absolute;left:-9999px;width:0;height:0;opacity:0}
-.es-done{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:20px;text-align:center;outline:none;background:rgba(5,14,32,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.es-done{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:20px;text-align:center;outline:none;background:rgba(5,14,32,.56);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .es-form>.es-done,.es-root>.es-done{position:fixed;z-index:2147483000}
-.es-form.is-sent>.es-done,.es-root.is-sent>.es-done{display:flex;animation:es-fade .28s both}
-.es-pop{position:relative;width:100%;max-width:368px;padding:34px 24px 24px;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.42);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:es-pop .5s cubic-bezier(.34,1.56,.64,1) both}
+.es-form.is-sent>.es-done,.es-root.is-sent>.es-done{display:flex;animation:es-fade .25s ease-out both}
+.es-pop{position:relative;width:100%;max-width:368px;padding:34px 22px 24px;overflow:hidden;color:var(--es-tx);background:var(--es-bg);border:1px solid var(--es-bd);border-radius:26px;box-shadow:0 28px 72px rgba(0,0,0,.38);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:es-pop .44s cubic-bezier(.22,1.25,.36,1) both;will-change:transform,opacity}
 .es-pop>*{position:relative;z-index:1}
-.es-close{position:absolute;top:14px;right:14px;z-index:3;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--es-tx);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:.68;transition:opacity .15s,background .15s}
+.es-close{position:absolute;top:12px;right:12px;z-index:3;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--es-tx);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:.68;transition:opacity .15s,background .15s}
 .es-close:hover{opacity:1;background:rgba(148,163,184,.16)}
-.es-pop h3{margin:6px 0 18px;font-size:20px;font-weight:800;letter-spacing:-.01em;color:var(--es-tx);animation:es-up .4s .1s both}
-.es-check{position:relative;width:128px;height:128px;margin:0 auto 18px;display:grid;place-items:center}
-.es-ok-circle{position:relative;width:96px;height:96px;border-radius:50%;background:#10c965;box-shadow:0 12px 30px rgba(16,201,101,.34);overflow:hidden;display:grid;place-items:center;animation:es-ok-pulse 3.4s ease-in-out infinite}
-.es-ok-plane{position:absolute;width:44px;height:44px;fill:#fff;animation:es-ok-plane 3.4s cubic-bezier(.45,0,.25,1) infinite}
+.es-pop h3{margin:8px 0 18px;font-size:clamp(16px,4.5vw,19.5px);font-weight:800;letter-spacing:-.015em;line-height:1.25;white-space:nowrap;color:var(--es-tx);animation:es-up .38s .08s ease-out both}
+.es-check{position:relative;width:132px;height:132px;margin:0 auto 18px;display:grid;place-items:center}
+.es-ok-ring{position:absolute;width:96px;height:96px;border-radius:50%;border:2.5px solid #10c965;opacity:0;pointer-events:none;animation:es-ok-ring 3.4s ease-out infinite;will-change:transform,opacity}
+.es-ok-circle{position:relative;width:96px;height:96px;border-radius:50%;background:#10c965;overflow:hidden;display:grid;place-items:center;animation:es-ok-pulse 3.4s ease-in-out infinite;will-change:transform}
+.es-ok-plane{position:absolute;width:44px;height:44px;fill:#fff;animation:es-ok-plane 3.4s cubic-bezier(.45,0,.25,1) infinite;will-change:transform,opacity}
 .es-ok-tick{position:absolute;width:48px;height:48px;overflow:visible}
 .es-ok-tick path{fill:none;stroke:#fff;stroke-width:4.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:46;stroke-dashoffset:46;animation:es-ok-tick 3.4s ease-in-out infinite}
 .es-ok-rays{position:absolute;inset:0;pointer-events:none}
-.es-ok-rays i{position:absolute;left:50%;top:50%;width:3px;height:10px;margin:-5px 0 0 -1.5px;border-radius:99px;background:#10c965;opacity:0;animation:es-ok-ray 3.4s ease-out infinite}
+.es-ok-rays i{position:absolute;left:50%;top:50%;width:3px;height:10px;margin:-5px 0 0 -1.5px;border-radius:99px;background:#10c965;opacity:0;animation:es-ok-ray 3.4s ease-out infinite;will-change:transform,opacity}
 .es-ok-rays i:nth-child(1){--a:0deg}
 .es-ok-rays i:nth-child(2){--a:36deg}
 .es-ok-rays i:nth-child(3){--a:72deg}
@@ -43,17 +45,18 @@ const POP_CSS = `.es-btn svg,.es-plane{width:19px;height:19px;fill:#fff;transiti
 .es-ok-rays i:nth-child(8){--a:252deg}
 .es-ok-rays i:nth-child(9){--a:288deg}
 .es-ok-rays i:nth-child(10){--a:324deg}
-@keyframes es-ok-pulse{0%,100%{transform:scale(1)}46%{transform:scale(1.06)}56%{transform:scale(.97)}64%{transform:scale(1)}}
-@keyframes es-ok-plane{0%{opacity:0;transform:translate(-46px,42px) scale(.45) rotate(-8deg)}14%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}32%{opacity:1;transform:translate(-3px,3px) scale(.96) rotate(-6deg)}46%{opacity:1;transform:translate(46px,-42px) scale(.55) rotate(8deg)}50%,100%{opacity:0;transform:translate(60px,-56px) scale(.35) rotate(10deg)}}
+@keyframes es-ok-pulse{0%,100%{transform:scale(1)}46%{transform:scale(1.06)}55%{transform:scale(.96)}64%{transform:scale(1)}}
+@keyframes es-ok-ring{0%,44%{opacity:0;transform:scale(.95)}52%{opacity:.55;transform:scale(1.1)}74%,100%{opacity:0;transform:scale(1.48)}}
+@keyframes es-ok-plane{0%{opacity:0;transform:translate(-46px,42px) scale(.42) rotate(-8deg)}14%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}32%{opacity:1;transform:translate(-3px,3px) scale(.95) rotate(-5deg)}46%{opacity:1;transform:translate(46px,-42px) scale(.52) rotate(8deg)}50%,100%{opacity:0;transform:translate(60px,-56px) scale(.35) rotate(10deg)}}
 @keyframes es-ok-tick{0%,47%{stroke-dashoffset:46;opacity:0}50%{stroke-dashoffset:46;opacity:1}64%{stroke-dashoffset:0;opacity:1}88%{stroke-dashoffset:0;opacity:1}95%,100%{stroke-dashoffset:0;opacity:0}}
 @keyframes es-ok-ray{0%,45%{opacity:0;transform:rotate(var(--a)) translateY(-48px) scaleY(.4)}54%{opacity:1;transform:rotate(var(--a)) translateY(-56px) scaleY(1)}66%,100%{opacity:0;transform:rotate(var(--a)) translateY(-64px) scaleY(.3)}}
 @keyframes es-fade{from{opacity:0}to{opacity:1}}
-@keyframes es-pop{0%{opacity:0;transform:translateY(22px) scale(.86)}100%{opacity:1;transform:none}}
-.es-pop p{margin:0 auto 20px;max-width:290px;font-size:14.5px;line-height:1.55;color:var(--es-mu);animation:es-up .4s .18s both}
-.es-again{display:block;width:100%;padding:12px 18px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(110deg,#10c965,#0ea854);border:0;border-radius:14px;cursor:pointer;box-shadow:0 10px 22px rgba(16,201,101,.28);transition:transform .15s,box-shadow .2s;animation:es-up .4s .25s both}
-.es-again:hover{transform:translateY(-2px);box-shadow:0 14px 26px rgba(16,201,101,.36)}
+@keyframes es-pop{0%{opacity:0;transform:translateY(20px) scale(.88)}100%{opacity:1;transform:none}}
+.es-pop p{margin:0 auto 20px;max-width:290px;font-size:14.5px;line-height:1.55;color:var(--es-mu);animation:es-up .38s .16s ease-out both}
+.es-again{display:block;width:100%;padding:12px 18px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(110deg,#10c965,#0ea854);border:0;border-radius:14px;cursor:pointer;box-shadow:0 10px 22px rgba(16,201,101,.26);transition:transform .15s ease;animation:es-up .38s .22s ease-out both}
+.es-again:hover{transform:translateY(-2px)}
 .es-again:active{transform:translateY(0)}
-@keyframes es-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}`;
+@keyframes es-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}`;
 
 export const ES_CSS = `.es-form{${LIGHT}}
 @media (prefers-color-scheme:dark){.es-form:not([data-theme="light"]){${DARK}}}
@@ -356,7 +359,7 @@ const icon = (name, pad) => ICON[name].map(l => pad + l).join("\n");
 
 // Telegram-style paper plane (used in every "Send" button)
 const PLANE =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.2 2.9 10.4c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-2.7 4.6 3.4c.8.6 1.9.1 2.1-.8L23.4 4.9c.2-1.1-.8-1.9-1.9-1.7z" /><path d="M8.4 14.2 18.6 6.6l-7.7 9.6z" fill="#0b57c4" opacity=".4" /></svg>';
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 2.6a.9.9 0 0 0-1-.2L2.7 10.1a.9.9 0 0 0 .1 1.7l6.9 2.5 2.5 6.9a.9.9 0 0 0 1.7.1l7.7-17.7a.9.9 0 0 0-.2-1zM10.8 13.2l7.2-7.2-4.6 10.7-1.6-4.4a.9.9 0 0 0-.5-.5l-4.4-1.6 10.7-4.6-7.2 7.2.4.4z" /></svg>';
 
 // Success popup: big animated tick + "Send another message".
 // cls = "class" (HTML/Vue/Svelte/Angular) or "className" (React);
@@ -368,9 +371,10 @@ const donePopup = ({ cls = "class", again = "", root = "", pad = "" } = {}) =>
         `    <button type="button" ${cls}="es-close" aria-label="Close"${again ? " " + again : ""}>&times;</button>`,
         `    <h3>Submitted Form Successfully 🥳</h3>`,
         `    <div ${cls}="es-check" aria-hidden="true">`,
+        `      <span ${cls}="es-ok-ring"></span>`,
         `      <div ${cls}="es-ok-rays">${"<i></i>".repeat(10)}</div>`,
         `      <div ${cls}="es-ok-circle">`,
-        `        <svg ${cls}="es-ok-plane" viewBox="0 0 24 24"><path d="M21.5 3.2 2.9 10.4c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-2.7 4.6 3.4c.8.6 1.9.1 2.1-.8L23.4 4.9c.2-1.1-.8-1.9-1.9-1.7z" /></svg>`,
+        `        <svg ${cls}="es-ok-plane" viewBox="0 0 24 24"><path d="M21.4 2.6a.9.9 0 0 0-1-.2L2.7 10.1a.9.9 0 0 0 .1 1.7l6.9 2.5 2.5 6.9a.9.9 0 0 0 1.7.1l7.7-17.7a.9.9 0 0 0-.2-1zM10.8 13.2l7.2-7.2-4.6 10.7-1.6-4.4a.9.9 0 0 0-.5-.5l-4.4-1.6 10.7-4.6-7.2 7.2.4.4z" /></svg>`,
         `        <svg ${cls}="es-ok-tick" viewBox="0 0 52 52"><path d="M14 27l8 8 16-18" /></svg>`,
         `      </div>`,
         `    </div>`,
