@@ -142,9 +142,9 @@ export const deliverJob = async id => {
     }
 };
 
-// ইমেইল আগে DB তে pending সেভ, তারপর পাঠানো।
-// waitMs > 0 হলে (OTP) সর্বোচ্চ ততক্ষণ অপেক্ষা করে — এর মধ্যে না গেলেও request সফল ধরা হয়,
-// আর ইমেইল ব্যাকগ্রাউন্ডে retry হতে থাকে। DB তে সেভই না হলে তবেই error।
+// Save the email as pending in the database before attempting delivery.
+// When waitMs > 0 (for OTP), wait for at most that duration; the request is still considered successful
+// if delivery does not finish in time, while background retries continue. Return an error only if the job cannot be saved.
 export const queueMail = async ({ kind, to, subject, html, fromName, replyTo, ttlMs, waitMs = 0 }) => {
     const job = await MailJob.create({
         kind,
