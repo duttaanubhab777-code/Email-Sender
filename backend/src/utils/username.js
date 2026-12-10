@@ -17,7 +17,7 @@ export const usernameFromEmail = email => {
     return base;
 };
 
-// নেওয়া থাকলে শেষে সংখ্যা জুড়ে ফাঁকা username বের করে
+// If the username is already taken, append a number to find an available one.
 export const findFreeUsername = async base => {
     let candidate = base;
     for (let i = 0; i < 10; i++) {
