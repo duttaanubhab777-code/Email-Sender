@@ -9,11 +9,11 @@ import net from "node:net";
 //   • X-Forwarded-For can be spoofed by supplying a custom value (Render appends its own value at the end).
 // Solution: Use Cloudflare's `CF-Connecting-IP` header, which visitors cannot modify themselves.
 //
-// কোন header বিশ্বাস করা হবে:
+// Trusted headers:
 //   CLIENT_IP_HEADER=cf-connecting-ip   (Render এ এটা নিজে নিজেই ধরে নেওয়া হয়, কিছু সেট করতে হয় না)
-//   CLIENT_IP_HEADER=x-real-ip          (অন্য কোনো host এ চাইলে)
-//   CLIENT_IP_HEADER=none               (কোনো header বিশ্বাস নয়; শুধু req.ip / TRUST_PROXY)
-// local এ কিছুই সেট না থাকলে সরাসরি connection এর IP-ই নেওয়া হয়।
+//   CLIENT_IP_HEADER=x-real-ip          (for another host, if needed)
+//   CLIENT_IP_HEADER=none               (trust no header; use req.ip / TRUST_PROXY only)
+// If nothing is configured locally, use the IP address of the direct connection.
 // =====================================================================
 
 const trustedHeader = () => {
