@@ -82,7 +82,7 @@ const clearStore = () => {
 };
 
 // GET /kill-switch/options · POST /start · /confirm · /resend-otp · /verify-otp · /execute
-// ইচ্ছে করেই কোনো cancel route নেই: timer শুরু হলে আর থামানো যায় না
+// There is intentionally no cancel route; once the timer starts, it cannot be stopped.
 export default function KillSwitch() {
     const { user } = useAuth();
     const {
