@@ -1,4 +1,4 @@
-// Approval এর action গুলোর নাম + target বানানোর নিয়ম (ব্যাকএন্ডের সাথে হুবহু)
+// Approval action labels and target-generation rules (must match the backend exactly).
 export const ACTION_LABEL = {
   create_admin: "Create an admin",
   make_admin: "Promote user to admin",
