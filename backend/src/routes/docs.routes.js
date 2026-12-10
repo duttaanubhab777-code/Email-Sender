@@ -119,7 +119,7 @@ docsApiRouter.get("/meta", async (req, res, next) => {
     }
 });
 
-// "PDF download" চাপলে পেজ এটা ডাকে। একই IP থেকে ৩ মিনিটে একবারই গোনা হয় (বারবার চাপলে সংখ্যা ফুলে না ওঠে)
+// Called when the user clicks "PDF download". Count at most one download per IP every three minutes to prevent repeated clicks from inflating the total.
 docsApiRouter.post(
     "/download",
     rateLimit({ name: "docs-dl-burst", windowMs: 3 * 60 * 1000, max: 1 }),
