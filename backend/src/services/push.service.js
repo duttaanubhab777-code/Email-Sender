@@ -82,7 +82,7 @@ const clip = (v, n) => {
     return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 };
 
-// ফোনের notification এ যা দেখা যাবে: শিরোনাম (কী হয়েছে) + নিচে কারণ + বিবরণ
+// Content displayed in the phone notification: title (what happened), reason, and details.
 const buildPayload = (n, badge) => {
     if (n.alert) {
         return {
@@ -182,8 +182,8 @@ export const pushNotifications = async docs => {
     }
 };
 
-// "Send test" বাটনের জন্য — database এ notification না বানিয়ে শুধু এই ইউজারের ডিভাইসগুলোতে
-// force: true মানে অ্যাপ সামনে খোলা থাকলেও notification bar এ দেখাতে হবে (test এ সবসময় তাই হয়)
+// Used by the "Send test" button. Sends to this user's devices without creating a database notification.
+// force: true displays the notification in the system tray even when the app is in the foreground; tests always use this behavior.
 export const pushTest = async userId => {
     if (!(await init())) return { sent: 0, devices: 0, configured: false, failures: [] };
     const subs = await PushSubscription.find({ user: userId }).lean();
