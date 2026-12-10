@@ -16,7 +16,7 @@ const getTransporter = () =>
         socketTimeout: 30_000
     }));
 
-// Kill switch এর পরে নতুন করে connection নেওয়ার জন্য
+// Create a fresh connection after the kill switch is deactivated.
 export const resetMailer = () => {
     transporter?.close?.();
     transporter = undefined;
@@ -99,7 +99,7 @@ const sendViaRelay = async ({ to, subject, html, fromName, replyTo }) => {
     try {
         data = JSON.parse(text);
     } catch {
-        /* relay এর বদলে অন্য কোনো (HTML) error পেজ এসেছে */
+        /* The relay returned a non-JSON (HTML) error page instead. */
     }
     if (!res.ok || data?.ok !== true) {
         const reason = data?.error || (res.status === 404 ? "relay URL ভুল (শেষে /send আছে?)" : text);
