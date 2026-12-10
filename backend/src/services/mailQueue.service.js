@@ -13,13 +13,13 @@ import {
 // ---- কিউ কীভাবে কাজ করে ----
 // ১. ফর্ম এলে মেসেজ আগে DB তে "pending" হিসেবে সেভ হয় → ভিজিটর সাথে সাথে সাড়া পায়।
 //    OTP / notification ইমেইলও একইভাবে আগে DB (mailjobs) তে সেভ হয়।
-// ২. সাথে সাথেই পাঠানোর চেষ্টা হয়। ব্যর্থ হলে ছোট backoff দিয়ে আবার "pending" এ ফেরে।
-// ৩. server জেগে থাকলে worker প্রতি ৩০ সেকেন্ডে বাকিগুলো পাঠায়।
-// ৪. 🔑 Render ঘুমিয়ে থাকলে কোনো timer চলে না। তাই server যখনই জাগে (ফর্ম খোলা, কেউ সাইটে ঢোকা,
-//    deploy, cron) — ২ সেকেন্ড পরেই একটা "জোর করা" sweep চলে: backoff এর অপেক্ষা বাতিল করে
-//    জমে থাকা সব ইমেইল এখনই পাঠায়। আগে এটা না থাকায় জেগেও পুরনো মেইল ঘণ্টার পর ঘণ্টা আটকে থাকত।
-// ৫. পাঠানোর সময় "sending" lock থাকে; server মাঝপথে বন্ধ হলে lock পরে ছেড়ে দেওয়া হয়।
-// সব মিলিয়ে: মেসেজ কখনো হারায় না (at-least-once)।
+// 2. Delivery is attempted immediately. If it fails, the job returns to "pending" with a short backoff.
+// 3. While the server is awake, a worker processes the remaining jobs every 30 seconds.
+// 4. 🔑 Render does not run timers while the server is asleep. Whenever the server wakes (form opened, site visit,
+//    deployment, or cron), a forced sweep starts after two seconds, bypassing the backoff and processing queued emails.
+//    Without this sweep, older messages could remain stuck for hours even after the server woke up.
+// 5. A "sending" lock is held during delivery and released later if the server stops unexpectedly.
+// Together, these steps provide at-least-once delivery; messages are not silently lost.
 
 const SUB_MAX_ATTEMPTS = 8;
 // ব্যর্থতার পরে অপেক্ষা: Render ১৫ মিনিট পরে ঘুমায়, তাই শুরুর ধাপগুলো ছোট রাখা হয়েছে
