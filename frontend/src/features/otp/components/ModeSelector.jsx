@@ -3,7 +3,7 @@ import Icon from "../../../components/Icons";
 import { OTP_MODES } from "../../../lib/hostProfiles";
 import OtpSheetModal from "./OtpSheetModal";
 
-// ধাপ ১ (মোড পিকার — ১টা কমপ্যাক্ট কার্ড) + ধাপ ২ (কানেকশন টাইপ ব্যাজ + Switch পপআপ)
+// Step 1 (compact mode-picker card) + Step 2 (connection-type badge and Switch popup).
 export default function ModeSelector({
     mode,
     onChangeMode,
@@ -74,7 +74,7 @@ export default function ModeSelector({
                 </button>
             </div>
 
-            {/* ধাপ ২: Connection Type — হোস্ট থেকে স্বয়ংক্রিয়ভাবে সেট, শুধু রিড-অনলি ব্যাজ + Switch */}
+            {/* Step 2: Connection Type is detected automatically from the host; show a read-only badge and Switch action. */}
             <div className="otp-transport-summary">
                 <div className="otp-transport-info">
                     <span
