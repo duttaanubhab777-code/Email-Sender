@@ -12,7 +12,7 @@ const timeFmt = new Intl.DateTimeFormat("en-GB", {
 export const fmtDate = d => (d ? dateFmt.format(new Date(d)) : "—");
 export const fmtDateTime = d =>
     d ? `${dateFmt.format(new Date(d))}, ${timeFmt.format(new Date(d))}` : "—";
-// তারিখ + সময় সেকেন্ড সহ (email / login এর ঠিক কখন তা বোঝাতে)
+// Format the date and time with seconds to show the exact time of an email or login.
 const stampFmt = new Intl.DateTimeFormat("en-GB", {
     weekday: "short",
     day: "numeric",
@@ -49,7 +49,7 @@ export const maskKey = k =>
         ? `${k.slice(0, 14)}${"•".repeat(10)}${k.slice(-4)}`
         : k || "";
 
-// ব্যাকএন্ডের usernameFromEmail এর মতো: @ এর আগের অংশ, শুধু a-z 0-9 . _ -, সর্বোচ্চ ১৬
+// Match the backend's usernameFromEmail behavior: use the part before @, allow only a-z, 0-9, ., _, and -, and limit it to 16 characters.
 export function usernameFromEmail(email) {
     const local = String(email || "")
         .split("@")[0]
