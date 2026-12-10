@@ -402,7 +402,7 @@ function SetupStage({ opts, isSuper, onStarted }) {
     );
 }
 
-// ---------- ধাপ ২: "are you sure?" -> yes হলে email এ OTP যায় ----------
+// ---------- Step 2: Confirm "Are you sure?"; selecting yes sends an OTP by email. ----------
 function Confirm1Stage({ session, onFail, onSent, onAborted }) {
     const toast = useToast();
     const [yes, setYes] = useState("");
