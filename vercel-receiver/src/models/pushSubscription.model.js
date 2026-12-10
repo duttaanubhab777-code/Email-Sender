@@ -20,7 +20,7 @@ const pushSubscriptionSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-// অ্যাপ খুললেই updatedAt নতুন হয়। ৯০ দিন কেউ না খুললে পুরনো ডিভাইস নিজে নিজেই মুছে যাবে
+// updatedAt is refreshed whenever the app is opened. Devices unused for 90 days are removed automatically.
 pushSubscriptionSchema.index({ updatedAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
 
 export const PushSubscription = mongoose.model("PushSubscription", pushSubscriptionSchema);
