@@ -200,8 +200,8 @@ const deleteUsersByRole = async role => {
     await User.deleteMany({ _id: { $in: ids } });
 };
 
-// wipe এর পরে server নিজেই নতুন করে তৈরি হয় — হাতে restart দিতে হয় না।
-// database drop হলে collection + index দুটোই চলে যায়, তাই আবার বানাতে হয়।
+// The server recovers automatically after a wipe; no manual restart is required.
+// Dropping the database also removes its collections and indexes, so they must be recreated.
 const recoverAfterWipe = async () => {
     resetRateLimits();
     resetMailer();
@@ -227,7 +227,7 @@ const runKill = async () => {
     );
 
     if (!doc) {
-        // এর মানে database আগের চেষ্টাতেই drop হয়ে গেছে — নতুন করে সাজিয়ে gate খুলে দেওয়া
+        // The database was already dropped during the previous attempt; rebuild it and reopen the gate.
         await recoverAfterWipe();
         state = null;
         running = false;
