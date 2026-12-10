@@ -1,7 +1,7 @@
 // =====================================================
-// Adaptive performance — ডিভাইস দুর্বল বা ফ্রেম কম হলে ভারী ইফেক্ট নিজে থেকেই বন্ধ করে।
-// <html data-perf="lite"> বসে গেলে CSS (console-ux.css) blur / infinite animation বন্ধ করে দেয়।
-// কোনো লাইব্রেরি লাগে না; ~1 সেকেন্ড rAF মেপে সিদ্ধান্ত নেয়।
+// Adaptive performance: automatically disables heavy effects on slower devices or when frame rates drop.
+// When <html data-perf="lite"> is set, console-ux.css disables blur and infinite animations.
+// No library is required; the decision is based on approximately one second of requestAnimationFrame measurements.
 // =====================================================
 
 const KEY = "es-perf";
@@ -12,7 +12,7 @@ function apply(mode) {
     try {
         localStorage.setItem(KEY, mode);
     } catch {
-        /* ইগনোর */
+        /* Ignore this error. */
     }
 }
 
@@ -60,5 +60,5 @@ export function initPerf() {
     if (document.readyState === "complete") begin();
     else window.addEventListener("load", begin, { once: true });
 
-    // ট্যাব লুকানো থাকলে মাপ নষ্ট হয়, তাই আবার ফিরলে নতুন করে না মেপে আগেরটাই রাখি
+    // Measurements are unreliable while the tab is hidden, so retain the previous result when the tab becomes visible again.
 }

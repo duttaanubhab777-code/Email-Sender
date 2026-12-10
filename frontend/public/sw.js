@@ -25,7 +25,7 @@ self.addEventListener("install", event => {
     event.waitUntil(
         (async () => {
             const cache = await caches.open(STATIC_CACHE);
-            // একটা ফাইল না পেলেও install আটকাবে না
+            // A missing file must not prevent service worker installation.
             await Promise.all(PRECACHE.map(u => cache.add(u).catch(() => {})));
             await self.skipWaiting();
         })()
@@ -61,9 +61,9 @@ self.addEventListener("fetch", event => {
     if (req.method !== "GET") return;
 
     const url = new URL(req.url);
-    if (url.origin !== self.location.origin) return; // API অন্য origin এ — একদম ছোঁয়া হয় না
+    if (url.origin !== self.location.origin) return; // Requests to APIs on other origins are never intercepted.
     if (req.headers.has("range")) return;
-    if (url.pathname.startsWith("/api/")) return; // API সবসময় সরাসরি network এ
+    if (url.pathname.startsWith("/api/")) return; // API requests always go directly to the network.
 
     // পেজ খোলা: network আগে; offline হলে offline.html
     if (req.mode === "navigate") {

@@ -38,7 +38,7 @@ const submissionSchema = new mongoose.Schema(
             type: String,
             default: null
         },
-        // ফর্মটা কোন পেজ থেকে পূরণ হয়েছে — পুরো লিংক (localhost হলে port সহ)। পুরনো মেসেজে null
+        // Full URL of the page where the form was submitted (including the port for localhost); null for older messages.
         sourceUrl: {
             type: String,
             default: null

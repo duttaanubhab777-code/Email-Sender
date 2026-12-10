@@ -9,8 +9,8 @@ const STEPS = [
     "Almost there…"
 ];
 
-// পুরো স্ক্রিনের অ্যানিমেটেড লোডার: ঘুরন্ত রিং + কক্ষপথে ঘোরা বিন্দু + উড়ন্ত প্লেন + প্রগ্রেস বার।
-// Render-এর ফ্রি সার্ভার ঘুমিয়ে থাকলে জাগতে দেরি হয়, তাই ৬ সেকেন্ডের বেশি লাগলে একটা হিন্ট দেখায়।
+// Full-screen animated loader with a rotating ring, orbiting dot, flying plane, and progress bar.
+// Render's free server may take time to wake from sleep, so a hint appears if loading takes longer than six seconds.
 export default function Splash({ text }) {
     const [step, setStep] = useState(0);
     const [slow, setSlow] = useState(false);

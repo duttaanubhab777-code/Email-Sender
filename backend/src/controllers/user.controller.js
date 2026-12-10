@@ -38,8 +38,8 @@ import {
     USERNAME_REGEX
 } from "../constants.js";
 
-// BUG FIX: আগে cookie তে maxAge ছিল না, মানে এগুলো "session cookie" — browser/PWA বন্ধ করলেই (বিশেষ করে ফোনে)
-// মুছে যেত, তাই refresh token 10 দিন বাঁচলেও cookie নিজেই হারিয়ে যেত। এখন token এর আয়ুর সমান maxAge দেওয়া আছে।
+// BUG FIX: Cookies previously had no maxAge and were therefore session cookies. Closing the browser or PWA
+// (especially on mobile) removed them even when the refresh token was valid for 10 days. Their maxAge now matches the token lifetime.
 const baseCookie = { httpOnly: true, secure: true, sameSite: "lax", path: "/" };
 const cookieOptions = baseCookie; // clearCookie এর জন্য (maxAge ছাড়া)
 const accessCookie = () => ({ ...baseCookie, maxAge: accessTtlMs() });
@@ -537,8 +537,8 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     const cookies = [["accessToken", accessToken, accessCookie()]];
     const out = { accessToken };
 
-    // refresh token প্রতিবার বদলানো হয় না (আগে বদলাত — cold start এ response হারালে পুরনোটা অচল হয়ে logout হয়ে যেত)।
-    // শুধু আয়ুর অর্ধেক পেরোলে নতুন দেওয়া হয় (10 দিন sliding), অথবা পুরনো token grace এ চললে।
+    // The refresh token is not rotated on every request. Previously, a lost response during a cold start could invalidate
+    // the old token and log the user out. A new token is issued only after half its lifetime has elapsed (10-day sliding window), or while the previous token is in its grace period.
     const msLeft = decoded.exp * 1000 - now;
     if (session.legacy || usedPrev || msLeft < refreshTtlMs() / 2) {
         const refreshToken = user.genarateRefreshToken(session.sid);

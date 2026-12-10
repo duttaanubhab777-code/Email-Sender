@@ -1,6 +1,6 @@
-/* Sync DM OTP কার্ড — Sync অ্যাপের আসল OtpCard (business.css) থেকে হুবহু নেওয়া নিয়ম।
-   Sync-এর মতো একই ফন্ট (Inter + Hind Siliguri), একই সাইজ ও একই CSS-ভ্যারিয়েবল প্যালেট।
-   `.sdm` স্কোপের ভেতরে থাকে, তাই Email Sender-এর অন্য UI-এর সাথে মেশে না। */
+/* Sync DM OTP card — styles adapted directly from the original OtpCard in the Sync app (business.css).
+   Uses the same fonts (Inter + Hind Siliguri), sizing, and CSS variable palette as Sync.
+   Scoped under `.sdm` so it does not affect other Email Sender UI elements. */
 @import url("https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap");
 
 .sdm {
@@ -200,7 +200,7 @@
     line-height: 1.35;
 }
 
-/* লেআউট ভ্যারিয়েন্ট */
+/* Layout variants. */
 .sdm .sync-bizmsg-card.is-layout-terminal { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 .sdm .sync-bizmsg-card.is-layout-ticket .sync-otpcard-code-row,
 .sdm .sync-bizmsg-card.is-layout-ticket .sync-card-code-box { border-style: dashed; border-width: 2px; }

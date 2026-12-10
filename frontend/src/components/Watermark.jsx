@@ -1,6 +1,6 @@
 import badge from "../assets/logo-mark.png";
 
-// পেজের নিচে সুন্দর in-flow ফুটার ক্রেডিট — কোনো লেখা বা মডালকে ঢাকে না, তবু সব পেজে পরিষ্কার দেখা যায়
+// A clean, in-flow footer credit at the bottom of the page; it stays visible without covering content or modals.
 export default function Watermark() {
     return (
         <footer className="wm-wrap" aria-label="Creator credit">

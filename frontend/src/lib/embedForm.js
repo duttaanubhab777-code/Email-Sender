@@ -1,9 +1,9 @@
 import { BASE_URL } from "../services/api";
 import { formatCss } from "./formatCode";
 
-// Cloudinary তে আপলোড করা badge logo (ছবি যেন কখনো না ভাঙে)।
-// ফর্মের হেডারে বড় করে দেখানো হয় (160px), তাই আগের 64px এর বদলে বড় সাইজ চাওয়া হয়েছে।
-// বড় সাইজ না পেলে নিজে থেকে আগের ছোট লিংকে ফিরে যায় (onerror fallback)।
+// Badge logo uploaded to Cloudinary, with a fallback to prevent a broken image.
+// It appears prominently in the form header (160 px), so a larger image is used instead of the previous 64 px version.
+// If the larger image is unavailable, the browser falls back to the previous smaller URL through onerror.
 export const LOGO_URL =
     "https://res.cloudinary.com/khvkgpxq/image/upload/v1791965885/badge-logo-320.png";
 export const LOGO_FALLBACK =
@@ -523,7 +523,7 @@ ${logoImg("    ", logo, { before: [], after: [`alt=""`] })}
 </form>`;
 
 // Always a full (absolute) URL, because the form is pasted on other sites
-// VITE_MAIL_URL (যেমন https://my-receiver.vercel.app/api/v1) দিলে ফর্মের snippet গুলো Render এর বদলে Vercel এ পাঠাবে
+// Setting VITE_MAIL_URL (for example, https://my-receiver.vercel.app/api/v1) directs form snippets to Vercel instead of Render.
 export const endpoint = () =>
     new URL(
         `${(import.meta.env.VITE_MAIL_URL || BASE_URL).replace(/\/$/, "")}/mail/send`,

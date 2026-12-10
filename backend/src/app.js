@@ -11,11 +11,11 @@ import { getClientIp } from "./utils/clientIp.js";
 const app = express();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// build করা frontend (npm run build)। থাকলে এই একই server-ই পুরো সাইট দেখায় — আলাদা hosting লাগে না
+// Serves the built frontend (npm run build) from this server when available, so separate hosting is not required.
 const FRONTEND_DIST = path.resolve(__dirname, "../../frontend/dist");
 const HAS_FRONTEND = fs.existsSync(path.join(FRONTEND_DIST, "index.html"));
 
-// proxy এর পেছনে (Render, Railway ইত্যাদি) থাকলে .env তে TRUST_PROXY=1 দিন, নাহলে সঠিক IP পাওয়া যাবে না
+// When running behind a proxy (Render, Railway, etc.), set TRUST_PROXY=1 in .env to obtain the correct client IP.
 if (process.env.TRUST_PROXY) {
     const v = process.env.TRUST_PROXY;
     app.set(
@@ -24,8 +24,8 @@ if (process.env.TRUST_PROXY) {
     );
 }
 
-// সবার আগে ভিজিটরের আসল IP বসিয়ে দেওয়া — এরপর req.ip সব জায়গায় (login history, register,
-// rate limit, ফর্মের মেসেজ) ঠিক IP দেয়। না হলে Render এ সবার IP একই (10.x) দেখাত।
+// Resolve the visitor's actual IP first so req.ip is accurate throughout login history, registration,
+// rate limiting, and form submissions. Otherwise, Render may report the same internal (10.x) IP for everyone.
 app.use((req, res, next) => {
     Object.defineProperty(req, "ip", {
         value: getClientIp(req),
@@ -37,7 +37,7 @@ app.use((req, res, next) => {
 });
 
 const appCors = cors({ origin: process.env.CORS_ORIGIN, credentials: true });
-const mailCors = cors({ origin: "*" }); // শুধু API key-ওয়ালা mail route
+const mailCors = cors({ origin: "*" }); // Mail routes authenticated with an API key only.
 
 app.use((req, res, next) =>
     req.path.startsWith("/api/v1/mail") || req.path.startsWith("/api/v1/otp/")
@@ -45,7 +45,7 @@ app.use((req, res, next) =>
         : appCors(req, res, next)
 );
 
-// Kill switch চালু থাকলে পুরো সাইট এখানেই বন্ধ (CORS এর পরে, যাতে frontend 503 পড়তে পারে)
+// Stop the entire site here when the kill switch is active. This runs after CORS so the frontend can receive the 503 response.
 app.use(killGate);
 
 app.use(express.json({ limit: "320kb" }));
@@ -80,7 +80,7 @@ app.use("/api/v1/docs", docsApiRouter);
 app.use("/api/v1/otp-apps", otpAppRouter);
 app.use("/api/v1/otp", otpPublicRouter);
 
-// README থেকে বানানো বই — React router এর আগে বসাতে হবে, নাহলে catch-all এটাকে খেয়ে ফেলবে
+// Serve the book generated from the README before the React router; otherwise, the catch-all route would intercept it.
 app.use("/docs", docsPageRouter);
 
 // ---- frontend (React) একই server থেকে ----
@@ -92,13 +92,13 @@ if (HAS_FRONTEND) {
                 if (file.includes(`${path.sep}assets${path.sep}`)) {
                     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
                 } else {
-                    // sw.js, manifest, আইকন — নতুন deploy এর পর যেন পুরনো না আটকে থাকে
+                    // Avoid caching sw.js, the manifest, and icons so updates are available after a new deployment.
                     res.setHeader("Cache-Control", "no-cache");
                 }
             }
         })
     );
-    // /api বাদে বাকি সব GET → React router (যেমন /login, /users/dashboard এ refresh দিলেও কাজ করবে)
+    // Forward all GET requests except /api to the React router, allowing routes such as /login and /users/dashboard to work on refresh.
     app.get(/^\/(?!api\/).*/, (req, res) => {
         res.set("Cache-Control", "no-cache");
         res.sendFile(path.join(FRONTEND_DIST, "index.html"));
@@ -112,7 +112,7 @@ app.use((req, res) =>
         .json({ statusCode: 404, success: false, message: "Route not found" })
 );
 
-// সব error JSON আকারে
+// Return all errors as JSON.
 app.use((err, req, res, next) => {
     let status = err.statusCode || err.status || 500;
     if (err.name === "MulterError") status = 400;

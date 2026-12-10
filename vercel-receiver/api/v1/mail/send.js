@@ -1,7 +1,7 @@
-// Vercel serverless function — শুধু "ফর্ম থেকে মেসেজ গ্রহণ" (POST /api/v1/mail/send)
-// Render এর backend/src/controllers/submission.controller.js + apiKey.middleware.js এর লজিক, serverless এর জন্য।
-// ধারা: API key যাচাই → MongoDB তে "pending" সেভ → সাথে সাথে 202 → response এর পরে waitUntil() এ
-//       PythonAnywhere relay কে call। ব্যর্থ হলে "pending" থেকে যায়, Render জাগলে/cron এ আবার যায়।
+// Vercel serverless function that only accepts contact-form submissions (POST /api/v1/mail/send).
+// It mirrors the logic in Render's backend/src/controllers/submission.controller.js and apiKey.middleware.js.
+// Flow: validate the API key → save the job as "pending" in MongoDB → return 202 immediately → use waitUntil()
+//       to call the PythonAnywhere relay after the response. Failed jobs remain pending for a later retry by Render or cron.
 import mongoose from "mongoose";
 import { waitUntil } from "@vercel/functions";
 import { buildMongoUri } from "../../../src/db/index.js";

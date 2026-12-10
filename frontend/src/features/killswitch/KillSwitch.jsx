@@ -82,7 +82,7 @@ const clearStore = () => {
 };
 
 // GET /kill-switch/options · POST /start · /confirm · /resend-otp · /verify-otp · /execute
-// ইচ্ছে করেই কোনো cancel route নেই: timer শুরু হলে আর থামানো যায় না
+// There is intentionally no cancel route; once the timer starts, it cannot be stopped.
 export default function KillSwitch() {
     const { user } = useAuth();
     const {
@@ -402,7 +402,7 @@ function SetupStage({ opts, isSuper, onStarted }) {
     );
 }
 
-// ---------- ধাপ ২: "are you sure?" -> yes হলে email এ OTP যায় ----------
+// ---------- Step 2: Confirm "Are you sure?"; selecting yes sends an OTP by email. ----------
 function Confirm1Stage({ session, onFail, onSent, onAborted }) {
     const toast = useToast();
     const [yes, setYes] = useState("");
@@ -426,7 +426,7 @@ function Confirm1Stage({ session, onFail, onSent, onAborted }) {
         try {
             await killConfirm(session.sessionId, "no");
         } catch {
-            /* session আগেই শেষ হয়ে থাকলেও কিছু যায় আসে না */
+            /* It is safe if the session has already expired. */
         }
         setBusy(false);
         onAborted();

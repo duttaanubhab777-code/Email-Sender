@@ -31,7 +31,7 @@ const uploadOnCloudinary = async localFilePath => {
     }
 };
 
-// Cloudinary URL থেকে publicId বের করা (folder/version থাকলেও কাজ করে)
+// Extract the public ID from a Cloudinary URL, including URLs with folders or version segments.
 const publicIdFromUrl = url => {
     try {
         const rest = String(url).split("/upload/")[1];

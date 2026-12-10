@@ -12,7 +12,7 @@ import {
 } from "../services/push.service.js";
 
 const unreadOf = userId => Notification.countDocuments({ recipient: userId, readAt: null });
-// Admin এর নোটিশ যেগুলোতে ইউজার এখনো পপআপে "OK" চাপেনি
+// Admin notices for which the user has not yet clicked "OK" in the popup.
 const pendingAlertsOf = userId =>
     Notification.countDocuments({ recipient: userId, alert: true, ackAt: null });
 
@@ -43,7 +43,7 @@ const listNotifications = asyncHandler(async (req, res) => {
     );
 });
 
-// GET /notifications/unread-count — bell এর সংখ্যা (হালকা, বারবার ডাকা হয়)
+// GET /notifications/unread-count — lightweight endpoint for the notification-bell count; called frequently.
 const getUnreadCount = asyncHandler(async (req, res) => {
     const [unreadCount, pendingAlerts] = await Promise.all([
         unreadOf(req.user._id),
@@ -85,7 +85,7 @@ const markRead = asyncHandler(async (req, res) => {
         { $set: { readAt: new Date() } },
         { new: true }
     );
-    // আগেই read হয়ে থাকলেও সমস্যা নেই
+    // It is safe if the notification has already been marked as read.
     return res
         .status(200)
         .json(new ApiResponse(200, { _id: req.params.id, read: true, found: !!n }, "Marked as read"));

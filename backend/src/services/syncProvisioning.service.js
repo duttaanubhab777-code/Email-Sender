@@ -1,6 +1,6 @@
 import { getSyncConfig } from "./syncConfig.js";
 
-// ফিশিং ও রিজার্ভড ব্র্যান্ড ব্লকলিস্ট (অটো মোডেও চালু — Sync-এর সাথে হুবহু মিল)
+// Blocklist for phishing and reserved brand names; enforced in automatic mode as well to match Sync exactly.
 const RESERVED_APP_NAMES = new Set([
     "sync",
     "syncapp",

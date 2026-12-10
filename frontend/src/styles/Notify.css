@@ -1,9 +1,9 @@
 /* =====================================================
    Notifications — admin alert popup, phone push controls, broadcast page
-   (সব রং index.css এর token থেকে, তাই dark/light দুটোতেই মেলে)
+   (All colors use tokens from index.css, keeping the styles consistent in dark and light modes.)
    ===================================================== */
 
-/* ---------- Admin alert popup (৫ সেকেন্ডের পর OK) ---------- */
+/* ---------- Admin alert popup (OK becomes available after five seconds) ---------- */
 .ap-backdrop {
     position: fixed;
     inset: 0;

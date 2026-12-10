@@ -45,11 +45,11 @@ router
         }),
         sendBroadcast
     );
-router.route("/users/:id/block").patch(toggleBlockUser); // সাধারণ ইউজার
+router.route("/users/:id/block").patch(toggleBlockUser); // Regular user.
 router.route("/users/:id").delete(deleteUser); // সাধারণ ইউজার
 
-// ---- এক্সট্রা: Super Admin সরাসরি, Admin হলে Super Admin এর approval নিয়ে ----
-// (অন্য Admin কে block/delete করাও এক্সট্রা — controller এর ভিতরে চেক হয়)
+// ---- Additional actions: Super Admins can act directly; Admins need Super Admin approval. ----
+// Blocking or deleting another Admin is also restricted and checked inside the controller.
 router.route("/create-admin").post(createAdmin);
 router.route("/make-admin").put(makeAdmin);
 router.route("/remove-admin").put(removeAdmin);

@@ -5,10 +5,10 @@ import { timeAgo } from "../lib/format";
 import "../styles/Notify.css";
 
 const ALERT_SECONDS = 5;
-const C = 2 * Math.PI * 19; // ring এর পরিধি (r = 19)
+const C = 2 * Math.PI * 19; // Circumference of the ring (r = 19).
 
-// Admin এর পাঠানো গুরুত্বপূর্ণ নোটিশের পপআপ।
-// বন্ধ করা যায় না (backdrop/Esc কাজ করে না) — ৫ সেকেন্ড পর "OK" চাপলেই কেবল সরে।
+// Popup for important notices sent by an Admin.
+// It cannot be dismissed through the backdrop or Escape key; after five seconds, only the "OK" button can close it.
 // tab লুকানো থাকলে সময় গোনা থামে, যাতে সত্যিই পড়ার সময় পায়।
 // preview = true হলে শুধু দেখার জন্য (Broadcast পেজের Preview), server এ কিছু যায় না।
 export default function AlertPopup({ alert, queueLeft = 0, onAck, preview = false }) {

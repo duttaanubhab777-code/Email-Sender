@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 export const AUDIENCES = Object.freeze(["users", "everyone", "admins", "user"]);
 
-// Admin এর পাঠানো গুরুত্বপূর্ণ নোটিশের রেকর্ড (কে পাঠাল, কাদের, কতজন পেল ও দেখল)
+// Record of an important notice sent by an Admin (sender, audience, and delivery and read counts).
 const announcementSchema = new mongoose.Schema(
     {
         sentBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

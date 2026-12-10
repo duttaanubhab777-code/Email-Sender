@@ -34,11 +34,11 @@ const notifySafely = async (to, subject, heading, lines) => {
     try {
         await sendNotificationEmail({ to, subject, heading, lines });
     } catch {
-        /* notification ব্যর্থ হলেও মূল কাজ চলবে */
+        /* Continue the main operation even if the notification fails. */
     }
 };
 
-// Admin: Super Admin এর কাছে permission চাওয়া
+// Admin: request permission from a Super Admin.
 const requestApproval = asyncHandler(async (req, res) => {
     if (req.user.isSuperAdmin) {
         throw new ApiError(400, "Super Admin doesn't need approval");

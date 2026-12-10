@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
 
-// OTP আর notification ইমেইলের "outbox"।
-// ইমেইল আগে এখানে pending হিসেবে সেভ হয়, তারপর পাঠানো হয়। পৌঁছে গেলে document মুছে যায়
-// (OTP কোড যেন DB তে পড়ে না থাকে)। expiresAt পার হলে MongoDB নিজেই মুছে দেয় (TTL index)।
+// Outbox for OTP and notification emails.
+// Emails are saved here as pending before delivery. Once delivered, the document is deleted
+// so OTP codes are not retained in the database. MongoDB removes expired documents through the TTL index.
 const mailJobSchema = new mongoose.Schema(
     {
         kind: { type: String, enum: ["otp", "notify"], required: true },
@@ -22,7 +22,7 @@ const mailJobSchema = new mongoose.Schema(
         lockedAt: { type: Date, default: null },
         lastError: { type: String, default: null },
 
-        // এর পরে আর পাঠানোর মানে নেই (OTP মেয়াদ শেষ) — তখন MongoDB নিজে মুছে ফেলে
+        // There is no reason to send this after the OTP expires; MongoDB removes the document automatically.
         expiresAt: { type: Date, required: true }
     },
     { timestamps: true }

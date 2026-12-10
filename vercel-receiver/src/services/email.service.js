@@ -12,7 +12,7 @@ const sendEmailService = async options => {
         subject: options.subject,
         message: options.message,
         ipAddress: options.ipAddress,
-        // কোন পেজ থেকে ফর্ম ভরা হয়েছে — পুরনো মেসেজে না থাকলে "Not recorded"
+        // Page URL from which the form was submitted; older messages may not have this value.
         sourceUrl: options.sourceUrl || "",
         emailTheme: options.emailTheme || "classic"
     });

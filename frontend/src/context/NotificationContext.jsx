@@ -20,11 +20,11 @@ import { registerSW, syncPush } from "../lib/push";
 
 const NotificationContext = createContext(null);
 const POLL_MS = 20_000;
-// নিজের করা কাজের notification এর জন্য আলাদা toast লাগে না (তখন এমনিতেই success message দেখানো হয়)
+// Do not show a separate toast for notifications caused by the user's own actions; a success message is already displayed.
 const SILENT_TYPES = new Set(["api_key_created", "api_key_deleted", "password_changed", "welcome"]);
 
-// unread সংখ্যা (WhatsApp এর মতো ব্যাজ), নতুন এলে toast, আর tab title এ "(3)"
-// + Admin এর গুরুত্বপূর্ণ নোটিশ এলে ৫ সেকেন্ডের পপআপ (OK চাপা পর্যন্ত থাকে)
+// Show the unread count (as a WhatsApp-style badge), a toast for new notifications, and the count in the tab title (for example, "(3)").
+// Important Admin notices also appear in a popup for five seconds and remain until the user clicks OK.
 // + ফোনের notification bar এর push (service worker) এর সাথে যোগাযোগ
 export function NotificationProvider({ children }) {
     const toast = useToast();
@@ -49,7 +49,7 @@ export function NotificationProvider({ children }) {
                 return fresh.length ? [...list, ...fresh] : list;
             });
         } catch {
-            /* পরের poll এ আবার */
+            /* Retry on the next poll. */
         }
     }, []);
 
@@ -82,7 +82,7 @@ export function NotificationProvider({ children }) {
                 if (n && !n.alert && !SILENT_TYPES.has(n.type)) toast.info(n.body ? `${n.title} — ${n.body}` : n.title);
             }
         } catch {
-            /* নেটওয়ার্ক/503 হলে পরের বার আবার চেষ্টা */
+            /* Retry on the next poll after a network error or 503 response. */
         } finally {
             busy.current = false;
         }

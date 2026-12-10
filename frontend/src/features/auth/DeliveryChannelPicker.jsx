@@ -51,8 +51,8 @@ function GmailLogoSvg() {
     );
 }
 
-// ইমেইল লিখলেই অটো-চেক করে Sync-এ অ্যাকাউন্ট আছে কিনা।
-// থাকলে Sync ও Gmail-এর লোগোসহ সুন্দর ২টি অপশন কার্ড দেখায়; না থাকলে সরাসরি Gmail-এ চলে।
+// Automatically checks whether a Sync account exists as soon as an email address is entered.
+// If one exists, show two option cards with Sync and Gmail logos; otherwise, continue with Gmail directly.
 export default function DeliveryChannelPicker({ email, value, onChange, onStatusChange }) {
     const [status, setStatus] = useState("idle"); // idle | checking | available | none
 

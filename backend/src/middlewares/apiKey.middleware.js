@@ -53,9 +53,9 @@ const verifyApiKey = asyncHandler(async (req, res, next) => {
         );
     }
 
-    // 🌟 ম্যাজিক: সব চেক পাস করলে, পরবর্তী কন্ট্রোলারের জন্য রিকোয়েস্ট অবজেক্টে ডেটাগুলো সেভ করে রাখা
+    // Attach the validated data to the request for the next controller.
     req.apiKey = apiKeyDoc;
-    req.user = apiKeyDoc.user; // যাতে আমরা জানতে পারি কোন ইউজারের Key দিয়ে ইমেইলটা যাচ্ছে
+    req.user = apiKeyDoc.user; // Identifies the user whose API key is sending the email.
 
     // পাহারাদারের কাজ শেষ, এবার আসল কন্ট্রোলারকে (ইমেইল পাঠানোর লজিক) কাজ করতে দাও
     next();

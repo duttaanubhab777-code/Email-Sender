@@ -27,7 +27,7 @@ import Notifications from "./features/notifications/Notifications";
 import DocsReader from "./features/docs/DocsReader";
 import NotFound from "./features/notfound/NotFound";
 
-// Frontend route গুলো ব্যাকএন্ডের API path এর সাথে হুবহু মেলানো:
+// Frontend routes map directly to the corresponding backend API paths:
 //   /api/v1/users/...      -> /users/...
 //   /api/v1/apiKeys/all    -> /apiKeys/all
 //   /api/v1/mail/send      -> /mail/send
@@ -38,15 +38,15 @@ import NotFound from "./features/notfound/NotFound";
 function App() {
     return (
         <>
-            {/* Kill switch চালু হলে যেকোনো পেজ থেকে /system/status এ নিয়ে যায় */}
+            {/* Redirects every page to /system/status while the kill switch is active. */}
             <SystemWatcher />
             <Routes>
-                {/* সবার জন্য খোলা (লগইন থাকুক বা না থাকুক) */}
+                {/* Public routes, whether or not the user is logged in. */}
                 <Route path="/system/status" element={<SystemStatus />} />
                 <Route path="/guide" element={<DocsReader defaultBook="main" />} />
                 <Route path="/guide/:book" element={<DocsReader />} />
 
-                {/* শুধু লগআউট ইউজারদের জন্য */}
+                {/* Routes available only to logged-out users. */}
                 <Route element={<PublicRoute />}>
                     <Route path="/users/login" element={<Login />} />
                     <Route path="/users/register" element={<Register />} />
@@ -64,7 +64,7 @@ function App() {
                     />
                 </Route>
 
-                {/* শুধু লগইন ইউজারদের জন্য (সাইডবার + টপবার + মোবাইল ট্যাব বার) */}
+                {/* Routes available only to logged-in users (sidebar, top bar, and mobile tab bar). */}
                 <Route element={<ProtectedRoute />}>
                     <Route element={<ConsoleLayout />}>
                         <Route
@@ -83,7 +83,7 @@ function App() {
                             element={<Notifications />}
                         />
 
-                        {/* শুধু অ্যাডমিনদের জন্য (Admin + Super Admin) */}
+                        {/* Routes available only to Admins and Super Admins. */}
                         <Route element={<AdminRoute />}>
                             <Route
                                 path="/admin"
@@ -122,7 +122,7 @@ function App() {
                     </Route>
                 </Route>
 
-                {/* আগের পুরনো লিংক/বুকমার্ক কাজ করবে */}
+                {/* Keep legacy links and bookmarks working. */}
                 <Route
                     path="/"
                     element={<Navigate to="/users/dashboard" replace />}

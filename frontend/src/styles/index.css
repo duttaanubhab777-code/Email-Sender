@@ -1317,7 +1317,7 @@ code,
     min-width: 0;
 }
 
-/* Phone: প্রতিটা email একটা card; পাশে scroll নেই, পুরো পেজ নিজেই scroll হয় */
+/* On phones, each email is displayed as a card; the page scrolls vertically without horizontal scrolling. */
 @media (max-width: 720px) {
     .admin-email-table-wrap {
         max-height: none;

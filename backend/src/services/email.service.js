@@ -4,7 +4,7 @@ import { buildLeadHtml } from "./emailTheme.js";
 
 const oneLine = v => String(v ?? "").replace(/[\r\n]+/g, " ").trim();
 
-// ফর্ম পূরণকারী যা-ই লিখুক, ইমেইলে HTML হিসেবে চলবে না (emailTheme এর ভেতরে সব escape করা হয়)
+// Escape all form input before including it in an email so user-supplied content cannot be interpreted as HTML.
 const sendEmailService = async options => {
     const html = await buildLeadHtml({
         senderName: options.senderName,
@@ -12,7 +12,7 @@ const sendEmailService = async options => {
         subject: options.subject,
         message: options.message,
         ipAddress: options.ipAddress,
-        // কোন পেজ থেকে ফর্ম ভরা হয়েছে — পুরনো মেসেজে না থাকলে "Not recorded"
+        // Page URL from which the form was submitted; older messages may not have this value.
         sourceUrl: options.sourceUrl || "",
         emailTheme: options.emailTheme || "classic"
     });

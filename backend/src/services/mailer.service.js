@@ -29,9 +29,9 @@ export const escapeHtml = v =>
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
 
-// Render free plan এ SMTP পোর্ট (25/465/587) বন্ধ। তাই HTTPS (পোর্ট 443) এ পাঠানো হয়।
-// MAIL_PROVIDER দিয়ে বেছে নেওয়া যায়: relay | brevo | smtp | auto (default)
-//   auto হলে অগ্রাধিকার: ১) BREVO_API_KEY  ২) MAIL_RELAY_URL (PythonAnywhere + নিজের Gmail)  ৩) SMTP (শুধু local এ কাজ করে)
+// Render's free plan blocks SMTP ports (25/465/587), so email is sent over HTTPS (port 443).
+// Select the provider with MAIL_PROVIDER: relay | brevo | smtp | auto (default).
+//   In auto mode, the priority is: 1) BREVO_API_KEY  2) MAIL_RELAY_URL (PythonAnywhere + your Gmail)  3) SMTP (local only).
 const FROM_EMAIL = () =>
     (process.env.MAIL_FROM || process.env.SMTP_USER || "").trim();
 
@@ -99,7 +99,7 @@ const sendViaRelay = async ({ to, subject, html, fromName, replyTo }) => {
     try {
         data = JSON.parse(text);
     } catch {
-        /* relay এর বদলে অন্য কোনো (HTML) error পেজ এসেছে */
+        /* The relay returned a non-JSON (HTML) error page instead. */
     }
     if (!res.ok || data?.ok !== true) {
         const reason = data?.error || (res.status === 404 ? "relay URL ভুল (শেষে /send আছে?)" : text);
@@ -116,7 +116,7 @@ const sendViaSmtp = ({ to, subject, html, fromName, replyTo }) =>
         ...(replyTo?.email ? { replyTo: replyTo.email } : {})
     });
 
-// কোন উপায়ে ইমেইল যাচ্ছে (server চালুর সময় log এ দেখানো হয়)
+// Identify the active email delivery method; this is logged when the server starts.
 export const mailProvider = () => {
     const forced = (process.env.MAIL_PROVIDER || "auto").trim().toLowerCase();
     if (["relay", "brevo", "smtp"].includes(forced)) return forced;

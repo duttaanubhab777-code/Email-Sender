@@ -1,14 +1,14 @@
 import Icon from "./Icons";
 import { DOCS_URL } from "../services/api";
 
-// Cloudflare Workers-এ হোস্ট করা একক Shared Developer Documentation লিংক
+// Single shared developer documentation link hosted on Cloudflare Workers.
 const extProps = {
     href: DOCS_URL,
     target: "_blank",
     rel: "noopener noreferrer"
 };
 
-// Login / Register এর উপরে: নিবন্ধন না করা ইউজারও দেখতে পায়
+// Display above Login and Register so users can access the documentation before signing up.
 export function DocsPill() {
     return (
         <a {...extProps} className="docs-pill" title="Open the shared developer documentation">
@@ -18,7 +18,7 @@ export function DocsPill() {
     );
 }
 
-// Console এর টপবারে (মোবাইলেও দেখা যায়, কারণ sidebar লুকানো থাকে)
+// Display in the console top bar; it remains visible on mobile when the sidebar is hidden.
 export function DocsIconLink() {
     return (
         <a

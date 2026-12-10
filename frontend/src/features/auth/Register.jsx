@@ -34,10 +34,10 @@ export default function Register() {
     const [uStatus, setUStatus] = useState("idle"); // idle | checking | ok | taken | invalid
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-    const [touched, setTouched] = useState({}); // blur এর পর ভুল হলে লাল দেখায়
+    const [touched, setTouched] = useState({}); // Show validation errors in red after the field loses focus.
     const touch = k => setTouched(t => ({ ...t, [k]: true }));
 
-    // email লিখলে @ এর আগের অংশ username এ বসে (instant), তারপর server থেকে ফাঁকা নাম এনে ঠিক করে
+    // As the user types an email address, use the part before @ as the initial username, then ask the server for an available alternative if needed.
     useEffect(() => {
         if (edited) return;
         if (!EMAIL_RE.test(email)) {

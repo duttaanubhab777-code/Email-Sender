@@ -12,10 +12,10 @@ const ToastContext = createContext(null);
 let uid = 0;
 const ICONS = { success: "check", error: "x", info: "info", warning: "alert" };
 
-// MongoDB-এর "You have successfully logged out." ব্যানারের মতো টোস্ট।
-//  • opts.key   — একই key এর নতুন টোস্ট পুরনোটাকে বদলে দেয় (পরপর ট্যাপ করলে স্ট্যাক হয় না)
-//  • opts.title — মোটা শিরোনাম (ঐচ্ছিক)
-//  • নিচে সময় কমতে থাকা বার দেখায়; টোস্টে ট্যাপ করলেই বন্ধ
+// A toast styled like MongoDB's "You have successfully logged out." banner.
+//  • opts.key   — A new toast with the same key replaces the previous one, preventing a stack of repeated taps.
+//  • opts.title — Optional bold title.
+//  • A countdown bar appears at the bottom; tap the toast to dismiss it.
 export function ToastProvider({ children }) {
     const [items, setItems] = useState([]);
     const timers = useRef(new Map());

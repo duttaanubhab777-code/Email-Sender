@@ -2,10 +2,10 @@ import { ApiError } from "../utils/ApiError.js";
 
 const hits = new Map();
 
-// Kill switch এর wipe শেষে সব limit পরিষ্কার (নতুন করে শুরু)
+// Clear all rate limits after a kill-switch wipe so the system starts fresh.
 export const resetRateLimits = () => hits.clear();
 
-// ছোট in-memory rate limiter (extra package লাগে না)
+// Lightweight in-memory rate limiter; no additional package is required.
 export const rateLimit = ({ name, windowMs, max, key }) => (req, res, next) => {
     const id = `${name}:${key ? key(req) : req.ip}`;
     const now = Date.now();

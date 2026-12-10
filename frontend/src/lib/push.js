@@ -1,6 +1,6 @@
 import { getPushConfig, subscribePush, unsubscribePush } from "../services/api";
 
-// ফোনের notification bar (Web Push) এর সব ব্রাউজার-সাইড কাজ এক জায়গায়
+// Keep all browser-side Web Push functionality for the phone's notification tray in one place.
 
 export const pushSupported = () =>
     typeof window !== "undefined" &&
@@ -16,7 +16,7 @@ export const isStandalone = () =>
     window.matchMedia?.("(display-mode: standalone)").matches ||
     navigator.standalone === true;
 
-// iPhone এ push পেতে হলে আগে "Add to Home Screen" করে অ্যাপের মতো খুলতে হয় (Apple এর নিয়ম)
+// On iPhone, add the site to the Home Screen and open it as an app to receive push notifications, as required by Apple.
 export const needsInstall = () => isIOS() && !isStandalone();
 
 export async function registerSW() {
@@ -49,9 +49,9 @@ export async function currentSubscription() {
     return reg ? reg.pushManager.getSubscription() : null;
 }
 
-// ইউজার বাটন চাপলে: permission চেয়ে subscribe করে server এ জমা দেয়
+// After the user clicks the button, request permission, subscribe, and save the subscription on the server.
 export async function enablePush() {
-    // permission সবার আগে — iPhone এ বাটন চাপার সাথে সাথেই চাইতে হয়
+    // Request permission first; on iPhone, this must happen immediately after the button click.
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
         throw new Error(
@@ -72,7 +72,7 @@ export async function enablePush() {
 
     let sub = await reg.pushManager.getSubscription();
     if (sub && !sameKey(sub.options?.applicationServerKey, key)) {
-        await sub.unsubscribe(); // server এর key বদলে গেছে — নতুন করে
+        await sub.unsubscribe(); // The server's key has changed; create a new subscription.
         sub = null;
     }
     sub ??= await reg.pushManager.subscribe({
@@ -91,7 +91,7 @@ export async function syncPush() {
         const sub = await currentSubscription();
         if (sub) await subscribePush(sub.toJSON());
     } catch {
-        /* পরের বার আবার */
+        /* Retry on the next attempt. */
     }
 }
 

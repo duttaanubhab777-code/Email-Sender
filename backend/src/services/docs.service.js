@@ -100,7 +100,7 @@ async function buildBook(bookKey = "main") {
     let cur = null;
     for (const b of firstH2 === -1 ? [] : blocks.slice(firstH2)) {
         if (b.kind === "heading" && b.level === 2) {
-            // README এর নিজের "Table of Contents" বাদ — বই নিজেই সূচিপত্র বানায়
+            // Skip the README's own "Table of Contents" because the documentation book generates its own contents list.
             cur = /table of contents|^contents$/i.test(b.title)
                 ? null
                 : { id: b.id, title: b.title, emoji: b.emoji, inner: b.inner, blocks: [], subs: [] };

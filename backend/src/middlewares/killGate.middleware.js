@@ -6,10 +6,10 @@ export const killGate = (req, res, next) => {
     if (!status.active) return next();
 
     if (req.method === "OPTIONS") return next(); // CORS preflight
-    // frontend একই server থেকে আসে: পেজ/ফাইল খোলা থাকতে হবে, নাহলে countdown দেখানোর কিছুই থাকবে না
+    // The frontend is served by the same server, so page and file requests must remain available for the countdown screen.
     if (!req.path.startsWith("/api/")) return next();
     if (req.method === "GET" && req.path === "/api/v1/system/status") return next();
-    // Render এর health check — countdown চলার সময় এটা 503 দিলে Render server কে "অসুস্থ" ভেবে আগেই restart করে দিত
+    // Render health check: returning 503 during the countdown would make Render treat the server as unhealthy and restart it prematurely.
     if (req.method === "GET" && req.path === "/api/v1/mail/ping") return next();
 
     res.set("Retry-After", String(status.remainingSeconds));

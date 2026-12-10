@@ -570,7 +570,7 @@ a,
         display: none;
     }
 
-    /* বড় ট্যাপ টার্গেট + iOS জুম বন্ধ (১৬px এর কম ফন্টে ফোকাস করলে জুম হয়) */
+    /* Larger touch targets and prevent iOS zoom, which occurs when focusing text smaller than 16 px. */
     .btn {
         min-height: 44px;
     }

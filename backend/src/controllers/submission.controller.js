@@ -56,7 +56,7 @@ const sendEmail = asyncHandler(async (req, res) => {
         typeof rawRef === "string" && /^[\w-]{8,64}$/.test(rawRef) ? rawRef : undefined;
 
     const apiKeyDoc = req.apiKey;
-    const ownerUser = req.user; // verifyApiKey আগেই populate করেছে (fullName, email)
+    const ownerUser = req.user; // verifyApiKey has already populated this with fullName and email.
     if (!ownerUser?.email) throw new ApiError(404, "API Key owner not found");
 
     const requestedTheme = str(req.body.emailTheme || req.body.theme);
@@ -68,7 +68,7 @@ const sendEmail = asyncHandler(async (req, res) => {
           : "classic";
 
     const clientIp = getClientIp(req);
-    // কোন পেজ/ওয়েবসাইট থেকে ফর্ম ভরা হয়েছে (পুরো লিংক)
+    // Full URL of the page or website where the form was submitted.
     const sourceUrl = pickSourceUrl(req);
 
     const respond = (log, code) => {
@@ -154,7 +154,7 @@ const sendEmail = asyncHandler(async (req, res) => {
         { exclude: [ownerUser._id], syncSuperAdmins: true }
     );
 
-    // ৩. সাথে সাথে সাড়া — 202 মানে "গ্রহণ করা হয়েছে, ডেলিভারি চলছে"
+    // 3. Respond immediately; 202 means "accepted, delivery is in progress."
     return respond(log, 202);
 });
 

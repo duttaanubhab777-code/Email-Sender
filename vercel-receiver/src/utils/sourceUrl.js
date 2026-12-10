@@ -1,9 +1,9 @@
-// ফর্মটা কোন পেজ (পুরো লিংক) থেকে পূরণ হয়েছে সেটা বের করে।
-// অগ্রাধিকার: ১) ফর্মের পাঠানো পুরো লিংক (body এর pageUrl / page_url / sourceUrl অথবা X-Page-Url header — port ও path সহ)
-//             ২) Referer header  ৩) Origin header (শুধু site + port)
-// ব্যাকএন্ড (Node, PHP, Python, Go...) থেকে পাঠালে Origin/Referer থাকে না — তখন ব্যবহারকারীর পেজের লিংক
-// pageUrl (বা X-Page-Url header) হিসেবে পাঠাতে হয়, নাহলে "Not recorded" দেখায়।
-// pageUrl ব্রাউজারের ভেতর থেকে আসে বলে বানানো সম্ভব — তাই Origin এর সাথে না মিললে header টাকেই বিশ্বাস করা হয়।
+// Determine the full page URL from which the form was submitted.
+// Priority: 1) The full URL supplied by the form (body.pageUrl / page_url / sourceUrl or the X-Page-Url header, including port and path)
+//           2) The Referer header  3) The Origin header (site and port only)
+// Requests sent from a backend (Node, PHP, Python, Go, etc.) do not include Origin or Referer. In that case, the caller must
+// provide the user's page URL through pageUrl (or the X-Page-Url header); otherwise, the source is shown as "Not recorded".
+// Since pageUrl comes from the browser and can be fabricated, the header is trusted even when it does not match Origin.
 
 const MAX_LEN = 500;
 

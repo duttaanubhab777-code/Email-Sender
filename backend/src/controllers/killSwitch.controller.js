@@ -188,7 +188,7 @@ const verifyKillOtp = asyncHandler(async (req, res) => {
     );
 });
 
-// ধাপ ৪: শেষ yes + kill switch এর নিজস্ব password -> countdown শুরু
+// Step 4: Final confirmation and the kill switch's own password start the countdown.
 const executeKillSwitch = asyncHandler(async (req, res) => {
     const session = await loadSession(req);
     requireStep(session, "confirm2");

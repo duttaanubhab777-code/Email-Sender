@@ -1,6 +1,6 @@
-# Render Blueprint — frontend + backend একই Web Service এ
-# (এই ফাইল Git এ push করে Render → New → Blueprint দিলে সব সেটআপ নিজে থেকে হয়;
-#  sync: false মানে মানটা Render এর ড্যাশবোর্ডে তুমি নিজে বসাবে)
+# Render Blueprint — frontend and backend run in the same Web Service.
+# (Push this file to GitHub, then choose Render → New → Blueprint to configure the service automatically.
+#  For sync: false variables, enter the values manually in the Render dashboard.)
 services:
   - type: web
     name: email-sender

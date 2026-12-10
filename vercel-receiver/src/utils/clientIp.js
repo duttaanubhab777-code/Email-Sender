@@ -1,19 +1,19 @@
 import net from "node:net";
 
 // =====================================================================
-// ভিজিটরের আসল IP বের করা
+// Resolve the visitor's actual IP address.
 //
-// সমস্যা: Render এ সাইটের সামনে Cloudflare + Render এর নিজের proxy থাকে। তাই
-//   • trust proxy না দিলে req.ip = Render এর ভেতরের IP (যেমন 10.27.35.36) — সবার একই!
-//   • trust proxy = 1 দিলেও পাওয়া যায় proxy এর IP, ভিজিটরের না
-//   • X-Forwarded-For এ নিজের লেখা মান ঢুকিয়ে IP জাল করা যায় (Render শুধু শেষে যোগ করে)
-// সমাধান: Cloudflare নিজে যে `CF-Connecting-IP` header বসায় (ভিজিটর নিজে বদলাতে পারে না) সেটাই নেওয়া।
+// Problem: Cloudflare and Render proxies sit in front of the application. Therefore:
+//   • Without trust proxy, req.ip is Render's internal IP (for example, 10.27.35.36), shared by visitors.
+//   • With trust proxy = 1, req.ip may still resolve to the proxy's IP rather than the visitor's.
+//   • X-Forwarded-For can be spoofed by supplying a custom value (Render appends its own value at the end).
+// Solution: Use Cloudflare's `CF-Connecting-IP` header, which visitors cannot modify themselves.
 //
-// কোন header বিশ্বাস করা হবে:
+// Trusted headers:
 //   CLIENT_IP_HEADER=cf-connecting-ip   (Render এ এটা নিজে নিজেই ধরে নেওয়া হয়, কিছু সেট করতে হয় না)
-//   CLIENT_IP_HEADER=x-real-ip          (অন্য কোনো host এ চাইলে)
-//   CLIENT_IP_HEADER=none               (কোনো header বিশ্বাস নয়; শুধু req.ip / TRUST_PROXY)
-// local এ কিছুই সেট না থাকলে সরাসরি connection এর IP-ই নেওয়া হয়।
+//   CLIENT_IP_HEADER=x-real-ip          (for another host, if needed)
+//   CLIENT_IP_HEADER=none               (trust no header; use req.ip / TRUST_PROXY only)
+// If nothing is configured locally, use the IP address of the direct connection.
 // =====================================================================
 
 const trustedHeader = () => {

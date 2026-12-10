@@ -32,8 +32,8 @@ export default function SyncDmLivePreview({
 }) {
     const [showCustomize, setShowCustomize] = useState(false);
 
-    // Sync DM ডিফল্টে Gmail/Email থিমের হুবহু রঙ-ডিজাইন-ফন্ট অনুসরণ করে (আলাদা থিম বাছা থাকলে সেটা)।
-    // থিমের ডেটা শুধু vercel-themes ক্যাটালগ থেকে আসে; আসার আগে skeleton দেখানো হয় (ভুল রঙ ফ্ল্যাশ করে না)।
+    // By default, Sync DMs use the exact colors, design, and fonts of the selected Gmail/Email theme.
+    // Theme data comes only from the vercel-themes catalogue; a skeleton is shown while it loads to prevent incorrect color flashes.
     const catalogue = useMemo(
         () => syncThemes.filter(t => t?.id && t.palette && t.status !== "deleted"),
         [syncThemes]
@@ -147,7 +147,7 @@ export default function SyncDmLivePreview({
 
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "8px 4px" }}>
-            {/* Sync চ্যাটের আসল OtpCard-এর হুবহু markup + CSS (styles/sync-dm-card.css) */}
+            {/* Exact markup and CSS of the Sync chat OtpCard (styles/sync-dm-card.css). */}
             <div className="sdm" style={{ display: "flex", justifyContent: "center" }}>
                 <div
                     className={`sync-bizmsg-card is-otp has-theme has-page-theme${matched.fonts ? " has-fonts" : ""}${layout ? ` is-layout-${layout}` : ""}`}
@@ -232,7 +232,7 @@ export default function SyncDmLivePreview({
                 </div>
             </div>
 
-            {/* Sync DM কাস্টমাইজেশন অপশন */}
+            {/* Sync DM customization options. */}
             {typeof onChangeSyncDm === "function" && (
                 <div style={{ maxWidth: "360px", width: "100%", margin: "0 auto" }}>
                     <button

@@ -1,17 +1,18 @@
-# Email Sender relay — সিক্রেট ফাইল (নমুনা)
+# Email Sender relay — sample secrets configuration.
 # ---------------------------------------------------------------
-# PythonAnywhere এ flask_app.py এর পাশে `config.py` নামে ফাইল বানিয়ে এটা কপি করো,
-# তারপর নিচের মানগুলো নিজের দিয়ে বদলাও।
-# ⚠ config.py কখনো GitHub এ তুলো না (.gitignore এ বন্ধ করা আছে)।
+# On PythonAnywhere, create a file named `config.py` beside `flask_app.py`, copy this file,
+# and replace the values below with your own.
+# ⚠ Never commit `config.py` to GitHub; it is already excluded in .gitignore.
 
-# যে Gmail দিয়ে ইমেইল যাবে
+# Gmail account used to send emails.
 GMAIL_USER = ""
 
-# Gmail App password (১৬ অক্ষর; স্পেস থাকলেও চলবে) — সাধারণ Gmail password নয়
+# Gmail App Password (16 characters; spaces are accepted). Do not use your regular Gmail password.
 GMAIL_APP_PASSWORD = ""
 
-# Render এর MAIL_RELAY_SECRET এর হুবহু একই মান। লম্বা, random, ইংরেজি অক্ষর/সংখ্যা দিয়ে বানাও (২৪+ অক্ষর)
+# Must exactly match MAIL_RELAY_SECRET on Render. Use a long, random value with at least 24 English letters and digits.
 RELAY_SECRET = ""
 
 # --- ঐচ্ছিক ---
-# FROM_NAME = "Email Sender"      # প্রেরকের ডিফ_MODE = "auto"              # auto = আগে 465 (SSL), না হলে 587 (STARTTLS) | "465" | "587"
+# FROM_NAME = "Email Sender"  # Sender display name.
+# SMTP_MODE = "auto"          # auto, 465 (SSL), or 587 (STARTTLS).              # auto = আগে 465 (SSL), না হলে 587 (STARTTLS) | "465" | "587"

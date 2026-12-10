@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import Icon from "../Icons";
 
-// subtitle = শিরোনামের নিচে ছোট লেখা, footer = নিচে আটকে থাকা বাটনের সারি (স্ক্রল হলেও দেখা যায়)
+// subtitle = Small text below the heading; footer = a row of buttons fixed at the bottom and visible while scrolling.
 export default function Drawer({
     open,
     onClose,
@@ -16,15 +16,15 @@ export default function Drawer({
         const onKey = e => e.key === "Escape" && onClose();
         window.addEventListener("keydown", onKey);
         const prev = document.body.style.overflow;
-        document.body.style.overflow = "hidden"; // পেছনের পেজ স্ক্রল হবে না
+        document.body.style.overflow = "hidden"; // Prevent the page behind the drawer from scrolling.
         return () => {
             window.removeEventListener("keydown", onKey);
             document.body.style.overflow = prev;
         };
     }, [open, onClose]);
     if (!open) return null;
-    // Portal: drawer কে সরাসরি <body> এ বসানো হয়, নইলে .shell (z-index: 1) এর ভেতরে আটকে
-    // গিয়ে টপবার, নিচের ট্যাব বার আর watermark এর পেছনে চাপা পড়ত।
+    // Portal: mount the drawer directly under <body>. Otherwise, it would remain trapped inside .shell (z-index: 1)
+    // and appear behind the top bar, bottom tab bar, and watermark.
     return createPortal(
         <>
             <div className="drawer-backdrop" onClick={onClose} />

@@ -211,7 +211,7 @@ const createAdmin = asyncHandler(async (req, res) => {
         .json(new ApiResponse(201, await User.findById(admin._id).select(SAFE), "Admin created successfully"));
 });
 
-// ৭. Admin থেকে সাধারণ ইউজার করে দেওয়া
+// 7. Demote an Admin to a regular user.
 const removeAdmin = asyncHandler(async (req, res) => {
     const email = normEmail(req.body.targetEmail);
     const target = await User.findOne({ email });

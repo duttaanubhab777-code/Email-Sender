@@ -82,7 +82,7 @@ const deleteApiKey = asyncHandler(async (req, res) => {
     );
 });
 
-// ৪. API Key-এর Gmail template theme আপডেট করার কন্ট্রোলার
+// 4. Controller for updating an API key's Gmail email-template theme.
 const updateApiKeyTheme = asyncHandler(async (req, res) => {
     const { keyId } = req.params;
     const rawTheme = typeof req.body?.emailTheme === "string" ? req.body.emailTheme.trim().toLowerCase() : "";
@@ -109,5 +109,5 @@ const updateApiKeyTheme = asyncHandler(async (req, res) => {
     );
 });
 
-// সবশেষে এক্সপোর্ট লিস্টটা আপডেট করে দাও:
+// Update the export list with the new controller.
 export { createApiKey, getUserApiKeys, deleteApiKey, updateApiKeyTheme };

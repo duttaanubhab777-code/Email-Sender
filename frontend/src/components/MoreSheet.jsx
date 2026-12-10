@@ -57,7 +57,7 @@ export default function MoreSheet({
         return () => window.removeEventListener("keydown", h);
     }, [open, onClose]);
 
-    // টেনে বন্ধ করা — সরাসরি style বদলাই (React রি-রেন্ডার ছাড়া), তাই ল্যাগ হয় না
+    // Support swipe-to-close by updating styles directly without triggering React re-renders, avoiding lag.
     function down(e) {
         drag.current = { y: e.clientY, dy: 0, t: performance.now(), on: true };
         e.currentTarget.setPointerCapture?.(e.pointerId);

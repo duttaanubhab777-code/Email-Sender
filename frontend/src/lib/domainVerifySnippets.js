@@ -1,10 +1,10 @@
-// Domain verification: প্রতিটা স্ট্যাকের জন্য রেডি-টু-পেস্ট কোড।
-// ইউজারকে আলাদা ফাইল বানাতে হয় না — শুধু নিজের প্রজেক্টে এক জায়গায় কোডটা পেস্ট করলেই
-// /.well-known/sync-verify.txt URL-এ টোকেন সার্ভ হবে।
+// Domain verification: ready-to-paste code for each supported stack.
+// Users do not need to create a separate file; they only need to paste the code once into their project
+// to serve the token at the /.well-known/sync-verify.txt URL.
 
 export const VERIFY_PATH = "/.well-known/sync-verify.txt";
 
-// OtpStudio-র language id → verification stack id
+// OtpStudio language ID → verification stack ID.
 export const LANG_TO_STACK = {
     node: "node",
     bun: "node",
