@@ -6,7 +6,7 @@ import { useToast } from "../Toast";
 import { copyToClipboard, fmtBytes, fmtStampFull, timeAgo } from "../../lib/format";
 import "../../styles/EmailDetail.css";
 
-// নাম থেকে সবসময় একই রঙ (প্রতিটা sender এর আলাদা চেনা যায়)
+// Generate a consistent color from the name so each sender is easy to distinguish.
 const hueOf = str => {
     let h = 0;
     for (const ch of String(str || "?")) h = (h * 31 + ch.charCodeAt(0)) % 360;
@@ -64,7 +64,7 @@ function Tile({ icon, label, wide, copy, children }) {
 }
 
 /**
- * একটা email এর পুরো বিবরণ — user এর dashboard আর admin এর "Sent emails" দুই জায়গায় একই ডিজাইন।
+ * Full email details, using the same design in the user's dashboard and the Admin "Sent emails" view.
  * m = { id, subject, status, createdAt, senderName, senderEmail, receiverEmail,
  *       message, ipAddress, sourceUrl, apiKeyName, owner? }
  */
