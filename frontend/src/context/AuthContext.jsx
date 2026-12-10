@@ -29,8 +29,8 @@ export function AuthProvider({ children }) {
                     break;
                 } catch (err) {
                     if (ignore) return;
-                    // 4xx = server স্পষ্ট বলেছে "লগইন নেই" → logout।
-                    // 5xx / network / 503 (server waking up) = session নষ্ট হয়নি → অপেক্ষা করে আবার চেষ্টা।
+                    // 4xx = the server explicitly indicates that the user is not authenticated; log out.
+                    // 5xx / network errors / 503 (server waking up) = the session may still be valid; wait and retry.
                     const definite = err?.status >= 400 && err.status < 500;
                     if (definite || attempt === 5) {
                         setUser(null);
