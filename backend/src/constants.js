@@ -33,7 +33,7 @@ export const APPROVAL_VALID_MINUTES = 30; // How long an approved request remain
 // ---------- Kill switch ----------
 export const KILL_SESSION_MINUTES = 15;
 export const KILL_MAX_PASSWORD_FAILS = 3;
-// .env থেকে পড়া হয় (dotenv লোড হওয়ার পরে), default ১০ মিনিট
+// Read from .env after dotenv has loaded; defaults to 10 minutes.
 export const killCountdownSeconds = () =>
     Number(process.env.KILL_COUNTDOWN_SECONDS) > 0
         ? Number(process.env.KILL_COUNTDOWN_SECONDS)
