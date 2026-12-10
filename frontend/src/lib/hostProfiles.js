@@ -120,7 +120,7 @@ export function getRecommendedTransport(profile) {
         : "standard";
 }
 
-// সব localStorage অ্যাক্সেস try/catch দিয়ে নিরাপদ রাখা হয়েছে
+// All localStorage access is protected with try/catch.
 export function readStored(key, fallback = null) {
     try {
         const val = window.localStorage.getItem(key);
