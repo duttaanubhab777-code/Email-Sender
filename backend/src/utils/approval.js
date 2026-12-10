@@ -2,8 +2,8 @@ import mongoose from "mongoose";
 import { Approval } from "../models/approval.model.js";
 import { ApiError } from "./ApiError.js";
 
-// Super Admin হলে সরাসরি পাস। Admin হলে Super Admin এর approved (এবং একবার ব্যবহারযোগ্য)
-// approval লাগবে — action আর target হুবহু মিলতে হবে।
+// Super Admins can proceed directly. Admins need an approved, single-use Super Admin approval;
+// the action and target must match exactly.
 export const authorizeExtra = async (req, action, target) => {
     if (req.user.isSuperAdmin) return { by: "super" };
 
