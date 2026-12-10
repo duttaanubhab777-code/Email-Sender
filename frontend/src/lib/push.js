@@ -1,6 +1,6 @@
 import { getPushConfig, subscribePush, unsubscribePush } from "../services/api";
 
-// ফোনের notification bar (Web Push) এর সব ব্রাউজার-সাইড কাজ এক জায়গায়
+// Keep all browser-side Web Push functionality for the phone's notification tray in one place.
 
 export const pushSupported = () =>
     typeof window !== "undefined" &&
@@ -16,7 +16,7 @@ export const isStandalone = () =>
     window.matchMedia?.("(display-mode: standalone)").matches ||
     navigator.standalone === true;
 
-// iPhone এ push পেতে হলে আগে "Add to Home Screen" করে অ্যাপের মতো খুলতে হয় (Apple এর নিয়ম)
+// On iPhone, add the site to the Home Screen and open it as an app to receive push notifications, as required by Apple.
 export const needsInstall = () => isIOS() && !isStandalone();
 
 export async function registerSW() {
