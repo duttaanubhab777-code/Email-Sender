@@ -1,11 +1,10 @@
 /* =====================================================
    popups.css — popup picker (PopSelect), richer toasts,
-   রঙিন মেনু বার (brand নীল · orange · green · danger লাল),
-   OTP Studio এর পরিষ্কার লেআউট।
-   main.jsx এ সবার শেষে import করা হয়।
+   Color-coded menu bar (brand blue, orange, green, and danger red) and a clean OTP Studio layout.
+   Imported last in main.jsx.
    ===================================================== */
 
-/* ---------- টোন (রঙ) টোকেন ---------- */
+/* ---------- Tone (color) tokens ---------- */
 :root {
     --tone-brand: var(--brand);
     --tone-brand-soft: var(--brand-soft);
