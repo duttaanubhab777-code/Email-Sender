@@ -56,7 +56,7 @@ const sendEmail = asyncHandler(async (req, res) => {
         typeof rawRef === "string" && /^[\w-]{8,64}$/.test(rawRef) ? rawRef : undefined;
 
     const apiKeyDoc = req.apiKey;
-    const ownerUser = req.user; // verifyApiKey আগেই populate করেছে (fullName, email)
+    const ownerUser = req.user; // verifyApiKey has already populated this with fullName and email.
     if (!ownerUser?.email) throw new ApiError(404, "API Key owner not found");
 
     const requestedTheme = str(req.body.emailTheme || req.body.theme);
