@@ -9,7 +9,7 @@ import {
     pushSupported
 } from "../lib/push";
 
-// ফোন notification এর অবস্থা: supported / permission / on-off + চালু, বন্ধ, test
+// Phone notification state: support, permission, enabled/disabled status, and enable, disable, and test actions.
 export default function usePush() {
     const toast = useToast();
     const [state, setState] = useState({
