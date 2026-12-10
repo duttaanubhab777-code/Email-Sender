@@ -12,7 +12,7 @@ const hueOf = str => {
     for (const ch of String(str || "?")) h = (h * 31 + ch.charCodeAt(0)) % 360;
     return h;
 };
-// লিংক থেকে "localhost:5173/contact" ধরনের ছোট রূপ (পুরো লিংক আলাদা দেখানো হয়)
+// Create a shortened display value such as "localhost:5173/contact"; the full URL is shown separately.
 const shortUrl = href => {
     try {
         const u = new URL(href);
@@ -30,7 +30,7 @@ const initialsOf = name =>
         .map(w => w[0]?.toUpperCase())
         .join("") || "?";
 
-// ছোট copy আইকন বাটন
+// Small copy-icon button.
 function CopyIcon({ text, label = "Copied" }) {
     const toast = useToast();
     const [done, setDone] = useState(false);
@@ -229,7 +229,7 @@ export default function EmailDetailDrawer({ m, onClose }) {
                         </ol>
                     </section>
 
-                    {/* ---- অ্যাকাউন্টের মালিক (শুধু admin এর view এ) ---- */}
+                    {/* ---- Account owner (Admin view only). ---- */}
                     {m.owner !== undefined && (
                         <section className="ed-owner">
                             {m.owner ? (
