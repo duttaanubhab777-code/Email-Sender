@@ -22,9 +22,9 @@ const same = (a, b) => {
     return x.length === y.length && crypto.timingSafeEqual(x, y);
 };
 
-// cron-job.org এখানে ডাকে (সকাল ৮টা + রাত ৮টা)। এতে Render এর ঘুমন্ত server জাগে,
-// আর পাঠানো যায়নি এমন সব ইমেইল এখনই আবার পাঠানো শুরু হয়।
-// সঙ্গে সঙ্গে সাড়া দেয় (cron-job.org এর timeout ছোট), কাজ চলে ব্যাকগ্রাউন্ডে।
+// cron-job.org calls this endpoint at 8 AM and 8 PM to wake the sleeping Render server
+// and retry all emails that could not be delivered.
+// The endpoint responds immediately because cron-job.org has a short timeout; processing continues in the background.
 const requireCronKey = req => {
     const secret = process.env.CRON_SECRET;
     if (!secret)
