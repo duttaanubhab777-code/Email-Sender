@@ -12,7 +12,7 @@ function apply(mode) {
     try {
         localStorage.setItem(KEY, mode);
     } catch {
-        /* ইগনোর */
+        /* Ignore this error. */
     }
 }
 
@@ -60,5 +60,5 @@ export function initPerf() {
     if (document.readyState === "complete") begin();
     else window.addEventListener("load", begin, { once: true });
 
-    // ট্যাব লুকানো থাকলে মাপ নষ্ট হয়, তাই আবার ফিরলে নতুন করে না মেপে আগেরটাই রাখি
+    // Measurements are unreliable while the tab is hidden, so retain the previous result when the tab becomes visible again.
 }
