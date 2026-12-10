@@ -6,7 +6,7 @@ export const normalizeUsername = v =>
         .trim()
         .toLowerCase();
 
-// email এর @ এর আগের অংশ থেকে username বানায় (শুধু a-z 0-9 . _ - রাখে)
+// Generate a username from the part of the email address before @, keeping only a-z, 0-9, ., _, and -.
 export const usernameFromEmail = email => {
     let base = String(email)
         .split("@")[0]
