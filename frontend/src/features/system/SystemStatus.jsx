@@ -48,8 +48,8 @@ export default function SystemStatus() {
         };
     }, []);
 
-    // Kill switch শেষ হয়ে server আবার চালু হলে পুরো page reload করে register এ নিয়ে যায়
-    // (পুরনো login state / cache মেমরিতে থাকলে "loading" এ আটকে থাকতে পারে — reload এ সব পরিষ্কার)
+    // When the kill switch ends and the server becomes available again, reload the page and redirect to registration.
+    // This clears stale login state or cached data that could otherwise leave the page stuck in a loading state.
     const restarted = wasActive && status && !status.active && !offline;
     useEffect(() => {
         if (!restarted) return;
@@ -57,7 +57,7 @@ export default function SystemStatus() {
         return () => clearTimeout(id);
     }, [restarted]);
 
-    // প্রতি সেকেন্ডে timer এগোয় (server কে প্রতি সেকেন্ডে ডাকা হয় না)
+    // Advance the timer every second without sending a request to the server every second.
     useEffect(() => {
         const id = setInterval(() => setNow(Date.now()), 1000);
         return () => clearInterval(id);
@@ -155,7 +155,7 @@ export default function SystemStatus() {
                     gone. Taking you to the sign-up page in a moment…
                 </p>
                 <div className="row-wrap" style={{ justifyContent: "center" }}>
-                    {/* পুরো page reload, যাতে পুরনো login state না থাকে */}
+                    {/* Reload the entire page to clear stale login state. */}
                     <a
                         href="/users/register"
                         className="btn btn-primary btn-lg"
