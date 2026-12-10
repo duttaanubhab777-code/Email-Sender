@@ -1,32 +1,32 @@
-# Email Sender — মেইল relay (PythonAnywhere + Gmail SMTP)
+# Email Sender — mail relay (PythonAnywhere + Gmail SMTP).
 # ---------------------------------------------------------------------------
-# কাজ: Render এর Node backend এই server এ HTTPS POST করে (/send),
-#      আর এটা তোমার Gmail দিয়ে আসল ইমেইলটা পাঠিয়ে দেয়।
-#      (Render free plan এ SMTP পোর্ট বন্ধ, কিন্তু PythonAnywhere থেকে Gmail SMTP চলে)
+# Purpose: The Render Node backend sends an HTTPS POST request to this server (/send),
+# which then delivers the email through your Gmail account.
+# (The Render free plan blocks SMTP ports, while Gmail SMTP is available from PythonAnywhere.)
 #
-# 🔐 সিক্রেট কোথায় থাকবে: এই ফাইলে কোনো সিক্রেট নেই → নিশ্চিন্তে GitHub এ push করা যায়।
-#    সব সিক্রেট থাকবে PythonAnywhere এ আলাদা `config.py` ফাইলে (নমুনা: config.example.py)।
-#    config.py কখনো GitHub এ তুলো না (.gitignore এ আগে থেকেই বন্ধ করা আছে)।
+# 🔐 Secrets: This file contains no secrets and can safely be pushed to GitHub.
+#    Store all secrets in a separate `config.py` file on PythonAnywhere (see `config.example.py`).
+#    Never commit `config.py` to GitHub; it is already excluded in .gitignore.
 #
-# ⚙ সেটআপ (PythonAnywhere):
-#   1) Google Account → Security → 2-Step Verification চালু → "App passwords" থেকে ১৬ অক্ষরের password নাও
-#   2) PythonAnywhere → Web → Add a new web app → Flask → (Python 3.10+)
-#   3) Files ট্যাবে app এর ফোল্ডারে (যেমন /home/USERNAME/mysite/):
-#        - flask_app.py  ← এই ফাইলের পুরো কোড বসাও
-#        - config.py     ← config.example.py কপি করে নিজের মান বসাও
-#   4) Web ট্যাবে Reload চাপো
-#   5) ব্রাউজারে খোলো:  https://USERNAME.pythonanywhere.com/health
-#        → "configured": true দেখালে ঠিক আছে
-#   6) পরীক্ষা (ফোনের ব্রাউজারেই হয়):
+# ⚙ Setup (PythonAnywhere):
+#   1) Open Google Account → Security, enable 2-Step Verification, then generate a 16-character App Password.
+#   2) In PythonAnywhere, go to Web → Add a new web app → Flask (Python 3.10+).
+#   3) In the Files tab, open your application directory (for example, /home/USERNAME/mysite/):
+#        - flask_app.py  ← Paste the complete contents of this file.
+#        - config.py     ← Copy config.example.py and enter your own values.
+#   4) Click Reload in the Web tab.
+#   5) Open https://USERNAME.pythonanywhere.com/health in a browser.
+#        → The setup is successful when the response shows "configured": true.
+#   6) Test the relay (you can do this in your phone's browser):
 #        https://USERNAME.pythonanywhere.com/diag?key=RELAY_SECRET&to=তোমার@gmail.com
-#        → কোন পোর্টে connect/login হচ্ছে আর টেস্ট মেইল গেল কিনা সব দেখাবে
-#   7) Render এর Environment এ:
+#        → The response shows the connection/login diagnostics and whether the test email was delivered.
+#   7) In Render's Environment settings, add:
 #        MAIL_PROVIDER=relay
 #        MAIL_RELAY_URL=https://USERNAME.pythonanywhere.com/send
 #        MAIL_RELAY_SECRET=<config.py এর RELAY_SECRET এর হুবহু একই মান>
 #
-# ℹ PythonAnywhere free account এ ওয়েব অ্যাপ প্রতি ৩ মাসে একবার Web ট্যাবের
-#   "Run until 3 months from today" বাটন চেপে বাড়াতে হয়, নাহলে বন্ধ হয়ে যায়।
+# ℹ On a free PythonAnywhere account, extend the web app every three months by clicking
+#   "Run until 3 months from today" in the Web tab; otherwise, the app will be disabled.
 
 import hmac
 import logging
@@ -41,13 +41,13 @@ from html import unescape
 
 from flask import Flask, jsonify, request
 
-try:  # সিক্রেট config.py থেকে; না থাকলে environment variable
+try:  # Read secrets from config.py, falling back to environment variables.
     import config  # type: ignore
 except ImportError:  # pragma: no cover
     config = None
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024  # সর্বোচ্চ ১ MB request
+app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024  # Maximum request size: 1 MB.
 log = logging.getLogger("mail-relay")
 
 
@@ -60,7 +60,7 @@ def _cfg(name, default=""):
 
 
 GMAIL_USER = _cfg("GMAIL_USER")
-GMAIL_APP_PASSWORD = _cfg("GMAIL_APP_PASSWORD").replace(" ", "")  # স্পেসসহ কপি করলেও চলবে
+GMAIL_APP_PASSWORD = _cfg("GMAIL_APP_PASSWORD").replace(" ", "")  # Spaces are accepted when copying the value.
 RELAY_SECRET = _cfg("RELAY_SECRET")
 SMTP_HOST = _cfg("SMTP_HOST", "smtp.gmail.com")
 SMTP_MODE = _cfg("SMTP_MODE", "auto").lower()  # auto | 465 | 587
