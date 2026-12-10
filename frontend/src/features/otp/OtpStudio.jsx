@@ -891,7 +891,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [theme, previewCtx, themeServiceUrl, themeUrlReady]);
-    // আসল ডিজাইন না আসা পর্যন্ত জেনেরিক fallback দেখানো হয় না; শুধু সব চেষ্টা ব্যর্থ হলে fallback
+    // Do not show the generic fallback while the actual design is loading; use it only after all attempts fail.
     const previewHtml = remotePreviewHtml || (remoteFailed ? fallbackPreviewHtml : "");
     const previewPending = !previewHtml;
 
