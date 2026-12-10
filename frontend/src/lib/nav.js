@@ -1,8 +1,8 @@
 // =====================================================
-// নেভিগেশনের একমাত্র "সত্য" — sidebar, মোবাইল More শিট আর কমান্ড প্যালেট
-// সবাই এই তালিকা থেকে পড়ে, তাই কোনো অপশন আর হারিয়ে যাবে না।
-// tone = মেনুর রঙ (brand নীল · orange · green · danger লাল)
-// keys = "g" চেপে তারপর এই অক্ষর (যেমন g d = Dashboard)
+// The single source of truth for navigation: the sidebar, mobile More sheet, and command palette
+// all read from this list, keeping every navigation option consistent.
+// tone = menu color (brand blue, orange, green, or danger red)
+// keys = press "g" followed by this key (for example, g d = Dashboard)
 // =====================================================
 
 export const NAV = [
@@ -181,8 +181,8 @@ export const isAdminPath = p =>
     p.startsWith("/approvals") ||
     p.startsWith("/kill-switch");
 
-// ---------- ছোট fuzzy সার্চ ----------
-// প্রতিটি শব্দ (token) কোনো না কোনো ফিল্ডে মিলতেই হবে; যত আগে/যত নিখুঁত, তত বেশি স্কোর।
+// ---------- Lightweight fuzzy search ----------
+// Every token must match at least one field; earlier and more exact matches receive higher scores.
 function scoreOne(token, item) {
     const label = item.label.toLowerCase();
     const words = (item.words || "").toLowerCase();
@@ -219,7 +219,7 @@ export function searchItems(items, query) {
         .map(r => r.item);
 }
 
-// ---------- সাম্প্রতিক পেজ (শুধু এই ডিভাইসে) ----------
+// ---------- Recently visited pages (this device only) ----------
 const RECENT_KEY = "es-recent-pages";
 
 export function getRecent() {
@@ -241,6 +241,6 @@ export function pushRecent(pathname) {
         );
         localStorage.setItem(RECENT_KEY, JSON.stringify(next));
     } catch {
-        /* storage বন্ধ থাকলে ইগনোর */
+        /* Ignore storage errors. */
     }
 }
