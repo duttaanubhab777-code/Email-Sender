@@ -10,7 +10,7 @@ import net from "node:net";
 // Solution: Use Cloudflare's `CF-Connecting-IP` header, which visitors cannot modify themselves.
 //
 // Trusted headers:
-//   CLIENT_IP_HEADER=cf-connecting-ip   (Render এ এটা নিজে নিজেই ধরে নেওয়া হয়, কিছু সেট করতে হয় না)
+//   CLIENT_IP_HEADER=cf-connecting-ip (Render detects this automatically; no configuration is required).
 //   CLIENT_IP_HEADER=x-real-ip          (for another host, if needed)
 //   CLIENT_IP_HEADER=none               (trust no header; use req.ip / TRUST_PROXY only)
 // If nothing is configured locally, use the IP address of the direct connection.
@@ -20,10 +20,10 @@ const trustedHeader = () => {
     const v = (process.env.CLIENT_IP_HEADER || "").trim().toLowerCase();
     if (v === "none") return "";
     if (v) return v;
-    return process.env.RENDER ? "cf-connecting-ip" : ""; // Render নিজে RENDER=true সেট করে
+    return process.env.RENDER ? "cf-connecting-ip" : ""; // Render sets RENDER=true automatically.
 };
 
-// "::ffff:1.2.3.4" → "1.2.3.4", "::1" → "127.0.0.1", ভুল লেখা হলে null
+// Converts "::ffff:1.2.3.4" to "1.2.3.4" and "::1" to "127.0.0.1"; returns null for invalid values.
 export const cleanIp = raw => {
     if (typeof raw !== "string") return null;
     let ip = raw.split(",")[0].trim();

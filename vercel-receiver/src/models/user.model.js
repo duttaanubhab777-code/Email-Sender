@@ -75,7 +75,7 @@ const userSchema = new mongoose.Schema(
             default: 500
         },
 
-        // পুরনো (single-session) field — শুধু আগে লগইন করা ইউজারদের জন্য রাখা, নতুন কোড এটা আর লেখে না
+        // Legacy single-session field, retained only for users who logged in before; new code no longer writes to it.
         refreshToken: {
             type: String
         },
@@ -109,7 +109,7 @@ userSchema.pre("save", async function () {
         this.isSuperAdmin = true;
     }
 
-    // OTP দিয়ে register হলে password আগেই hash করা থাকে, তাই আবার hash করা হবে না
+    // When registering with an OTP, the password is already hashed, so it must not be hashed again.
     if (!this.isModified("password") || this.$locals.skipHash) return;
 
     this.password = await bcrypt.hash(this.password, 10);
@@ -138,8 +138,8 @@ userSchema.methods.genarateRefreshToken = function (sid) {
     return jwt.sign(
         {
             _id: this._id,
-            sid, // কোন device এর session
-            n: crypto.randomBytes(8).toString("hex") // একই সেকেন্ডে বানালেও token আলাদা হবে
+            sid, // Session identifier for this device.
+            n: crypto.randomBytes(8).toString("hex") // Ensures tokens remain unique even when generated in the same second.
         },
         process.env.REFRESH_TOKEN_SECRET,
         {

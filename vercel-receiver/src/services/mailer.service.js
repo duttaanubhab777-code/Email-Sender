@@ -10,7 +10,7 @@ const getTransporter = () =>
         port: Number(process.env.SMTP_PORT),
         secure: Number(process.env.SMTP_PORT) === 465,
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-        // SMTP আটকে গেলে request অনন্তকাল "loading" এ থাকবে না
+        // Prevent requests from remaining in a loading state indefinitely if SMTP hangs.
         connectionTimeout: 15_000,
         greetingTimeout: 15_000,
         socketTimeout: 30_000
@@ -29,9 +29,9 @@ export const escapeHtml = v =>
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
 
-// Render free plan এ SMTP পোর্ট (25/465/587) বন্ধ। তাই HTTPS (পোর্ট 443) এ পাঠানো হয়।
-// MAIL_PROVIDER দিয়ে বেছে নেওয়া যায়: relay | brevo | smtp | auto (default)
-//   auto হলে অগ্রাধিকার: ১) BREVO_API_KEY  ২) MAIL_RELAY_URL (PythonAnywhere + নিজের Gmail)  ৩) SMTP (শুধু local এ কাজ করে)
+// Render Free blocks SMTP ports (25/465/587), so email is sent over HTTPS (port 443).
+// Select the mail provider with MAIL_PROVIDER: relay | brevo | smtp | auto (default).
+//   In auto mode, priority is: 1) BREVO_API_KEY  2) MAIL_RELAY_URL (PythonAnywhere with your Gmail)  3) SMTP (works locally only).
 const FROM_EMAIL = () =>
     (process.env.MAIL_FROM || process.env.SMTP_USER || "").trim();
 
@@ -64,8 +64,8 @@ const sendViaBrevo = async ({ to, subject, html, fromName, replyTo }) => {
     }
 };
 
-// "Relay": PythonAnywhere এ চলা ছোট Flask app (backend/mail-relay-pythonanywhere.py), তোমার নিজের Gmail দিয়ে পাঠায়।
-// PythonAnywhere এর ঠিকানা দিলে শেষে /send না থাকলেও নিজে যোগ করে নেয়।
+// "Relay": a small Flask app running on PythonAnywhere (backend/mail-relay-pythonanywhere.py) that sends mail through your Gmail account.
+// When given a PythonAnywhere URL, /send is appended automatically if it is missing.
 const relayUrl = () => {
     const raw = (process.env.MAIL_RELAY_URL || "").trim();
     try {
@@ -91,7 +91,7 @@ const sendViaRelay = async ({ to, subject, html, fromName, replyTo }) => {
             fromName,
             replyTo: replyTo?.email || ""
         }),
-        // relay নিজে দুটো SMTP পোর্টে (প্রতিটায় ~12 সেকেন্ড) চেষ্টা করতে পারে, তাই এর চেয়ে বেশি অপেক্ষা
+        // The relay may try two SMTP ports (about 12 seconds each), so allow a longer timeout.
         signal: AbortSignal.timeout(45_000)
     });
     const text = await res.text();
@@ -116,7 +116,7 @@ const sendViaSmtp = ({ to, subject, html, fromName, replyTo }) =>
         ...(replyTo?.email ? { replyTo: replyTo.email } : {})
     });
 
-// কোন উপায়ে ইমেইল যাচ্ছে (server চালুর সময় log এ দেখানো হয়)
+// Shows which email provider is being used (logged when the server starts).
 export const mailProvider = () => {
     const forced = (process.env.MAIL_PROVIDER || "auto").trim().toLowerCase();
     if (["relay", "brevo", "smtp"].includes(forced)) return forced;
@@ -125,7 +125,7 @@ export const mailProvider = () => {
     return "smtp";
 };
 
-// ঠিকঠাক সেটআপ আছে কিনা — না থাকলে শুরুতেই স্পষ্ট warning
+// Check whether the provider is configured correctly and show a clear warning at startup if it is not.
 export const mailConfigProblem = () => {
     const p = mailProvider();
     if (p === "relay" && (!process.env.MAIL_RELAY_URL?.trim() || !process.env.MAIL_RELAY_SECRET?.trim()))
@@ -152,7 +152,7 @@ export const sendMail = async ({ to, subject, html, fromName, replyTo }) => {
     } catch (error) {
         console.error("Mailer error:", error.message);
         const e = new ApiError(500, "Failed to send email. Please try again later.");
-        e.cause = error.message; // queue এই কারণটা DB তে রাখে
+        e.cause = error.message; // The queue stores this reason in the database.
         throw e;
     }
 };
@@ -178,7 +178,7 @@ export const buildNotificationMail = ({ subject, heading, lines, danger = false 
     html: buildNoticeHtml({ heading, lines, danger })
 });
 
-// সরাসরি (কিউ ছাড়া) পাঠানো — এখন সাধারণত ব্যবহার হয় না; OTP/notification যায় mailQueue.service.js দিয়ে
+// Direct delivery without the queue — rarely used now; OTP and notification emails go through mailQueue.service.js.
 export const sendOtpEmail = ({ to, code, purpose, minutes }) =>
     sendMail({ to, ...buildOtpMail({ code, purpose, minutes }) });
 

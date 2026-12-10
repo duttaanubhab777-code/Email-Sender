@@ -3,7 +3,7 @@ import mongooseAggregatePaginate from "mongoose-aggregate-paginate-v2";
 
 const submissionSchema = new mongoose.Schema(
     {
-        // সরাসরি API Key কালেকশনের সাথে লিঙ্ক করা হলো
+        // Link directly to the API Key collection.
         user: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
@@ -49,8 +49,8 @@ const submissionSchema = new mongoose.Schema(
             trim: true
         },
 
-        // pending = লাইনে আছে / আবার চেষ্টার অপেক্ষায়, sending = এখন পাঠানো হচ্ছে,
-        // sent = পৌঁছেছে, failed = সব চেষ্টার পরেও যায়নি (মেসেজ DB তে থেকেই যায়)
+        // pending = queued or waiting for a retry; sending = currently being delivered,
+        // sent = delivered; failed = delivery failed after all attempts (the message remains in the database).
         status: {
             type: String,
             enum: ["pending", "sending", "sent", "failed"],
@@ -61,7 +61,7 @@ const submissionSchema = new mongoose.Schema(
         lockedAt: { type: Date, default: null },
         lastError: { type: String, default: null },
         sentAt: { type: Date, default: null },
-        // ফর্ম থেকে আসা unique id — একই মেসেজ দুবার এলে (retry) দ্বিতীয়বার ইমেইল যাবে না
+        // Unique ID from the form — prevents duplicate email delivery when the same message is retried.
         clientRef: { type: String, default: undefined }
     },
     { timestamps: true }

@@ -1,11 +1,11 @@
-// Dedicated Theme Server — একক থিম ক্যাটালগ (Sync ও Email Sender দুজনেই এখান থেকে থিম নেবে)
-// ভবিষ্যতে নতুন থিম যোগ বা রঙ পরিবর্তন করলে শুধু এই এক জায়গায় করলেই দুদিকেই আপডেট হয়ে যাবে।
-// নিরাপত্তা: শুধু whitelisted #RRGGBB রঙ ও enum টোকেন — কখনো কোনো raw HTML বা CSS নয়।
+// Dedicated Theme Server — shared theme catalog used by both Sync and Email Sender.
+// Add new themes or change colors here to update both applications.
+// Security: accept only whitelisted #RRGGBB colors and enum tokens; never accept raw HTML or CSS.
 
 export const DEFAULT_THEME_ID = "modern";
 
-// ফন্ট টোকেন (Email HTML টেমপ্লেটের আসল ফন্ট থেকে নেওয়া) — শুধু enum, কখনো raw CSS নয়।
-// body = চিঠির মূল লেখা, head = হেডলাইন, code = OTP কোড
+// Font tokens based on the original email HTML templates — enum values only, never raw CSS.
+// body = main message text, head = headline, code = OTP code.
 export const FONT_STACKS = Object.freeze({
     sans: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
     display: "'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
