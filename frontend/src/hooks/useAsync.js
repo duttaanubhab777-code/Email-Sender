@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-// fetcher(signal) -> data. unmount হলে request বাতিল হয়
+// fetcher(signal) returns data. The request is cancelled when the component unmounts.
 export default function useAsync(fetcher, deps = []) {
     const [state, setState] = useState({
         data: null,
