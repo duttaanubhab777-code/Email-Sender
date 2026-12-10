@@ -80,8 +80,8 @@ const userSchema = new mongoose.Schema(
             type: String
         },
 
-        // প্রতিটা device/browser এর আলাদা session — এক জায়গায় login করলে অন্য জায়গা logout হয় না।
-        // token নিজে নয়, তার SHA-256 hash রাখা হয় (DB leak হলেও token চুরি যায় না)
+        // Each device or browser has its own session; logging in on one device does not log out other devices.
+        // Store the token's SHA-256 hash rather than the token itself, so a database leak does not expose active tokens.
         refreshSessions: {
             type: [
                 {
