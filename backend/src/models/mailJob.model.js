@@ -22,7 +22,7 @@ const mailJobSchema = new mongoose.Schema(
         lockedAt: { type: Date, default: null },
         lastError: { type: String, default: null },
 
-        // এর পরে আর পাঠানোর মানে নেই (OTP মেয়াদ শেষ) — তখন MongoDB নিজে মুছে ফেলে
+        // There is no reason to send this after the OTP expires; MongoDB removes the document automatically.
         expiresAt: { type: Date, required: true }
     },
     { timestamps: true }
