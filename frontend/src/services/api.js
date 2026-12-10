@@ -25,7 +25,7 @@ async function parseJson(res) {
     }
 }
 
-// এই path গুলোতে 401 মানে "ভুল পাসওয়ার্ড" — refresh করে আবার পাঠালে ভুল-গণনা দুইবার হয়ে যাবে
+// A 401 on these paths means "incorrect password"; retrying after a token refresh would count the failed attempt twice.
 const NO_REFRESH = [
     "/users/login",
     "/users/refresh-token",
@@ -55,7 +55,7 @@ async function fetchWithWake(url, options, { retryable, signal }) {
         }
         const waking = failed || WAKING_STATUS.includes(res.status);
         if (!waking) return res;
-        // kill switch এর 503 আসল উত্তর — retry নয়
+        // A 503 from the kill switch is the final response, not a signal to retry.
         if (res && res.status === 503) {
             const j = await parseJson(res.clone());
             if (j?.data?.killSwitch) return res;
@@ -207,7 +207,7 @@ export const updateAccount = body =>
     request("/users/update-account", { method: "PATCH", body });
 export const updateAvatar = file => {
     const fd = new FormData();
-    fd.append("avatar", file); // ব্যাকএন্ডের upload.single("avatar") এর সাথে মিলতে হবে
+    fd.append("avatar", file); // Must match the backend's upload.single("avatar") field name.
     return request("/users/avatar", { method: "PATCH", body: fd });
 };
 export const changePassword = (oldPassword, newPassword) =>
