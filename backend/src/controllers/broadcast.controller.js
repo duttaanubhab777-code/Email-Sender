@@ -70,7 +70,7 @@ const sendBroadcast = asyncHandler(async (req, res) => {
     announcement.recipientCount = created;
     await announcement.save();
 
-    // কতজনের ফোনে পৌঁছাল সেটা পরে (background এ) লিখে রাখা হয়
+    // The number of phones reached is recorded later in the background.
     push
         .then(n => Announcement.updateOne({ _id: announcement._id }, { $set: { pushSent: n } }))
         .catch(() => {});
