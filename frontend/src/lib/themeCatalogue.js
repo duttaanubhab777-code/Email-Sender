@@ -1,6 +1,6 @@
-// Sync থিম ক্যাটালগের ক্লায়েন্ট ক্যাশ — আসল ডেটা শুধু vercel-themes সার্ভারে থাকে (Single Source of Truth)।
-// এখানে কোনো থিম/রঙ কপি করা হয় না: শুধু একবার আনা ক্যাটালগ মেমোরি + localStorage-এ ধরে রাখা হয়,
-// যাতে প্রিভিউ পরের বার সঙ্গে সঙ্গে সঠিক রঙে আসে (stale-while-revalidate)।
+// Client-side cache for the Sync theme catalogue. The Vercel themes service is the single source of truth.
+// No theme or color definitions are copied here; the fetched catalogue is retained in memory and localStorage
+// so previews can display the correct colors immediately on subsequent visits (stale-while-revalidate).
 import { getSyncCardThemes } from "../services/api";
 
 export const SYNC_DM_DEFAULT_THEME_ID = "classic";
