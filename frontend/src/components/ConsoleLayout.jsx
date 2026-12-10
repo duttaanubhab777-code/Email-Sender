@@ -143,7 +143,7 @@ function ConsoleShell() {
         setPaletteOpen(true);
     }, []);
 
-    // কীবোর্ড শর্টকাট: Ctrl/⌘+K বা "/" = সার্চ, "g" তারপর অক্ষর = সোজা পেজে
+    // Keyboard shortcuts: Ctrl/⌘+K or "/" opens search; press "g" followed by a key to navigate directly to a page.
     useEffect(() => {
         const onKey = e => {
             const t = e.target;
