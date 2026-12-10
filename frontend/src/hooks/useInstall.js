@@ -7,7 +7,7 @@ import {
     subscribeInstall
 } from "../lib/pwa";
 
-// অ্যাপ install এর অবস্থা: install করা আছে? এক ট্যাপে করা যাবে? iPhone এ হাতে করতে হবে?
+// Installation state: is the app installed, can it be installed with one tap, or must it be installed manually on iPhone?
 export default function useInstall() {
     const read = () => ({
         installed: isStandaloneApp(),
