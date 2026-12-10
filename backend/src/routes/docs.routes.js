@@ -61,7 +61,7 @@ const sendRepoFile = (rel, maxAge = 86400) => (req, res, next) =>
 docsPageRouter.get("/logo.png", sendRepoFile("frontend/src/assets/logo-full.png"));
 docsPageRouter.get("/favicon.png", sendRepoFile("frontend/public/icon-192.png"));
 
-// README এর relative ছবি। শুধু ছবির ধরন, আর repo এর বাইরে যাওয়া যাবে না
+// Serve relative images referenced by the README. Only image files are allowed, and paths must remain inside the repository.
 docsPageRouter.get(/^\/asset\/(.+)$/, (req, res, next) => {
     const rel = path.posix.normalize(String(req.params[0] || ""));
     if (!IMAGE_EXT.test(rel) || rel.startsWith("..") || path.isAbsolute(rel) || /(^|\/)\./.test(rel)) {
