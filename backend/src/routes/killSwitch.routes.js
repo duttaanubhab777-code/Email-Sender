@@ -20,10 +20,10 @@ const perUser = (name, max) =>
 
 router.route("/options").get(getKillOptions);
 router.route("/start").post(perUser("kill-start", 5), startKillSwitch); // ১. password + targets
-router.route("/confirm").post(perUser("kill-confirm", 10), confirmStep1); // ২. are you sure? yes -> OTP
+router.route("/confirm").post(perUser("kill-confirm", 10), confirmStep1); // 2. Confirm the action with "yes" before requesting an OTP.
 router.route("/resend-otp").post(perUser("kill-resend", 10), resendKillOtp);
-router.route("/verify-otp").post(perUser("kill-otp", 10), verifyKillOtp); // ৩. OTP
-router.route("/execute").post(perUser("kill-exec", 5), executeKillSwitch); // ৪. yes + kill password
-// ইচ্ছে করেই কোনো cancel route নেই
+router.route("/verify-otp").post(perUser("kill-otp", 10), verifyKillOtp); // 3. Verify the OTP.
+router.route("/execute").post(perUser("kill-exec", 5), executeKillSwitch); // 4. Confirm with "yes" and the kill-switch password.
+// There is intentionally no cancel route.
 
 export default router;
