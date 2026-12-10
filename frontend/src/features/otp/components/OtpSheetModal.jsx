@@ -5,8 +5,8 @@ import Icon from "../../../components/Icons";
 const FOCUSABLE =
     'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// ডেস্কটপে মাঝখানে dialog, মোবাইলে নিচ থেকে ওঠা sheet (popups.css এর অ্যানিমেশন রিইউজ করে)
-// ফোকাস ট্র্যাপ, Esc বন্ধ, aria-labelledby এবং মোবাইলে টেনে বন্ধ করার সুবিধা আছে
+// Displays a centered dialog on desktop and a bottom sheet on mobile, reusing the animations from popups.css.
+// Supports focus trapping, Escape-to-close, aria-labelledby, and swipe-to-close on mobile.
 export default function OtpSheetModal({
     open,
     onClose,
