@@ -3,10 +3,10 @@
 //
 // ইমেইল ক্লায়েন্ট (Gmail, Outlook, Apple Mail) সীমিত CSS বোঝে, তাই:
 //   • table layout + inline style (কোনো <style>/<link>/JS নেই)
-//   • প্রতিটা গ্রেডিয়েন্টের সাথে একটা সলিড bgcolor fallback
-//   • লোগো অনলাইন URL (Cloudinary) — ছবি ব্লক হলে alt লেখা দেখায়
-// এই ফাইল অন্য কোনো service import করে না (leadEmailThemes ছাড়া), তাই
-// mailer.service.js ও email.service.js দুটোই নিরাপদে এটা ব্যবহার করতে পারে।
+//   • Provide a solid background-color fallback for every gradient.
+//   • Use an online logo URL (Cloudinary); the alt text remains visible if the image is blocked.
+// No other service imports this file except leadEmailThemes, so
+// both mailer.service.js and email.service.js can safely use it.
 // =====================================================================
 
 import { renderLeadThemeHtmlRemote } from "./leadEmailThemes.js";
