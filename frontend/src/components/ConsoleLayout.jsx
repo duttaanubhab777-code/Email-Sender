@@ -182,7 +182,7 @@ function ConsoleShell() {
         try {
             await logout();
         } catch {
-            /* cookie যাই হোক, local state পরিষ্কার হয়েছে */
+            /* Local state has been cleared regardless of the cookie state. */
         }
         toast.success("You have successfully logged out.");
         navigate("/users/login", { replace: true });
