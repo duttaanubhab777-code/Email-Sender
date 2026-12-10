@@ -1,4 +1,4 @@
-// .env সবার আগে লোড (import হওয়া ফাইলগুলো শুরুতেই process.env পড়ে, তাই এটা প্রথম লাইন হতে হবে)
+// Load .env first because imported modules read process.env during initialization.
 import "dotenv/config";
 import mongoose from "mongoose";
 import { app } from "./app.js";
@@ -9,23 +9,23 @@ import { mailProvider, mailConfigProblem } from "./services/mailer.service.js";
 import { logSyncConfigStatus } from "./services/sync.service.js";
 import "./models/otpRateLimit.model.js";
 
-// একটা অপ্রত্যাশিত error এ পুরো server যেন বন্ধ না হয়ে যায়
+// Prevent an unexpected error from terminating the entire server.
 process.on("unhandledRejection", reason => {
     console.error("[unhandledRejection]", reason);
 });
 
 connectDB()
     .then(async () => {
-        // collection + index তৈরি থাকা নিশ্চিত করা (deploy / fresh database এ আলাদা কিছু করতে হবে না)
+        // Ensure collections and indexes exist; no manual setup is needed after deployment or with a fresh database.
         await prepareDatabase();
-        await initKillSwitch(); // আগের countdown চলার মাঝে restart হলে আবার চালু হবে
+        await initKillSwitch(); // Resume the countdown if the server restarts while it is in progress.
 
         // Render PORT নিজে দেয় (যেমন 10000); local এ 3000
         const port = process.env.PORT || 3000;
         const server = app.listen(port, "0.0.0.0", () => {
             console.log(`server is running on port ${port}`);
         });
-        startMailQueue(); // পাঠানো যায়নি এমন ইমেইল নিজে নিজে আবার চেষ্টা
+        startMailQueue(); // Automatically retry emails that could not be sent.
 
         console.log(`[mail] provider = ${mailProvider()}`);
         const problem = mailConfigProblem();
@@ -36,7 +36,7 @@ connectDB()
         );
         if (!process.env.CRON_SECRET) console.warn("[cron] CRON_SECRET not set — /api/v1/system/cron is disabled");
 
-        // Render নতুন deploy এর সময় SIGTERM দেয় — চলমান request শেষ করে সুন্দরভাবে বন্ধ
+        // Render sends SIGTERM during a new deployment; finish active requests and shut down gracefully.
         const shutdown = signal => {
             console.log(`[${signal}] shutting down…`);
             server.close(() => mongoose.connection.close().finally(() => process.exit(0)));
