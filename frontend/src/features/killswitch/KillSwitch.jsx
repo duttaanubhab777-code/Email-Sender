@@ -426,7 +426,7 @@ function Confirm1Stage({ session, onFail, onSent, onAborted }) {
         try {
             await killConfirm(session.sessionId, "no");
         } catch {
-            /* session আগেই শেষ হয়ে থাকলেও কিছু যায় আসে না */
+            /* It is safe if the session has already expired. */
         }
         setBusy(false);
         onAborted();
