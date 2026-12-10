@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
-// /docs বইয়ের PDF ডাউনলোড কতবার হলো — শুধু Admin / Super Admin দেখতে পায়।
-// একটাই document (key = "readme"); দিনওয়ারি গণনা daily.{YYYY-MM-DD} এ জমা হয়।
+// Tracks PDF downloads of the /docs book; visible only to Admins and Super Admins.
+// Uses a single document (key = "readme"); daily counts are stored in daily.{YYYY-MM-DD}.
 const docStatSchema = new mongoose.Schema(
     {
         key: { type: String, default: "readme", unique: true },
