@@ -100,7 +100,7 @@ export const deliverJob = async id => {
     const job = await claim(MailJob, id);
     if (!job) return false;
 
-    // OTP এর মেয়াদ শেষ — পাঠিয়ে লাভ নেই
+    // The OTP has expired, so there is no reason to send this email.
     if (job.expiresAt <= new Date()) {
         await MailJob.deleteOne({ _id: job._id }).catch(() => {});
         return false;
