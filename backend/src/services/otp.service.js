@@ -38,7 +38,7 @@ export const assertCanSend = async (email, purpose) => {
     return existing;
 };
 
-// OTP বানিয়ে DB তে (hash করে) রাখে এবং email বা Sync এ পাঠায়
+// Generate an OTP, store its hash in the database, and send it by email or Sync.
 export const createAndSendOtp = async ({
     email,
     purpose,
