@@ -68,7 +68,7 @@ const sendEmail = asyncHandler(async (req, res) => {
           : "classic";
 
     const clientIp = getClientIp(req);
-    // কোন পেজ/ওয়েবসাইট থেকে ফর্ম ভরা হয়েছে (পুরো লিংক)
+    // Full URL of the page or website where the form was submitted.
     const sourceUrl = pickSourceUrl(req);
 
     const respond = (log, code) => {
@@ -154,7 +154,7 @@ const sendEmail = asyncHandler(async (req, res) => {
         { exclude: [ownerUser._id], syncSuperAdmins: true }
     );
 
-    // ৩. সাথে সাথে সাড়া — 202 মানে "গ্রহণ করা হয়েছে, ডেলিভারি চলছে"
+    // 3. Respond immediately; 202 means "accepted, delivery is in progress."
     return respond(log, 202);
 });
 
