@@ -1,4 +1,4 @@
-// পুরো অ্যাপের অ্যানিমেটেড ব্যাকগ্রাউন্ড: ভাসমান গ্লো + গ্রিড + স্ক্যান লাইন
+// Animated background for the entire app: floating glows, a grid, and scan lines.
 export default function Backdrop() {
   return (
     <div className="backdrop" aria-hidden="true">
