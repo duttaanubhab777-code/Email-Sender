@@ -12,7 +12,7 @@ import {
 
 const router = Router();
 
-// Super Admin সরাসরি; Admin হলে Super Admin এর approval লাগে (controller এ চেক হয়)
+// Super Admins can proceed directly; Admins need Super Admin approval (checked in the controller).
 router.use(verifyJWT, verifyAdmin);
 
 const perUser = (name, max) =>
