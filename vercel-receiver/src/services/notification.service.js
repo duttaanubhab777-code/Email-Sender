@@ -140,9 +140,9 @@ export const notify = async (
 
 export const notifyUser = (userId, data) => notify([userId], data);
 
-// সব Admin কে (superOnly হলে শুধু Super Admin)। exclude = যে নিজে কাজটা করেছে তাকে বাদ দেওয়া
-// Admin রা অন্যের কার্যকলাপের খবর অ্যাপের bell/push এ পায়। Sync DM এ নয় — সেটা শুধু সংশ্লিষ্ট ইউজারের।
-// একমাত্র ব্যতিক্রম: syncSuperAdmins: true হলে Super Admin রাও Sync DM পায় (সাধারণ admin নয়)।
+// Notify all Admins (or only Super Admins when superOnly is true). exclude omits the user who performed the action.
+// Admins receive updates about other users' activity through the app bell and push notifications, not Sync DMs.
+// The exception is syncSuperAdmins: true, which also sends Sync DMs to Super Admins, but not regular Admins.
 export const notifyAdmins = async (
     data,
     { superOnly = false, exclude = [], syncSuperAdmins = false } = {}
