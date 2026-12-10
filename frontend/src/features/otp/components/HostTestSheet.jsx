@@ -40,7 +40,7 @@ curl -i --max-time 8 "${url}"`;
     }
 }
 
-// নিজের হোস্টিং থেকে আউটবাউন্ড HTTPS কাজ করে কিনা চেক করার সেলফ-টেস্ট শীট
+// Self-test sheet for checking whether outbound HTTPS requests work from the user's hosting environment.
 export default function HostTestSheet({ open, onClose, endpoint, onSwitchZeroProxy }) {
     const [tab, setTab] = useState("php");
     const pingUrl = useMemo(() => `${endpoint.replace(/\/+$/, "")}/ping`, [endpoint]);
