@@ -1,5 +1,5 @@
-import "./lib/pwa"; // beforeinstallprompt ইভেন্ট ধরতে সবার আগে
-import { initPerf } from "./lib/perf"; // ডিভাইস ধীর হলে ভারী ইফেক্ট নিজে থেকে বন্ধ
+import "./lib/pwa"; // Import first to capture the beforeinstallprompt event.
+import { initPerf } from "./lib/perf"; // Automatically disables heavy effects on slower devices.
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
@@ -37,7 +37,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </React.StrictMode>
 );
 
-// PWA: service worker চালু (install + offline + push) — লগইন পেজেও দরকার, তাই একদম শুরুতে
+// Register the PWA service worker (install, offline support, and push); it is also needed on the login page.
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => registerSW());
 }
