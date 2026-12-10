@@ -49,7 +49,7 @@ export function NotificationProvider({ children }) {
                 return fresh.length ? [...list, ...fresh] : list;
             });
         } catch {
-            /* পরের poll এ আবার */
+            /* Retry on the next poll. */
         }
     }, []);
 
@@ -82,7 +82,7 @@ export function NotificationProvider({ children }) {
                 if (n && !n.alert && !SILENT_TYPES.has(n.type)) toast.info(n.body ? `${n.title} — ${n.body}` : n.title);
             }
         } catch {
-            /* নেটওয়ার্ক/503 হলে পরের বার আবার চেষ্টা */
+            /* Retry on the next poll after a network error or 503 response. */
         } finally {
             busy.current = false;
         }
