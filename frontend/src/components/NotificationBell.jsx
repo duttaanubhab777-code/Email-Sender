@@ -67,7 +67,7 @@ export default function NotificationBell() {
                     }
             );
         } catch {
-            /* পরের poll এ সংখ্যা ঠিক হয়ে যাবে */
+            /* The next poll will refresh the count. */
         }
     }
 
