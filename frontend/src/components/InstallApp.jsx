@@ -16,7 +16,7 @@ const dismissedRecently = () => {
     }
 };
 
-// Console এর উপরে ব্যানার: "Email Sender কে অ্যাপ হিসেবে install করো"
+// Banner above the console prompting users to install Email Sender as an app.
 export function InstallPrompt() {
     const { installed, canInstall, ios, install } = useInstall();
     const toast = useToast();
@@ -78,7 +78,7 @@ export function InstallPrompt() {
     );
 }
 
-// ইউজার মেনুর ভেতরে "Install app" লাইন (শুধু install করা সম্ভব হলে)
+// "Install app" menu item, shown only when installation is available.
 export function InstallMenuItem({ onDone }) {
     const { installed, canInstall, install } = useInstall();
     if (installed || !canInstall) return null;
