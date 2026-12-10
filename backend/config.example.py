@@ -14,4 +14,5 @@ GMAIL_APP_PASSWORD = ""
 RELAY_SECRET = ""
 
 # --- ঐচ্ছিক ---
-# FROM_NAME = "Email Sender"      # প্রেরকের ডিফ_MODE = "auto"              # auto = আগে 465 (SSL), না হলে 587 (STARTTLS) | "465" | "587"
+# FROM_NAME = "Email Sender"  # Sender display name.
+# SMTP_MODE = "auto"          # auto, 465 (SSL), or 587 (STARTTLS).              # auto = আগে 465 (SSL), না হলে 587 (STARTTLS) | "465" | "587"
