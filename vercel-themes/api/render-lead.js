@@ -1,6 +1,6 @@
 import { renderLeadThemeHtml, isLeadTheme } from "../lib/leadHtmlTemplates.js";
 
-// POST /api/render-lead — সব Contact Form / Lead ইমেইল HTML টেমপ্লেট এক জায়গা থেকে রেন্ডার করে
+// POST /api/render-lead — Render all Contact Form / Lead email HTML templates through a single endpoint.
 export default function handler(req, res) {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
