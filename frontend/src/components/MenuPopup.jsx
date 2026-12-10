@@ -5,8 +5,8 @@ import Icon from "./Icons";
 import { NAV, searchItems } from "../lib/nav";
 import { DOCS_URL } from "../services/api";
 
-// সার্চ বাটনের পাশের "Menu" popup — সব পেজ এক জায়গায়, রঙিন আইকন, সার্চ করা যায়।
-// ডেস্কটপে বাটনের নিচে popover, মোবাইলে নিচ থেকে ওঠা শীট।
+// The "Menu" popup beside the search button brings all pages together with searchable, color-coded icons.
+// It appears as a popover below the button on desktop and as a bottom sheet on mobile.
 export default function MenuPopup({
     open,
     onClose,
