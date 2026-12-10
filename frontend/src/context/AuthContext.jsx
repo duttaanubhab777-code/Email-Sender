@@ -16,9 +16,9 @@ export function AuthProvider({ children }) {
     const [loading, setLoading] = useState(true);
     const [justLoggedOut, setJustLoggedOut] = useState(false);
 
-    // app খুললে cookie দেখে বুঝে নেয় লগইন আছে কিনা।
-    // BUG FIX: আগে যেকোনো error (network, Render cold start 502/503) এ user = null করে login পেজে পাঠানো হত।
-    // এখন শুধু server স্পষ্টভাবে 401/403 বললেই logout; বাকি ক্ষেত্রে অপেক্ষা করে আবার চেষ্টা (Splash দেখায় "server waking up")।
+    // On app startup, check the cookie to determine whether the user is logged in.
+    // BUG FIX: Previously, any error (network failure or Render cold-start 502/503) set user = null and redirected to Login.
+    // Now, log out only when the server explicitly returns 401/403; otherwise, wait and retry while Splash shows "server waking up".
     useEffect(() => {
         let ignore = false;
         (async () => {
