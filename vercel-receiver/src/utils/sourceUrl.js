@@ -42,7 +42,7 @@ export const pickSourceUrl = req => {
     const trusted = origin || referer;
 
     if (claimed && (!trusted || claimed.origin === trusted.origin)) return clip(claimed);
-    // referer এ সাধারণত path থাকে, origin এ থাকে না — তাই referer আগে
+    // The Referer usually includes the path while Origin does not, so check Referer first.
     const fallback = referer || origin;
     return fallback ? clip(fallback) : null;
 };

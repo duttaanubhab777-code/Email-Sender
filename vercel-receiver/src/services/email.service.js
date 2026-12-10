@@ -4,7 +4,7 @@ import { buildLeadHtml } from "./emailTheme.js";
 
 const oneLine = v => String(v ?? "").replace(/[\r\n]+/g, " ").trim();
 
-// ফর্ম পূরণকারী যা-ই লিখুক, ইমেইলে HTML হিসেবে চলবে না (emailTheme এর ভেতরে সব escape করা হয়)
+// Escape all form input so it cannot be interpreted as HTML in the email (emailTheme handles escaping).
 const sendEmailService = async options => {
     const html = await buildLeadHtml({
         senderName: options.senderName,
@@ -23,7 +23,7 @@ const sendEmailService = async options => {
             subject: `🚀 New Lead: ${oneLine(options.subject)}`,
             html,
             fromName: options.senderName,
-            // মালিক "Reply" চাপলেই সরাসরি ভিজিটরের কাছে যাবে
+            // When the owner clicks "Reply", the response goes directly to the visitor.
             replyTo: { email: options.senderEmail, name: oneLine(options.senderName).slice(0, 80) }
         });
     } catch (error) {

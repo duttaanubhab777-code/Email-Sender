@@ -8,7 +8,7 @@ import { buildMongoUri } from "../../../src/db/index.js";
 import { ApiKey } from "../../../src/models/ApiKey.model.js";
 import { Submission } from "../../../src/models/submission.model.js";
 import { SystemState } from "../../../src/models/systemState.model.js";
-import "../../../src/models/user.model.js"; // populate("user") এর জন্য model register
+import "../../../src/models/user.model.js"; // Register the model for populate("user").
 import { deliver } from "../../../src/services/mailQueue.service.js";
 import { notifyUser, notifyAdmins } from "../../../src/services/notification.service.js";
 import { pickSourceUrl } from "../../../src/utils/sourceUrl.js";
@@ -18,7 +18,7 @@ import { isLeadTheme } from "../../../src/services/leadEmailThemes.js";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const str = v => (typeof v === "string" ? v.trim() : "");
 
-// ---- MongoDB connection: warm instance এ আবার ব্যবহার হয় ----
+// ---- MongoDB connection: reused by warm instances ----
 let connecting;
 const connect = () => {
     if (mongoose.connection.readyState === 1) return Promise.resolve();
@@ -38,7 +38,7 @@ const fail = (res, code, message, extra = {}) =>
     res.status(code).json({ statusCode: code, success: false, message, data: null, ...extra });
 
 export default async function handler(req, res) {
-    // ---- CORS (Render এর mailCors এর মতো: সব origin) ----
+    // ---- CORS: allow all origins, matching Render mailCors ----
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
     res.setHeader(
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
     if (req.method === "OPTIONS") return res.status(204).end();
     if (req.method !== "POST") return fail(res, 405, "Method not allowed");
 
-    // Vercel এ ভিজিটরের আসল IP আসে x-real-ip তে (Vercel নিজে বসায়, জাল করা যায় না)
+    // Vercel provides the visitor’s original IP in x-real-ip (set by Vercel and not client-spoofable).
     process.env.CLIENT_IP_HEADER ||= "x-real-ip";
 
     try {
@@ -65,17 +65,17 @@ export default async function handler(req, res) {
 
         await connect();
 
-        // ---- Kill switch চালু থাকলে সব বন্ধ (Render এ যেমন killGate করে) ----
+        // ---- Stop all services when the kill switch is active, matching Render killGate ----
         if (await SystemState.exists({ key: "kill" })) {
             return fail(res, 503, "System is shutting down. All services are stopped.");
         }
 
-        // bot ধরার hidden field — চুপচাপ OK
+        // Hidden bot-detection field — respond with OK without further processing.
         if (body.botcheck) {
             return res.status(200).json({ statusCode: 200, data: {}, message: "OK", success: true });
         }
 
-        // ---- API key যাচাই ----
+        // ---- Validate the API key ----
         const providedKey = req.headers["x-api-key"] || body.access_key || req.query?.apiKey;
         if (!providedKey) return fail(res, 401, "API Key is missing in the request header");
         if (typeof providedKey !== "string") return fail(res, 401, "Invalid API Key");
@@ -94,7 +94,7 @@ export default async function handler(req, res) {
         }
         if (!ownerUser.email) return fail(res, 404, "API Key owner not found");
 
-        // ---- ফর্মের তথ্য যাচাই ----
+        // ---- Validate the form data ----
         const senderName = str(body.senderName || body.name);
         const senderEmail = str(body.senderEmail || body.email);
         const subject = str(body.subject);
@@ -124,7 +124,7 @@ export default async function handler(req, res) {
               ? String(apiKeyDoc.emailTheme).trim().toLowerCase()
               : "classic";
 
-        // shim: Express এর req.get / req.ip এর বদলি (পুরনো helper গুলো যেন হুবহু চলে)
+        // Compatibility shim for Express req.get / req.ip so existing helpers continue to work unchanged.
         const shim = {
             body,
             headers: req.headers,
@@ -134,7 +134,7 @@ export default async function handler(req, res) {
         const clientIp = getClientIp(shim);
         const sourceUrl = pickSourceUrl(shim);
 
-        // ---- rate limit (serverless এ memory চলে না, তাই DB থেকে): প্রতি IP+key প্রতি মিনিটে ২০ ----
+        // ---- Rate limit: enforce 20 requests per IP and API key per minute using the database (serverless memory is not shared) ----
         const recent = await Submission.countDocuments({
             apiKey: apiKeyDoc._id,
             ipAddress: clientIp,
@@ -145,7 +145,7 @@ export default async function handler(req, res) {
             return fail(res, 429, "Too many requests. Try again in 60s", { errors: [{ retryAfter: 60 }] });
         }
 
-        // ---- মাসিক limit ----
+        // ---- Monthly limit ----
         const monthStart = new Date();
         monthStart.setUTCDate(1);
         monthStart.setUTCHours(0, 0, 0, 0);
@@ -184,7 +184,7 @@ export default async function handler(req, res) {
             });
         };
 
-        // ১. আগে DB তে সেভ — এরপর যা-ই হোক মেসেজ হারাবে না
+        // 1. Save to the database first so the message is not lost if a later step fails.
         let log;
         try {
             log = await Submission.create({
@@ -209,10 +209,10 @@ export default async function handler(req, res) {
             throw error;
         }
 
-        // ২. response এর পরেও Vercel function চালু রাখে (waitUntil): ইমেইল পাঠানো, গোনা, notification
+        // 2. Keep the Vercel function running after the response with waitUntil: deliver the email, update usage, and send notifications.
         waitUntil(
             Promise.allSettled([
-                deliver(log._id), // claim → relay এ পাঠানো → sent/pending আপডেট (Render এর কোডই)
+                deliver(log._id), // claim → send through the relay → update sent/pending status (same logic as Render).
                 ApiKey.updateOne({ _id: apiKeyDoc._id }, { $inc: { usageCount: 1 } }),
                 (async () => {
                     const a = await notifyUser(ownerUser._id, {
@@ -252,7 +252,7 @@ export default async function handler(req, res) {
             ])
         );
 
-        // ৩. সাথে সাথে সাড়া
+        // 3. Respond immediately.
         return respond(log, 202);
     } catch (error) {
         console.error("[vercel/mail/send] error:", error?.message || error);

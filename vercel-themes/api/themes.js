@@ -9,7 +9,7 @@ const ETAG = (() => {
     return `W/"themes-${hash}"`;
 })();
 
-// GET /api/themes — একক থিম ক্যাটালগ (Sync ও Email Sender দুজনেই এখান থেকে নেবে, ETag + 304 সহ)
+// GET /api/themes — shared theme catalog for Sync and Email Sender, with ETag and 304 support.
 export default function handler(req, res) {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Kill switch চালু হলে countdown এর তথ্য এখানে সেভ থাকে (server restart হলেও timer হারাবে না)
+// Countdown details are stored here when the kill switch is activated, so the timer survives server restarts.
 const systemStateSchema = new mongoose.Schema({
     key: { type: String, default: "kill", unique: true },
     status: { type: String, enum: ["armed", "executing"], default: "armed" },
