@@ -25,7 +25,7 @@ export default function SmartHelperModals({
 
     return (
         <>
-            {/* ১) হোস্টে Standard API নিলে সতর্কতা */}
+            {/* 1) Warning when Standard API is selected for the host. */}
             <OtpSheetModal
                 open={wrongTransportOpen}
                 onClose={() => {
@@ -83,7 +83,7 @@ export default function SmartHelperModals({
                 </label>
             </OtpSheetModal>
 
-            {/* ২) বন্ধ থাকা ফ্লো বাছলে চালু করার অপশন */}
+            {/* 2) Option to enable a flow that is currently disabled. */}
             <OtpSheetModal
                 open={Boolean(flowWarnKey)}
                 onClose={() => {
