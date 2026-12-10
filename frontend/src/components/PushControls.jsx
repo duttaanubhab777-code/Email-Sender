@@ -29,7 +29,7 @@ function InstallSteps() {
     );
 }
 
-// Console এর উপরে ছোট ব্যানার: "ফোনে notification চালু করো" (বন্ধ করে দিলে ৭ দিন আর আসে না)
+// Small banner above the console prompting users to enable phone notifications; dismissing it hides the banner for seven days.
 export function PushPrompt() {
     const p = usePush();
     const [hidden, setHidden] = useState(dismissedRecently);
