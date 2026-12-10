@@ -88,7 +88,7 @@ const userSchema = new mongoose.Schema(
                     _id: false,
                     sid: { type: String, required: true },
                     hash: { type: String, required: true },
-                    prevHash: String, // rotate এর ঠিক আগের token — response হারালে এটা দিয়ে ঢোকা যায়
+                    prevHash: String, // Token used immediately before rotation; it can be used if the response is lost.
                     rotatedAt: Date,
                     expiresAt: { type: Date, required: true },
                     createdAt: { type: Date, default: Date.now }
