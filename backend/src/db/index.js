@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
 import { DB_NAME } from "../constants.js";
 
-// কোনো query আটকে থাকলে চিরকাল "loading" না দেখিয়ে কিছুক্ষণ পর error দেবে
+// Fail with an error after a timeout instead of leaving a stalled query in a permanent loading state.
 mongoose.set("bufferTimeoutMS", 15_000);
 
-// Atlas এর দেওয়া URI যেমনই হোক (শেষে "/", "?retryWrites=true&w=majority&appName=..." থাকুক বা না থাকুক)
-// সঠিকভাবে database নাম বসিয়ে দেয়। আগে "?..." থাকলে connection ভেঙে যেত।
+// Normalize the MongoDB Atlas URI and insert the database name correctly, whether or not it already contains
+// a trailing slash or query parameters. Previously, an existing query string could break the connection.
 export const buildMongoUri = (raw, dbName = DB_NAME) => {
     const uri = String(raw ?? "").trim().replace(/^["']|["']$/g, "");
     if (!uri) throw new Error("MONGODB_URI is not set");
@@ -45,13 +45,13 @@ mongoose.connection.on("disconnected", () =>
 mongoose.connection.on("reconnected", () => console.log("[DB] reconnected"));
 
 /**
- * প্রতিটা model এর collection + index তৈরি/ঠিক করে দেয়।
+ * Ensures that every model's collection and indexes exist and are up to date.
  *
- * কখন লাগে:
- *  1. server চালু হওয়ার সময় (প্রথম request আসার আগেই unique index তৈরি থাকবে)
- *  2. Kill switch দিয়ে database drop করার পরে — তখন collection আর index সব মুছে যায়,
- *     অথচ server চালু থাকে। এটা না করলে নতুন database এ index ছাড়াই কাজ চলত
- *     এবং আগে হাতে server restart দিতে হতো।
+ * This runs:
+ *  1. When the server starts, so unique indexes exist before the first request.
+ *  2. After the kill switch drops the database. Collections and indexes are removed while the server
+ *     remains running. Without this step, the recreated database would operate without indexes
+ *     and a manual server restart would be required.
  */
 export const prepareDatabase = async () => {
     const models = Object.values(mongoose.models);
@@ -59,7 +59,7 @@ export const prepareDatabase = async () => {
         try {
             await model.createCollection();
         } catch (error) {
-            // collection আগে থেকেই থাকলে সমস্যা নেই
+            // It is safe to continue if the collection already exists.
             if (error?.codeName !== "NamespaceExists" && error?.code !== 48) {
                 console.error(
                     `[DB] createCollection failed for ${model.modelName}:`,
