@@ -32,7 +32,7 @@ export const KILL_TARGETS = Object.freeze({
 });
 
 const ALL = ["submissions", "apiKeys", "users", "admins", "media", "database", "code"];
-// media আগে (avatar URL লাগে), database/code একদম শেষে
+// media first (avatar URL needed), database/code last
 const ORDER = ["media", "submissions", "apiKeys", "users", "admins", "database", "code"];
 
 export const normalizeTargets = targets => {
@@ -55,7 +55,7 @@ export const assertCodeDeleteAllowed = targets => {
     }
 };
 
-// ---------- kill switch নিজস্ব password ----------
+// ---------- kill switch own password ----------
 export const verifyKillPassword = async input => {
     const hash = process.env.KILL_SWITCH_PASSWORD_HASH;
     const plain = process.env.KILL_SWITCH_PASSWORD;
@@ -73,7 +73,7 @@ export const verifyKillPassword = async input => {
 };
 
 // ---------- state ----------
-let state = null; // চালু থাকলে document, নাহলে null
+let state = null; // Returns document if active, otherwise null
 let timer = null;
 let running = false;
 
@@ -96,7 +96,7 @@ const schedule = endsAt => {
     timer = setTimeout(() => runKill().catch(e => console.error("[KILL] fatal", e)), ms);
 };
 
-// server চালু হলে আগের countdown থাকলে আবার চালু করে (restart দিয়ে cancel করা যাবে না)
+// Resumes any active countdown on server startup (cannot be cancelled by a restart)
 export const initKillSwitch = async () => {
     const doc = await SystemState.findOne({ key: "kill" });
     if (!doc) return;
@@ -128,7 +128,7 @@ export const armKillSwitch = async ({ targets, user }) => {
     schedule(endsAt);
     console.warn(`[KILL] ARMED by ${user.email}. Targets: ${targets.join(", ")}. Ends: ${endsAt.toISOString()}`);
 
-    // Super Admin দের জানানো (না গেলেও সমস্যা নেই)
+    // Notify Super Admins (non-fatal if delivery fails)
     try {
         const supers = await User.find({ isSuperAdmin: true }).select("email");
         await Promise.all(
@@ -187,7 +187,7 @@ const STEPS = {
             paths.push(path.join(PROJECT_ROOT, "frontend"));
         }
         for (const p of paths) {
-            if (!p.startsWith(PROJECT_ROOT + path.sep)) continue; // নিরাপত্তা: প্রজেক্টের বাইরে যাবে না
+            if (!p.startsWith(PROJECT_ROOT + path.sep)) continue; // Security: must not escape the project directory
             await fs.rm(p, { recursive: true, force: true });
         }
     }
@@ -262,7 +262,7 @@ const runKill = async () => {
     }
 
     if (failed) {
-        // ৩০ সেকেন্ড পরে আবার চেষ্টা (সর্বোচ্চ ৩ বার)
+        // Retry after 30 seconds (up to 3 attempts)
         running = false;
         timer = setTimeout(() => runKill().catch(console.error), 30_000);
         return;
@@ -279,7 +279,7 @@ const runKill = async () => {
         process.exit(0);
     }
 
-    // গেট বন্ধ রেখেই নতুন database তৈরি করা — তৈরি হওয়ার আগে কোনো request ঢুকতে পারবে না
+    // Create the new database while the gate is closed — no requests can enter until it is ready
     if (!dryRun) await recoverAfterWipe();
 
     await SystemState.deleteOne({ key: "kill" }).catch(() => {});

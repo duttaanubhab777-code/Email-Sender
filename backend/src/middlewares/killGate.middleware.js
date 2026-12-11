@@ -1,6 +1,6 @@
 import { getPublicStatus } from "../services/killSwitch.service.js";
 
-// Kill switch চালু থাকলে পুরো ওয়েবসাইটের সব request এখানেই আটকে যাবে
+// If the kill switch is active, block all website requests right here
 export const killGate = (req, res, next) => {
     const status = getPublicStatus();
     if (!status.active) return next();

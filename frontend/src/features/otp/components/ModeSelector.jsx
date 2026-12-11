@@ -33,7 +33,7 @@ export default function ModeSelector({
 
     return (
         <div className="otp-selector-block">
-            {/* ধাপ ১: What do you want? */}
+            {/* Step 1: What do you want? */}
             <div className="otp-step-head">
                 <span className="otp-step-label">What do you want?</span>
                 <button
@@ -98,7 +98,7 @@ export default function ModeSelector({
                 </button>
             </div>
 
-            {/* মোড বাছাইয়ের বটম শীট */}
+            {/* Mode selection bottom sheet */}
             <OtpSheetModal
                 open={isModeSheetOpen}
                 onClose={closeModeSheet}
@@ -148,7 +148,7 @@ export default function ModeSelector({
                 </div>
             </OtpSheetModal>
 
-            {/* "?" মোড তুলনামূলক পপআপ */}
+            {/* "?" mode comparison popup */}
             <OtpSheetModal
                 open={infoOpen}
                 onClose={() => setInfoOpen(false)}
@@ -195,7 +195,7 @@ export default function ModeSelector({
                 </div>
             </OtpSheetModal>
 
-            {/* কানেকশন টাইপ পরিবর্তনের কনফার্ম পপআপ */}
+            {/* Connection type change confirmation popup */}
             <OtpSheetModal
                 open={switchOpen}
                 onClose={() => setSwitchOpen(false)}

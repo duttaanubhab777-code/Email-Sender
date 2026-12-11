@@ -54,7 +54,7 @@ export default function UserProfile() {
     );
 }
 
-// ---------- ছবি + নাম ----------
+// ---------- Avatar + Name ----------
 function ProfileHero({ user, setUser, toast }) {
     const fileRef = useRef(null);
     const [file, setFile] = useState(null);
@@ -156,7 +156,7 @@ function ProfileHero({ user, setUser, toast }) {
     );
 }
 
-// ---------- নাম + username ----------
+// ---------- Name + username ----------
 function DetailsCard({ user, setUser, toast }) {
     const [fullName, setFullName] = useState(user?.fullName || "");
     const [username, setUsername] = useState(user?.username || "");
@@ -168,7 +168,7 @@ function DetailsCard({ user, setUser, toast }) {
     const unameChanged = username && username !== user?.username;
     const dirty = nameChanged || unameChanged;
 
-    // username বদলালে 450ms পর available কিনা দেখে
+    // Check username availability 450ms after change
     useEffect(() => {
         if (!unameChanged) {
             setUStatus("idle");
@@ -318,7 +318,7 @@ function DetailsCard({ user, setUser, toast }) {
     );
 }
 
-// ---------- password বদলানো ----------
+// ---------- Change password ----------
 function PasswordCard({ toast }) {
     const [oldPw, setOldPw] = useState("");
     const [newPw, setNewPw] = useState("");
@@ -421,9 +421,9 @@ function PasswordCard({ toast }) {
     );
 }
 
-// ---------- login history: শুধু Admin / Super Admin দেখে ----------
+// ---------- login history: visible only to Admin / Super Admin ----------
 function LoginHistory() {
-    // /users/current-user শুধু admin দের loginHistory দেয় (select: false ফিল্ড)
+    // /users/current-user returns loginHistory only for admins (select: false field)
     const { data, loading, error, reload } = useAsync(
         () => getCurrentUser(),
         []

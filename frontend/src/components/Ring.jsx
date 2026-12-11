@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// conic-gradient প্রগ্রেস রিং — লোড হলে ০ থেকে আসল মানে ভরাট হবে
+// conic-gradient progress ring — fills from 0 to the actual value on load
 export default function Ring({ percent = 0, size = 64, label }) {
   const [p, setP] = useState(0);
   useEffect(() => {

@@ -5,18 +5,18 @@ import { ApiKey } from "../models/ApiKey.model.js";
 import { notifyUser } from "../services/notification.service.js";
 import { isLeadTheme } from "../services/leadEmailThemes.js";
 
-// ১. নতুন API Key তৈরি করার কন্ট্রোলার
+// 1. Controller to create a new API Key
 const createApiKey = asyncHandler(async (req, res) => {
-    // ফ্রন্টএন্ড থেকে ইউজার প্রজেক্টের একটা নাম দেবে (যেমন: "My Portfolio Site")
+    // User provides a project name from the frontend (e.g., "My Portfolio Site")
     const { name } = req.body;
 
     if (!name?.trim()) {
         throw new ApiError(400, "Project name is required for the API Key");
     }
 
-    // ডেটাবেসে Key সেভ করা (আসল স্ট্রিংটা মডেল নিজে থেকেই জেনারেট করে নেবে)
+    // Save Key to the database (the model generates the actual key string automatically)
     const newApiKey = await ApiKey.create({
-        user: req.user._id, // লগ-ইন করা ইউজারের আইডি
+        user: req.user._id, // Logged-in user's ID
         name: name
     });
 
@@ -36,10 +36,10 @@ const createApiKey = asyncHandler(async (req, res) => {
     );
 });
 
-// ২. ইউজারের সমস্ত API Key দেখানোর কন্ট্রোলার
+// 2. Controller to list all API Keys for the user
 const getUserApiKeys = asyncHandler(async (req, res) => {
-    // লগ-ইন করা ইউজারের আইডি দিয়ে ডেটাবেস থেকে তার সব Key খুঁজে বের করা
-    // .sort({ createdAt: -1 }) দেওয়া হলো যাতে নতুন তৈরি করা Key লিস্টের একদম ওপরে থাকে
+    // Fetch all Keys belonging to the logged-in user from the database
+    // .sort({ createdAt: -1 }) puts newly created Keys at the top of the list
     const apiKeys = await ApiKey.find({ user: req.user._id }).sort({ createdAt: -1 });
 
     if (!apiKeys) {
@@ -51,19 +51,19 @@ const getUserApiKeys = asyncHandler(async (req, res) => {
     );
 });
 
-// ৩. API Key ডিলিট করার কন্ট্রোলার
+// 3. Controller to delete an API Key
 const deleteApiKey = asyncHandler(async (req, res) => {
-    // ফ্রন্টএন্ড থেকে যে Key-টা ডিলিট করতে হবে, তার আইডিটা URL থেকে আসবে
+    // The ID of the Key to delete comes from the URL params
     const { keyId } = req.params;
 
     if (!keyId) {
         throw new ApiError(400, "API Key ID is required");
     }
 
-    // Key-টা খুঁজে ডিলিট করা
+    // Find and delete the Key
     const deletedKey = await ApiKey.findOneAndDelete({
         _id: keyId,
-        user: req.user._id // 🌟 সিকিউরিটি চেক: Key-টা যেন এই ইউজারেরই হয়!
+        user: req.user._id // 🌟 Security check: ensure the Key belongs to this user!
     });
 
     if (!deletedKey) {

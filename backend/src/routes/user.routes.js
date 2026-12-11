@@ -34,14 +34,14 @@ router.route("/register").post(
 );
 router.route("/register/verify").post(otpLimit, verifyRegisterOtp);
 
-// Login (শুধু password)
+// Login (password only)
 router.route("/login").post(authLimit, loginUser);
 
 // Forgot password (OTP)
 router.route("/forgot-password").post(authLimit, forgotPassword);
 router.route("/forgot-password/reset").post(otpLimit, resetPassword);
 
-// OTP আবার পাঠানো (৩০ সেকেন্ড পর)
+// Resend OTP (after 30 seconds)
 router.route("/otp/resend").post(otpLimit, resendOtpCode);
 
 // Username check / suggestion

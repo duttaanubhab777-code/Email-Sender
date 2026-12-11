@@ -6,7 +6,7 @@ import { RoleBadge } from "./ui/Bits";
 import { NAV } from "../lib/nav";
 import { DOCS_URL } from "../services/api";
 
-// মোবাইলের নিচের "More" শিট: সব পেজ এক জায়গায়, বড় ট্যাপ-টার্গেট, নিচে টেনে বন্ধ করা যায়।
+// Mobile bottom "More" sheet: all pages in one place, large tap targets, swipe down to dismiss.
 export default function MoreSheet({
     open,
     onClose,

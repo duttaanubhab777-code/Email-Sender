@@ -32,7 +32,7 @@ const LANG_GROUPS = [
     }
 ];
 
-// ১৩টা ল্যাঙ্গুয়েজ পিলের বদলে ১টা বাটন + সার্চেবল গ্রুপড বটম-শীট (সব রিয়াল SVG আইকন)
+// 1 button + searchable grouped bottom-sheet instead of 13 language pills (all real SVG icons)
 export default function LanguageSheet({
     value,
     onChange,

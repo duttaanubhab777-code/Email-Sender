@@ -13,6 +13,6 @@ GMAIL_APP_PASSWORD = ""
 # Must exactly match MAIL_RELAY_SECRET on Render. Use a long, random value with at least 24 English letters and digits.
 RELAY_SECRET = ""
 
-# --- ঐচ্ছিক ---
+# --- Optional ---
 # FROM_NAME = "Email Sender"  # Sender display name.
-# SMTP_MODE = "auto"          # auto, 465 (SSL), or 587 (STARTTLS).              # auto = আগে 465 (SSL), না হলে 587 (STARTTLS) | "465" | "587"
+# SMTP_MODE = "auto"          # auto, 465 (SSL), or 587 (STARTTLS).              # auto = try 465 (SSL) first, else 587 (STARTTLS) | "465" | "587"

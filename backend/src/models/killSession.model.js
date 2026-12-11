@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Kill switch এর ধাপে ধাপে confirm এর অবস্থা এখানে থাকে
+// Stores step-by-step confirmation state for the kill switch
 const killSessionSchema = new mongoose.Schema({
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     targets: { type: [String], required: true },

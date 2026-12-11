@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>Verify your identity · Email Sender</title>
   <script>
-    // CSS/DOM পার্স হওয়ার আগেই session/info ফেচ শুরু — পেজ খোলার স্পিড অনেক বাড়ে
+    // Start fetching session/info before CSS/DOM parsing — significantly speeds up page open
     (function () {
       try {
         var sid = new URLSearchParams(location.search).get("s") || "";
@@ -435,7 +435,7 @@
     }
     .foot b { color: var(--ink-2); }
     .hidden { display: none !important; }
-  
+
     /* =====================================================================
        24-Theme Dynamic Styling — matches the app's saved OTP email theme
        ===================================================================== */

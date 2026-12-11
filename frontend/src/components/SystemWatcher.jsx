@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getSystemStatus } from "../services/api";
 
-// Kill switch চালু হলে (পোলিং বা 503 পেলে) যেকোনো পেজ থেকে /system/status এ পাঠায়
+// Redirects from any page to /system/status when kill switch is active (via polling or 503)
 export default function SystemWatcher() {
     const navigate = useNavigate();
     const { pathname } = useLocation();
@@ -20,7 +20,7 @@ export default function SystemWatcher() {
                 const s = await getSystemStatus();
                 if (s?.active) go();
             } catch {
-                /* সার্ভার নেই — চুপ */
+                /* Server unreachable — stay silent */
             }
         };
         check();

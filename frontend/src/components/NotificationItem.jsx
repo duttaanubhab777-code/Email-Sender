@@ -1,7 +1,7 @@
 import Icon from "./Icons";
 import { timeAgo } from "../lib/format";
 
-// notification এর type অনুযায়ী আইকন + রং
+// Icon + color by notification type
 const META = {
     email_received: { icon: "mail", tone: "green" },
     email_activity: { icon: "inbox", tone: "blue" },

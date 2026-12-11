@@ -10,8 +10,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const squash = v => String(v ?? "").replace(/[ \t]+/g, " ").trim();
 
 // POST /admin/broadcast
-// Admin + Super Admin দুজনেই সরাসরি পাঠাতে পারে (approval লাগে না)।
-// প্রাপক পাবে: bell notification + ফোনের notification bar + screen এ ৫ সেকেন্ডের পপআপ
+// Both Admin and Super Admin can send directly (no approval needed).
+// Recipient gets: bell notification + mobile notification bar + 5-second on-screen popup
 const sendBroadcast = asyncHandler(async (req, res) => {
     const title = squash(req.body?.title);
     const message = String(req.body?.message ?? "").replace(/\r/g, "").trim();
@@ -26,7 +26,7 @@ const sendBroadcast = asyncHandler(async (req, res) => {
     }
     if (!AUDIENCES.includes(audience)) throw new ApiError(400, "Choose who should receive this");
 
-    // block করা ইউজারকে পাঠানো অর্থহীন; নিজেকে পাঠানোও লাগে না
+    // No point sending to blocked users; no need to send to self either
     const filter = { isBlocked: { $ne: true }, _id: { $ne: req.user._id } };
     if (audience === "users") filter.role = "user";
     if (audience === "admins") filter.role = "admin";
@@ -80,7 +80,7 @@ const sendBroadcast = asyncHandler(async (req, res) => {
         .json(new ApiResponse(201, announcement, `Notice sent to ${created} ${created === 1 ? "person" : "people"}`));
 });
 
-// GET /admin/broadcast — আগে পাঠানো নোটিশ, কতজন পেল, কতজন "OK" চাপল
+// GET /admin/broadcast — past notices, how many received them, how many clicked "OK"
 const listBroadcasts = asyncHandler(async (req, res) => {
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
     const items = await Announcement.find().sort({ createdAt: -1 }).limit(limit).lean();

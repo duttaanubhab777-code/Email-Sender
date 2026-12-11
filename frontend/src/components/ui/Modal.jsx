@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import Icon from "../Icons";
 
-// Desktop এ মাঝখানে, মোবাইলে নিচ থেকে ওঠা শীট (CSS দিয়ে)
+// Centered modal on desktop, bottom sheet on mobile (via CSS)
 export default function Modal({
     open,
     onClose,

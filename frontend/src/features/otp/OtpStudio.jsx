@@ -99,15 +99,13 @@ const FLOW_CARDS = [
 ];
 
 
-
-
 const interp = (str, vars) =>
     String(str || "").replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) =>
         k in vars ? String(vars[k]) : ""
     );
 
 export default function OtpStudio() {
-    // থিম ক্যাটালগ আগে থেকেই আনা — Template ট্যাব খুললে প্রিভিউ সঙ্গে সঙ্গে সঠিক রঙে আসে
+    // Pre-fetch theme catalog — preview renders in the right colors immediately when opening the Template tab
     useEffect(() => {
         loadThemeCatalogue();
     }, []);
@@ -578,7 +576,7 @@ function CreateAppForm({ canCancel, onCancel, onCreated, toast }) {
 // =========================================================================
 // 2. Template Studio Tab (Auto-Generate + Custom Editor + Locked Live Preview)
 // =========================================================================
-// Sender name popup এর নিচের "নিজের নাম লিখুন" বক্স (popup বন্ধ হলে state হারায়, তাই আলাদা কম্পোনেন্ট)
+// "Enter custom name" box at the bottom of the Sender name popup (separate component so state isn't lost when popup closes)
 function CustomFromName({ initial, onUse }) {
     const [text, setText] = useState(initial);
     const ok = text.trim().length > 0;
@@ -616,7 +614,7 @@ function CustomFromName({ initial, onUse }) {
     );
 }
 
-// রেন্ডার করা Email প্রিভিউ ক্যাশ — ট্যাব বদলালে/একই থিমে ফিরলে আবার লোড করতে হয় না
+// Rendered Email preview cache — avoids reloading when switching tabs or returning to the same theme
 const remoteHtmlCache = new Map();
 
 function TemplateStudioTab({ app, onUpdated, toast }) {
@@ -630,7 +628,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         footerNote: t0.syncDm?.footerNote || "",
         showCta: t0.syncDm?.showCta !== false
     }));
-    // ক্যাটালগ ক্যাশ (memory/localStorage) থেকে সঙ্গে সঙ্গে; পেছনে সর্বশেষ ভার্সন আনা হয়
+    // Instant from catalog cache (memory/localStorage); fetches latest version in the background
     const [catalogue, setCatalogue] = useState(() => getCachedThemeCatalogue());
     const [themeUrlReady, setThemeUrlReady] = useState(
         () =>
@@ -839,7 +837,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         () => renderThemeHtml(theme, previewCtx),
         [theme, previewCtx]
     );
-    // রিমোট (আসল ডিজাইন) HTML — থিম+কনটেন্ট কী অনুযায়ী ক্যাশ; লোড হওয়ার সময় আগের আসল প্রিভিউ ধরে রাখা হয়
+    // Remote (actual design) HTML — cached by theme+content key; retains previous real preview while loading
     const [remotePreviewHtml, setRemotePreviewHtml] = useState("");
     const [remoteFailed, setRemoteFailed] = useState(false);
     const [remoteLoading, setRemoteLoading] = useState(false);
@@ -861,7 +859,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         }
         let cancelled = false;
         setRemoteLoading(true);
-        // প্রথম লোডে ডিবাউন্স নেই (সঙ্গে সঙ্গে আনে); টাইপ করার সময় ২০০ms ডিবাউন্স
+        // No debounce on initial load (fetches immediately); 200ms debounce while typing
         const timer = setTimeout(
             async () => {
                 let html = "";
@@ -983,7 +981,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
         <div className="otp-studio-grid">
             {/* Left: Editor */}
             <form className="adm-panel form otp-form-clean" onSubmit={handleSave}>
-                {/* 1) ইমেইলে কী লেখা থাকবে */}
+                {/* 1) Email content */}
                 <section className="otp-block" data-tone="brand">
                     <header>
                         <span className="ob-ic">
@@ -1094,7 +1092,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                     </div>
                 </section>
 
-                {/* 2) চেহারা */}
+                {/* 2) Appearance */}
                 <section className="otp-block" data-tone="orange">
                     <header>
                         <span className="ob-ic">
@@ -1150,7 +1148,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                     </div>
                 </section>
 
-                {/* 3) প্রেরক ও কোড */}
+                {/* 3) Sender & code */}
                 <section className="otp-block" data-tone="green">
                     <header>
                         <span className="ob-ic">
@@ -1252,7 +1250,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                     </div>
                 </section>
 
-                {/* ডেস্কটপে সেভ বাটন */}
+                {/* Desktop save button */}
                 <div className="row otp-save-row" style={{ justifyContent: "flex-end" }}>
                     <button type="submit" className="btn btn-primary" disabled={saving}>
                         {saving ? (
@@ -1265,7 +1263,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                     </button>
                 </div>
 
-                {/* মোবাইলে নিচে আটকে থাকা বার */}
+                {/* Sticky bottom bar on mobile */}
                 <div className="otp-actionbar">
                     <button
                         type="button"
@@ -1291,7 +1289,7 @@ function TemplateStudioTab({ app, onUpdated, toast }) {
                 {previewBody}
             </aside>
 
-            {/* মোবাইলে Preview বাটন চাপলে popup এ একই প্রিভিউ */}
+            {/* Same preview in popup when tapping Preview button on mobile */}
             <Modal
                 open={previewOpen}
                 onClose={() => setPreviewOpen(false)}
@@ -1326,7 +1324,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
     const firstEnabled =
         ["register", "forgot_password", "verify", "login"].find(k => flows[k]) || "register";
 
-    // হোস্ট রেজিস্ট্রি ও প্রথম ভিজিটের পপআপ স্টেট
+    // Host registry & first-visit popup state
     const [hostId, setHostId] = useState(() => readStored(HOST_STORAGE_KEY, null));
     const hostProfile = useMemo(() => getHostProfile(hostId), [hostId]);
     const [hostPickerOpen, setHostPickerOpen] = useState(
@@ -1344,10 +1342,10 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
         if (saved && OTP_SNIPPET_TABS.some(t => t.id === saved)) return saved;
         return getHostProfile(readStored(HOST_STORAGE_KEY, null))?.defaultLang || "node";
     });
-    const endpoint = OTP_API_BASE; // ফিক্সড এন্ডপয়েন্ট — এডিট করা যাবে না
+    const endpoint = OTP_API_BASE; // Fixed endpoint — cannot be edited
     const [togglingFlow, setTogglingFlow] = useState(false);
 
-    // স্মার্ট হেল্পার পপআপ ও প্রোগ্রেস হেডার ট্রিগার
+    // Smart helper popup & progress header triggers
     const [wrongTransportOpen, setWrongTransportOpen] = useState(false);
     const [flowWarnKey, setFlowWarnKey] = useState(null);
     const [envWarnOpen, setEnvWarnOpen] = useState(false);
@@ -1355,14 +1353,14 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
     const [openLangTrigger, setOpenLangTrigger] = useState(false);
     const codeSectionRef = useRef(null);
 
-    // .env রিভিল + কপি + অ্যাকর্ডিয়ন স্টেট
+    // .env reveal + copy + accordion state
     const [revealEnv, setRevealEnv] = useState(false);
     const [envCopied, setEnvCopied] = useState(false);
     const [copiedOnce, setCopiedOnce] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [hostedOpen, setHostedOpen] = useState(false);
 
-    // Live Playground স্টেট
+    // Live Playground state
     const [testEmail, setTestEmail] = useState(userEmail);
     const [testPurpose, setTestPurpose] = useState(firstEnabled);
     const effectiveTestPurpose = flows[testPurpose] ? testPurpose : firstEnabled;
@@ -1579,7 +1577,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
 
     return (
         <div className="otp-code-stack">
-            {/* হোস্টিং চিপ + সেলফ-টেস্ট বাটন */}
+            {/* Hosting chip + self-test button */}
             <div className="otp-host-bar">
                 <button
                     type="button"
@@ -1603,7 +1601,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                 </button>
             </div>
 
-            {/* প্রোগ্রেস হেডার: 1 Host → 2 Mode → 3 Language → 4 Copy & test */}
+            {/* Progress header: 1 Host → 2 Mode → 3 Language → 4 Copy & test */}
             <nav className="otp-progress-bar" aria-label="Setup steps">
                 <button
                     type="button"
@@ -1656,7 +1654,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                 </button>
             </nav>
 
-            {/* মূল সেটআপ ও কোড প্যানেল */}
+            {/* Main setup & code panel */}
             <section className="adm-panel otp-code-panel">
                 <ModeSelector
                     mode={mode}
@@ -1697,7 +1695,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                     </div>
                 </div>
 
-                {/* .env বার — মাস্কড কী, রিভিল টগল ও Copy .env */}
+                {/* .env bar — masked key, reveal toggle, and Copy .env */}
                 <div className="otp-env-bar">
                     <div className="otp-env-left">
                         <Icon name="lock" size={14} />
@@ -1726,7 +1724,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                     </div>
                 </div>
 
-                {/* শুধু সিলেক্ট করা ল্যাঙ্গুয়েজের কোড বক্স */}
+                {/* Code box for the selected language only */}
                 <div
                     ref={codeSectionRef}
                     className={`code otp-vscode-box ${expanded ? "is-expanded" : "is-collapsed"}`}
@@ -1790,7 +1788,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                 </div>
             </section>
 
-            {/* Hosted Co-Branded Verify Page — ডিফল্টভাবে collapsed অ্যাকর্ডিয়ন */}
+            {/* Hosted Co-Branded Verify Page — collapsed accordion by default */}
             <section className={`adm-panel otp-accordion ${hostedOpen ? "is-open" : ""}`}>
                 <button
                     type="button"
@@ -1838,7 +1836,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
 
             <SyncVerificationCard app={app} defaultLang={lang} onUpdated={onUpdated} />
 
-            {/* Live Test Playground — ডিফল্টভাবে collapsed অ্যাকর্ডিয়ন */}
+            {/* Live Test Playground — collapsed accordion by default */}
             <LivePlaygroundAccordion
                 mode={mode}
                 flows={flows}
@@ -1861,7 +1859,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                 onVerify={handleTestVerify}
             />
 
-            {/* আপডেটেড 3-Step Quick Guide */}
+            {/* Updated 3-Step Quick Guide */}
             <section className="otp-guide-grid">
                 <div className="otp-guide-step">
                     <span className="otp-step-n">1</span>
@@ -1895,7 +1893,7 @@ function CodePlaygroundTab({ app, userEmail, onUpdated, toast }) {
                 </div>
             </section>
 
-            {/* পপআপ শিটগুলো */}
+            {/* Popup sheets */}
             <HostPickerSheet
                 open={hostPickerOpen}
                 onClose={() => setHostPickerOpen(false)}

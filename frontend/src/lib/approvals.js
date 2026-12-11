@@ -10,7 +10,7 @@ export const ACTION_LABEL = {
 
 export const KILL_ALL = ["submissions", "apiKeys", "users", "admins", "media", "database", "code"];
 
-// ব্যাকএন্ডের normalizeTargets: "everything" = সব, তারপর sort
+// Backend's normalizeTargets: "everything" = all, then sort
 export function normalizeKillTargets(targets) {
   const clean = [...new Set(targets)];
   const expanded = clean.includes("everything") ? KILL_ALL : clean;
@@ -19,11 +19,10 @@ export function normalizeKillTargets(targets) {
 
 export const killTargetString = targets => normalizeKillTargets(targets).join(",");
 
-// approved + এখনো মেয়াদ আছে এমন approval খোঁজা
+// Find an approved and still unexpired approval
 export function findUsable(list, action, target) {
   const now = Date.now();
   return (list || []).find(
     a => a.action === action && String(a.target) === String(target) && a.status === "approved" && !a.expired && new Date(a.expiresAt).getTime() > now
   );
 }
-

@@ -32,7 +32,7 @@ const STATUS_TONE = {
     expired: ""
 };
 
-// অনুমতি পাওয়ার পর কোন পেজে গিয়ে কাজটা করতে হবে
+// Target page where the user should go after permission is granted
 const USE_PATH = {
     create_admin: "/admin/create-admin",
     make_admin: "/admin/users",
@@ -52,7 +52,7 @@ export default function Approvals() {
         async signal => {
             const [list, users] = await Promise.all([
                 listApprovals(status, signal),
-                // user id কে নামে বদলাতে (না পেলেও সমস্যা নেই)
+                // Resolve user id to name (non-fatal if not found)
                 getAdminUsers(signal).catch(() => [])
             ]);
             return { list, users: Array.isArray(users) ? users : [] };
@@ -62,7 +62,7 @@ export default function Approvals() {
     const [approving, setApproving] = useState(null);
     const [denying, setDenying] = useState(null);
 
-    // Super Admin এর জন্য নতুন request নিজে থেকে আসবে
+    // New requests appear automatically for Super Admin
     useEffect(() => {
         if (!isSuper) return;
         const id = setInterval(() => {

@@ -23,7 +23,7 @@ const sendEmailService = async options => {
             subject: `🚀 New Lead: ${oneLine(options.subject)}`,
             html,
             fromName: options.senderName,
-            // মালিক "Reply" চাপলেই সরাসরি ভিজিটরের কাছে যাবে
+            // When the owner hits "Reply", it goes directly to the visitor
             replyTo: { email: options.senderEmail, name: oneLine(options.senderName).slice(0, 80) }
         });
     } catch (error) {

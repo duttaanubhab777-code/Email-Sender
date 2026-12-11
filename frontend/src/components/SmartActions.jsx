@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Icon from "./Icons";
 
-// ড্যাশবোর্ডের "এরপর কী করবেন" কার্ড — ইউজারের নিজের ডেটা দেখে সবচেয়ে দরকারি ধাপ আগে দেখায়।
+// Dashboard "What to do next" card — inspects user data to surface the most relevant step first.
 export default function SmartActions({
     keyCount,
     activeKeys,
@@ -72,7 +72,7 @@ export default function SmartActions({
             to: "/users/current-user"
         });
 
-    // কিছু জরুরি না থাকলে সাধারণ শর্টকাট
+    // Default shortcuts when nothing urgent is pending
     const fallback = [
         {
             id: "embed",

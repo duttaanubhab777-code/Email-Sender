@@ -4,12 +4,12 @@ import Icon from "../Icons";
 import { useToast } from "../Toast";
 
 // =====================================================
-// PopSelect — native <select> এর বদলে popup picker
-//   • মোবাইলে নিচ থেকে ওঠা শীট (টেনে বন্ধ করা যায়), ডেস্কটপে মাঝখানে dialog
-//   • প্রতিটা অপশনে আইকন + ছোট বর্ণনা + টোন (danger / green / orange / brand)
-//   • ৮টার বেশি অপশন হলে নিজে থেকে সার্চ বক্স আসে
-//   • কীবোর্ড: ↑ ↓ Home End Enter Esc
-//   • বেছে নিলে ছোট toast দিয়ে জানায় (feedback prop দিয়ে বন্ধ/বদল করা যায়)
+// PopSelect — popup picker replacing native <select>
+//   • Bottom sheet on mobile (swipe down to dismiss), centered dialog on desktop
+//   • Each option supports an icon + short description + tone (danger / green / orange / brand)
+//   • Automatically shows a search box when there are more than 8 options
+//   • Keyboard: ↑ ↓ Home End Enter Esc
+//   • Shows a brief toast on selection (configurable/disableable via the feedback prop)
 //
 // options = [{ value, label, desc?, icon?, tone?, disabled?, note? }]
 // =====================================================
@@ -26,9 +26,9 @@ export default function PopSelect({
     disabled = false,
     block = true,
     feedback = true, // true | false | string | (option) => string
-    searchable, // undefined = auto (৮টার বেশি হলে)
-    footer, // ({ close }) => ReactNode — যেমন "নিজের নাম লিখুন" বক্স
-    triggerLabel, // বাটনে অন্য কিছু দেখাতে চাইলে
+    searchable, // undefined = auto (when more than 8 options)
+    footer, // ({ close }) => ReactNode — e.g., a "Enter custom name" input box
+    triggerLabel, // For rendering custom content inside the trigger button
     triggerNote,
     ariaLabel,
     style
@@ -75,7 +75,7 @@ export default function PopSelect({
         setOpen(true);
     };
 
-    // পেছনের পেজ স্ক্রল বন্ধ + Esc
+    // Lock background page scroll + Esc to close
     useEffect(() => {
         if (!open) return;
         const prev = document.body.style.overflow;
@@ -93,7 +93,7 @@ export default function PopSelect({
         };
     }, [open, close]);
 
-    // সিলেক্ট করা অপশনটা দেখা যায় এমন জায়গায় আনা
+    // Scroll the selected option into view
     useEffect(() => {
         if (!open) return;
         requestAnimationFrame(() => {
@@ -111,7 +111,7 @@ export default function PopSelect({
         try {
             navigator.vibrate?.(8);
         } catch {
-            /* vibrate সাপোর্ট না থাকলে ইগনোর */
+            /* Ignore if vibrate is unsupported */
         }
         onChange?.(o.value, o);
         if (feedback !== false && String(o.value) !== String(value)) {
@@ -147,7 +147,7 @@ export default function PopSelect({
         }
     }
 
-    // মোবাইলে হ্যান্ডেল ধরে নিচে টেনে বন্ধ
+    // Swipe down on the mobile drag handle to dismiss
     function down(e) {
         drag.current = { y: e.clientY, dy: 0, t: performance.now(), on: true };
         e.currentTarget.setPointerCapture?.(e.pointerId);

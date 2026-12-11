@@ -1297,7 +1297,7 @@ code,
 }
 
 /* ---------- Admin sent-email table ---------- */
-/* Desktop / tablet: table নিজের scroll box এ, heading উপরে আটকে থাকে */
+/* Desktop / tablet: table in its own scroll box with sticky header */
 .admin-email-table-wrap {
     max-height: min(68dvh, 720px);
     overflow: auto;
@@ -1340,7 +1340,7 @@ code,
         min-width: 0;
         flex-wrap: nowrap;
     }
-    /* label বাঁ দিকে, মান ডান দিকে — লম্বা হলে ... দিয়ে কাটবে, স্ক্রিনের বাইরে যাবে না */
+    /* label on left, value on right — truncate with ellipsis if long, never overflow screen */
     .admin-email-table-wrap .table.stack td > * {
         min-width: 0;
         max-width: 100%;

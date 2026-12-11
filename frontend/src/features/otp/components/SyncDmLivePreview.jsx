@@ -5,7 +5,7 @@ import EmailSenderBadge from "../../../components/EmailSenderBadge.jsx";
 import logoMark from "../../../assets/logo-mark.png";
 import { SYNC_DM_DEFAULT_THEME_ID } from "../../../lib/themeCatalogue.js";
 
-// theme.fonts টোকেন → ফন্ট-স্ট্যাক (Email HTML টেমপ্লেট ও Sync কার্ডে একই স্ট্যাক)
+// theme.fonts token → font-stack (same stack in Email HTML template and Sync card)
 const FONT_STACKS = {
     sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
     serif: "Georgia, 'Times New Roman', Times, serif",
@@ -13,8 +13,7 @@ const FONT_STACKS = {
 };
 
 
-
-// OTP Studio-র লাইভ Sync DM কার্ড প্রিভিউ + Sync DM কাস্টমাইজার (Sync চ্যাটের OtpCard-এর সাথে হুবহু মিল)
+// OTP Studio live Sync DM card preview + Sync DM customizer (exact match with Sync chat's OtpCard)
 export default function SyncDmLivePreview({
     app,
     themeId,

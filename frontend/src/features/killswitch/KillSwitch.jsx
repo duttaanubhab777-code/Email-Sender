@@ -27,7 +27,7 @@ import { normalizeKillTargets } from "../../lib/approvals";
 import { secondsLeft } from "../../lib/pending";
 
 const STORE = "es-kill";
-const SESSION_MS = 14 * 60 * 1000; // ব্যাকএন্ডে session ১৫ মিনিট
+const SESSION_MS = 14 * 60 * 1000; // Backend session lasts 15 minutes
 
 const ORDER = [
     "submissions",
@@ -115,7 +115,7 @@ export default function KillSwitch() {
         setNotice(message);
     }
 
-    // server বলে session শেষ / ভুল ধাপ হলে শুরু থেকে
+    // Restart from the beginning if server says session expired / wrong step
     function onFail(err, toast) {
         if (err.status === 410 || err.status === 409) {
             reset(err.message);
@@ -267,7 +267,7 @@ function Stepper({ stage }) {
     );
 }
 
-// ---------- ধাপ ১: কী কী ডিলিট হবে + নিজের password ----------
+// ---------- Step 1: What will be deleted + own password ----------
 function SetupStage({ opts, isSuper, onStarted }) {
     const extra = useExtra();
     const [selected, setSelected] = useState([]);
@@ -305,7 +305,7 @@ function SetupStage({ opts, isSuper, onStarted }) {
                 targetLabel: normalizeKillTargets(selected).join(", "),
                 call: id => killStart({ password, targets: selected }, id)
             });
-            if (!res) return; // Admin: approval এর ফর্ম খুলেছে
+            if (!res) return; // Admin: opened the approval form
             setPassword("");
             onStarted(res);
         } catch (err) {
@@ -480,7 +480,7 @@ function Confirm1Stage({ session, onFail, onSent, onAborted }) {
     );
 }
 
-// ---------- ধাপ ৩: email এ আসা ৬ সংখ্যার code ----------
+// ---------- Step 3: 6-digit code sent via email ----------
 function OtpStage({
     session,
     resendUntil,
@@ -605,7 +605,7 @@ function OtpStage({
     );
 }
 
-// ---------- ধাপ ৪: শেষ yes + kill switch এর নিজস্ব password ----------
+// ---------- Step 4: Final yes + kill switch's own password ----------
 function Confirm2Stage({ session, minutes, onFail, onAborted, onRestart }) {
     const toast = useToast();
     const navigate = useNavigate();
@@ -625,11 +625,11 @@ function Confirm2Stage({ session, minutes, onFail, onAborted, onRestart }) {
             toast.warning("Kill switch armed. The countdown has started.");
             navigate("/system/status", { replace: true });
         } catch (err) {
-            // ভুল password এ attempt বাকি থাকলে এখানেই থাকে, ৩ বার ভুল হলে session বন্ধ
+            // Stays here if attempts remain on wrong password; session closes after 3 failed attempts
             if (err.status === 410 || err.status === 409)
                 return onFail(err, toast);
             if (/Session closed/i.test(err.message)) {
-                // ৩ বার ভুল: ব্যাকএন্ড session মুছে দিয়েছে, শুরু থেকে করতে হবে
+                // 3 wrong attempts: backend deleted the session, must start over
                 const closed = new Error(err.message);
                 closed.status = 410;
                 return onFail(closed, toast);

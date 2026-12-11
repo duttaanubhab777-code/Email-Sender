@@ -1,8 +1,8 @@
 // =====================================================================
-// Email Sender — ইমেইল থিম (সব ইমেইল একই ডিজাইনে: লোগো + নীল→কমলা গ্রেডিয়েন্ট)
+// Email Sender — email theme (unified design across all emails: logo + blue→orange gradient)
 //
-// ইমেইল ক্লায়েন্ট (Gmail, Outlook, Apple Mail) সীমিত CSS বোঝে, তাই:
-//   • table layout + inline style (কোনো <style>/<link>/JS নেই)
+// Email clients (Gmail, Outlook, Apple Mail) support limited CSS, so:
+//   • table layout + inline styles (no <style>/<link>/JS)
 //   • Provide a solid background-color fallback for every gradient.
 //   • Use an online logo URL (Cloudinary); the alt text remains visible if the image is blocked.
 // No other service imports this file except leadEmailThemes, so
@@ -11,12 +11,12 @@
 
 import { renderLeadThemeHtmlRemote } from "./leadEmailThemes.js";
 
-// Cloudinary তে আপলোড করা badge logo (frontend এর embedForm.js এর সাথে একই ছবি)
+// Badge logo uploaded to Cloudinary (same image used in frontend embedForm.js)
 const DEFAULT_LOGO =
     "https://res.cloudinary.com/khvkgpxq/image/upload/v1791965885/badge-logo-320.png";
 const logoUrl = () => (process.env.EMAIL_LOGO_URL || DEFAULT_LOGO).trim();
 
-// ---- palette (ওয়েবসাইটের থিমের সাথে মেলানো) ----
+// ---- palette (matched to the website theme) ----
 const C = {
     page: "#060d1c",
     card: "#0c1830",
@@ -29,8 +29,8 @@ const C = {
     orange: "#ff7a1a",
     amber: "#ffb347",
     link: "#7ab8ff",
-    green: "#00ed64", // ঠিক/সফল = MongoDB green
-    red: "#ff4757" // ভুল/বিপদ = red
+    green: "#00ed64", // OK/success = MongoDB green
+    red: "#ff4757" // Error/danger = red
 };
 const GRADIENT = `linear-gradient(100deg, ${C.blue} 0%, ${C.sky} 40%, ${C.orange} 100%)`;
 const FONT = `-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`;
@@ -43,7 +43,7 @@ export const esc = v =>
         .replace(/"/g, "&quot;");
 
 // ---------------------------------------------------------------------
-// shell: সব ইমেইলের কাঠামো — header (লোগো + শিরোনাম) / body / footer
+// shell: shared structure for all emails — header (logo + title) / body / footer
 // ---------------------------------------------------------------------
 const shell = ({ preheader = "", title, subtitle = "", body, danger = false }) => {
     const headBg = danger
@@ -98,7 +98,7 @@ ${body}
 };
 
 // ---------------------------------------------------------------------
-// 1) নতুন লিড (কন্টাক্ট ফর্ম থেকে মেসেজ এলে মালিকের কাছে যায় — ২৫টি থিম)
+// 1) New lead (sent to the owner when a contact form message arrives — 25 themes)
 // ---------------------------------------------------------------------
 export const buildLeadHtml = async ({
     senderName,
@@ -120,7 +120,7 @@ export const buildLeadHtml = async ({
     });
 
 // ---------------------------------------------------------------------
-// 2) OTP কোড (register / login / forgot password / kill switch)
+// 2) OTP code (register / login / forgot password / kill switch)
 // ---------------------------------------------------------------------
 export const buildOtpHtml = ({ code, title, minutes }) => {
     const digits = String(code ?? "").split("");
@@ -155,7 +155,7 @@ Expires in ${esc(minutes)} minutes
 };
 
 // ---------------------------------------------------------------------
-// 3) সাধারণ নোটিফিকেশন (approval, kill switch ইত্যাদি)
+// 3) General notifications (approval, kill switch, etc.)
 // ---------------------------------------------------------------------
 export const buildNoticeHtml = ({ heading, lines = [], danger = false }) => {
     const paras = lines

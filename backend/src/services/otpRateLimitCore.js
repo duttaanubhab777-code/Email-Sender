@@ -47,7 +47,7 @@ export const sanitizeLimitSettings = raw => {
     };
 };
 
-// Pure factory (কোনো DB বা external package ছাড়াই unit-test করা যায়)
+// Pure factory (unit-testable with no DB or external packages)
 export const createOtpRateLimiter = ({
     incrementWindow,
     loadSettings,
@@ -105,7 +105,7 @@ export const createOtpRateLimiter = ({
             }
         }
 
-        // ঘণ্টায় ~৩০ বারের বেশি OTP গেলে অ্যাডমিনকে সতর্কবার্তা (প্রতি প্রাপকের জন্য ঘণ্টায় একবার)
+        // Alert admin if >~30 OTPs are sent per hour (once per hour per recipient)
         if (globalHourCount >= settings.alertPerHour && typeof onAlert === "function") {
             const alertRes = await incrementWindow(`otp:alert1h:${rHash}`, 3600, nowMs);
             if (alertRes.count === 1) {

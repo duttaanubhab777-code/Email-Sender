@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// সংখ্যা ০ থেকে গুনে গুনে বাড়বে
+// Animate number counting up from 0
 export default function CountUp({ value = 0, duration = 900 }) {
   const [n, setN] = useState(0);
   useEffect(() => {

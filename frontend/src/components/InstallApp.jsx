@@ -29,7 +29,7 @@ export function InstallPrompt() {
         try {
             localStorage.setItem(DISMISS_KEY, String(Date.now()));
         } catch {
-            /* ইগনোর */
+            /* Ignore */
         }
         setHidden(true);
     }
@@ -95,7 +95,7 @@ export function InstallMenuItem({ onDone }) {
     );
 }
 
-// ইন্টারনেট চলে গেলে উপরে ছোট বার, ফিরলে "Back online" দেখিয়ে সরে যায়
+// Shows a slim top bar when offline; displays "Back online" briefly and dismisses upon reconnect
 export function OfflineBar() {
     const [online, setOnline] = useState(() => navigator.onLine);
     const [back, setBack] = useState(false);

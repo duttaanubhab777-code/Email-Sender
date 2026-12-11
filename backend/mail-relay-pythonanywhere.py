@@ -18,12 +18,12 @@
 #   5) Open https://USERNAME.pythonanywhere.com/health in a browser.
 #        → The setup is successful when the response shows "configured": true.
 #   6) Test the relay (you can do this in your phone's browser):
-#        https://USERNAME.pythonanywhere.com/diag?key=RELAY_SECRET&to=তোমার@gmail.com
+#        https://USERNAME.pythonanywhere.com/diag?key=RELAY_SECRET&to=you@gmail.com
 #        → The response shows the connection/login diagnostics and whether the test email was delivered.
 #   7) In Render's Environment settings, add:
 #        MAIL_PROVIDER=relay
 #        MAIL_RELAY_URL=https://USERNAME.pythonanywhere.com/send
-#        MAIL_RELAY_SECRET=<config.py এর RELAY_SECRET এর হুবহু একই মান>
+#        MAIL_RELAY_SECRET=<exact same value as RELAY_SECRET in config.py>
 #
 # ℹ On a free PythonAnywhere account, extend the web app every three months by clicking
 #   "Run until 3 months from today" in the Web tab; otherwise, the app will be disabled.
@@ -52,7 +52,7 @@ log = logging.getLogger("mail-relay")
 
 
 def _cfg(name, default=""):
-    """config.py → environment → default (এই ক্রমে)।"""
+    """config.py → environment → default (in this order)."""
     value = getattr(config, name, None) if config else None
     if value in (None, ""):
         value = os.environ.get(name)
@@ -65,16 +65,16 @@ RELAY_SECRET = _cfg("RELAY_SECRET")
 SMTP_HOST = _cfg("SMTP_HOST", "smtp.gmail.com")
 SMTP_MODE = _cfg("SMTP_MODE", "auto").lower()  # auto | 465 | 587
 DEFAULT_FROM_NAME = _cfg("FROM_NAME", "Email Sender")
-TIMEOUT = 12  # প্রতিটা পোর্টের জন্য সর্বোচ্চ সেকেন্ড (Node এর timeout এর ভেতরে থাকতে হবে)
+TIMEOUT = 12  # Max seconds per port (must stay within Node's timeout)
 
 EMAIL_RE = re.compile(r"^[^\s@<>\",;]+@[^\s@<>\",;]+\.[^\s@<>\",;]{2,}$")
 
 
 # ---------------------------------------------------------------------------
-# ছোট helper
+# Small helpers
 # ---------------------------------------------------------------------------
 def _safe_equal(a, b):
-    """timing-safe তুলনা। bytes এ নেওয়া হয়, তাই বাংলা/ইউনিকোড secret এ crash করে না।"""
+    """Timing-safe comparison. Converts to bytes so Unicode secrets do not crash."""
     return hmac.compare_digest(str(a).encode("utf-8"), str(b).encode("utf-8"))
 
 
@@ -87,7 +87,7 @@ def _one_line(value, limit):
 
 
 def _html_to_text(html):
-    """HTML থেকে সাধারণ plain-text (spam score ভালো রাখে, পুরনো mail app এও পড়া যায়)।"""
+    """Plain-text fallback from HTML (improves spam score and readability in older mail apps)."""
     text = re.sub(r"(?is)<(script|style|head).*?>.*?</\1>", "", html)
     text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</tr>|</h[1-6]>", "\n", text)
     text = re.sub(r"<[^>]+>", "", text)
@@ -112,7 +112,7 @@ def _build_message(to, subject, html, from_name, reply_to):
 
 
 def _port_plan():
-    """কোন কোন পোর্টে কোন ক্রমে চেষ্টা হবে।"""
+    """Which ports to try and in what order."""
     if SMTP_MODE == "465":
         return [(465, "ssl")]
     if SMTP_MODE == "587":
@@ -121,11 +121,11 @@ def _port_plan():
 
 
 def _open(port, mode):
-    """একটা পোর্টে connect + login করে খোলা connection ফেরত দেয়।"""
+    """Connects and logs in on a port, returning the open connection."""
     ctx = ssl.create_default_context()
-    if mode == "ssl":  # 465 → শুরু থেকেই SSL
+    if mode == "ssl":  # 465 → SSL from the start
         server = smtplib.SMTP_SSL(SMTP_HOST, port, timeout=TIMEOUT, context=ctx)
-    else:  # 587 → সাধারণ connect, তারপর STARTTLS
+    else:  # 587 → plain connect, then STARTTLS
         server = smtplib.SMTP(SMTP_HOST, port, timeout=TIMEOUT)
         server.ehlo()
         server.starttls(context=ctx)
@@ -142,7 +142,7 @@ def _open(port, mode):
 
 
 def _explain(exc):
-    """error কে মানুষের বোঝার মতো কারণ + সমাধানে ভাগ করে।"""
+    """Splits errors into a human-readable cause and suggested fix."""
     if isinstance(exc, smtplib.SMTPAuthenticationError):
         return (
             "gmail_auth_failed",
@@ -167,7 +167,7 @@ def _explain(exc):
 
 
 def send_via_gmail(msg, recipient):
-    """পোর্টগুলো একে একে চেষ্টা করে। login ভুল হলে বাকি পোর্টে চেষ্টা করে লাভ নেই, তাই থামে।"""
+    """Tries ports one by one. Stops immediately on auth failure since retrying other ports won't help."""
     last = None
     for port, mode in _port_plan():
         try:
@@ -182,7 +182,7 @@ def send_via_gmail(msg, recipient):
             return port
         except smtplib.SMTPAuthenticationError:
             raise
-        except Exception as exc:  # connect/timeout/ssl → পরের পোর্ট
+        except Exception as exc:  # connect/timeout/ssl → next port
             log.warning("SMTP %s failed: %s: %s", port, type(exc).__name__, exc)
             last = exc
     if last is None:
@@ -200,14 +200,14 @@ def home():
 
 @app.get("/health")
 def health():
-    """সিক্রেট ছাড়াই খোলা যায়; শুধু জানায় সেটআপ ঠিক আছে কিনা (কোনো মান দেখায় না)।"""
+    """Accessible without secret; only reports whether setup is valid (exposes no values)."""
     return jsonify(
         ok=True,
         configured=bool(GMAIL_USER and GMAIL_APP_PASSWORD and RELAY_SECRET),
         has_gmail_user=bool(GMAIL_USER),
         has_app_password=bool(GMAIL_APP_PASSWORD),
         has_secret=bool(RELAY_SECRET),
-        app_password_length=len(GMAIL_APP_PASSWORD),  # Gmail App password এর দৈর্ঘ্য ১৬ হওয়া উচিত
+        app_password_length=len(GMAIL_APP_PASSWORD),  # Gmail App Password length should be 16
         smtp_mode=SMTP_MODE,
     )
 
@@ -232,13 +232,13 @@ def send():
     if len(html) > 300_000:
         return jsonify(ok=False, error="message too large"), 413
     if reply_to and not EMAIL_RE.match(reply_to):
-        reply_to = ""  # ভুল reply-to থাকলে মেইল আটকাব না, শুধু বাদ দেব
+        reply_to = ""  # Do not block the email on an invalid reply-to, just omit it
 
     try:
         msg = _build_message(to, subject, html, data.get("fromName"), reply_to)
         port = send_via_gmail(msg, to)
         return jsonify(ok=True, port=port)
-    except Exception as exc:  # Node এর queue এই error দেখে পরে আবার চেষ্টা করবে
+    except Exception as exc:  # Node's queue sees this error and retries later
         code, hint = _explain(exc)
         log.error("send failed (%s): %s: %s", code, type(exc).__name__, exc)
         return jsonify(ok=False, error=f"{code}: {hint}", detail=str(exc)[:200]), 502
@@ -246,8 +246,8 @@ def send():
 
 @app.route("/diag", methods=["GET", "POST"])
 def diag():
-    """সমস্যা ধরার জন্য: প্রতিটা পোর্ট আলাদা করে পরীক্ষা (connect → login), চাইলে টেস্ট মেইলও।
-    ফোনের ব্রাউজারে:  /diag?key=RELAY_SECRET&to=you@gmail.com"""
+    """For troubleshooting: tests each port individually (connect → login), with an optional test email.
+    In mobile browser:  /diag?key=RELAY_SECRET&to=you@gmail.com"""
     body = request.get_json(silent=True) or {}
     key = request.args.get("key") or body.get("secret") or request.headers.get("x-relay-key")
     if not _authorized(key):
@@ -294,5 +294,5 @@ def too_big(_e):
     return jsonify(ok=False, error="message too large"), 413
 
 
-if __name__ == "__main__":  # local এ পরীক্ষা: python mail-relay-pythonanywhere.py
+if __name__ == "__main__":  # Test locally: python mail-relay-pythonanywhere.py
     app.run(port=5000, debug=False)

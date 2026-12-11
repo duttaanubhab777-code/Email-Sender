@@ -20,7 +20,7 @@ connectDB()
         await prepareDatabase();
         await initKillSwitch(); // Resume the countdown if the server restarts while it is in progress.
 
-        // Render PORT নিজে দেয় (যেমন 10000); local এ 3000
+        // Render provides PORT automatically (e.g., 10000); 3000 locally
         const port = process.env.PORT || 3000;
         const server = app.listen(port, "0.0.0.0", () => {
             console.log(`server is running on port ${port}`);

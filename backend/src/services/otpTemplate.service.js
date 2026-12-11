@@ -356,8 +356,8 @@ export async function renderCoBrandedOtpEmail({
 }
 
 
-// Email Sender OTP Studio-তে সেভ করা সম্পূর্ণ লেখা (kicker, headline, intro, codeLabel, footerNote) ও CTA বাটন
-// Sync কার্ডে পাঠানোর জন্য প্লেইন-টেক্সট আকারে তৈরি করে (কোনো HTML নয়)।
+// Full copy saved in Email Sender OTP Studio (kicker, headline, intro, codeLabel, footerNote) and CTA button
+// Formats as plain text for sending in a Sync card (no HTML).
 export function buildSyncOtpCardContent({ app, purpose, expiryMinutes, email = "" }) {
     const tpl = app?.template || {};
     const copy = copyForPurpose(app, purpose);

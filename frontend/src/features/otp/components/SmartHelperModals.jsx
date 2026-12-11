@@ -3,7 +3,7 @@ import { DISMISS_KEYS, writeStored } from "../../../lib/hostProfiles";
 import { OTP_FLOW_OPTIONS } from "../../../lib/otpSnippets";
 import OtpSheetModal from "./OtpSheetModal";
 
-// ৩টি স্মার্ট হেল্পার পপআপ (সবগুলোতে "Don't show again" আছে)
+// 3 smart helper popups (all include "Don't show again")
 export default function SmartHelperModals({
     appName,
     hostProfile,
@@ -142,7 +142,7 @@ export default function SmartHelperModals({
                 </label>
             </OtpSheetModal>
 
-            {/* ৩) .env কপি করার পর নিরাপত্তা রিমাইন্ডার */}
+            {/* 3) Security reminder after copying .env */}
             <OtpSheetModal
                 open={envWarnOpen}
                 onClose={() => {

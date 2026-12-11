@@ -218,7 +218,7 @@
 .sdm .sync-bizmsg-card.is-layout-editorial .sync-card-headline { font-family: Georgia, "Times New Roman", serif; }
 .sdm .sync-bizmsg-card.is-layout-editorial .sync-card-code-box { border-style: double; border-width: 3px; }
 
-/* Email/Gmail থিমের হুবহু ফন্ট (body / headline / OTP কোড) — theme.fonts টোকেন থেকে (Sync কার্ডের মতোই) */
+/* Exact Email/Gmail theme fonts (body / headline / OTP code) — from theme.fonts tokens (same as Sync card) */
 .sdm .sync-bizmsg-card.has-fonts { font-family: var(--t-font-body); }
 .sdm .sync-bizmsg-card.has-fonts .sync-bizmsg-head,
 .sdm .sync-bizmsg-card.has-fonts .sync-card-kicker-pill,

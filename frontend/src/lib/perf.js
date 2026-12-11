@@ -24,7 +24,7 @@ function weakDevice() {
 }
 
 export function initPerf() {
-    // ইউজার/সিস্টেম "কম মোশন" চাইলে সঙ্গে সঙ্গে lite
+    // Switch to lite immediately if user/system prefers "reduced motion"
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
         apply("lite");
         return;
@@ -34,15 +34,15 @@ export function initPerf() {
     try {
         saved = localStorage.getItem(KEY);
     } catch {
-        /* ইগনোর */
+        /* ignore */
     }
-    // আগের মাপ থাকলে সেটাই ধরে শুরু করি (ফ্লিকার ছাড়া), তারপর আবার মেপে দেখি
+    // Start with cached measurement if available (no flicker), then re-measure
     root.setAttribute(
         "data-perf",
         saved || (weakDevice() ? "lite" : "full")
     );
 
-    // ফ্রেম মাপা: প্রথম লোডের পর ১.২ সেকেন্ড
+    // Frame measurement: 1.2 seconds after initial load
     let frames = 0;
     let start = 0;
     let slowStreak = 0;

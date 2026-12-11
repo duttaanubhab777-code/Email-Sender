@@ -10,9 +10,9 @@ import {
     mailConfigProblem
 } from "./mailer.service.js";
 
-// ---- কিউ কীভাবে কাজ করে ----
-// ১. ফর্ম এলে মেসেজ আগে DB তে "pending" হিসেবে সেভ হয় → ভিজিটর সাথে সাথে সাড়া পায়।
-//    OTP / notification ইমেইলও একইভাবে আগে DB (mailjobs) তে সেভ হয়।
+// ---- How the queue works ----
+// 1. When a form is submitted, the message is saved to DB as "pending" first → the visitor gets an immediate response.
+//    OTP / notification emails are similarly saved to DB (mailjobs) first.
 // 2. Delivery is attempted immediately. If it fails, the job returns to "pending" with a short backoff.
 // 3. While the server is awake, a worker processes the remaining jobs every 30 seconds.
 // 4. 🔑 Render does not run timers while the server is asleep. Whenever the server wakes (form opened, site visit,
@@ -22,23 +22,23 @@ import {
 // Together, these steps provide at-least-once delivery; messages are not silently lost.
 
 const SUB_MAX_ATTEMPTS = 8;
-// ব্যর্থতার পরে অপেক্ষা: Render ১৫ মিনিট পরে ঘুমায়, তাই শুরুর ধাপগুলো ছোট রাখা হয়েছে
+// Retry backoff after failure: Render sleeps after 15 minutes, so initial delays are kept short
 const SUB_BACKOFF_MS = [10e3, 30e3, 90e3, 300e3, 900e3, 3600e3, 10800e3];
 
 const JOB_MAX_ATTEMPTS = 10;
-const JOB_BACKOFF_MS = [5e3, 10e3, 20e3, 40e3, 60e3, 90e3]; // OTP তাড়াতাড়ি লাগে
+const JOB_BACKOFF_MS = [5e3, 10e3, 20e3, 40e3, 60e3, 90e3]; // OTPs need fast delivery
 
 const LOCK_TIMEOUT_MS = 2 * 60 * 1000;
-const BOOT_LOCK_TIMEOUT_MS = 45 * 1000; // এইমাত্র চালু হয়েছে → আগের process এর lock নিশ্চিত পুরনো
+const BOOT_LOCK_TIMEOUT_MS = 45 * 1000; // Just booted → any lock from the previous process is guaranteed stale
 const SWEEP_EVERY_MS = 30 * 1000;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
-// PythonAnywhere free relay এ সাধারণত ১টাই worker — তাই বেশি একসাথে নয়
+// PythonAnywhere free relay usually has 1 worker — avoid too much concurrency
 const MAX_PARALLEL = 2;
 
 const backoff = (list, attempts) => list[Math.min(attempts - 1, list.length - 1)];
 const errText = error => String(error.cause || error.message).slice(0, 300);
 
-// দুটো প্রক্রিয়া একই মেসেজ ধরতে পারবে না
+// Prevents two processes from claiming the same message
 const claim = (Model, id) =>
     Model.findOneAndUpdate(
         { _id: id, status: "pending", nextAttemptAt: { $lte: new Date() } },
@@ -46,7 +46,7 @@ const claim = (Model, id) =>
         { new: true }
     ).lean();
 
-// ================= ফর্মের মেসেজ (Submission) =================
+// ================= Form Messages (Submission) =================
 
 export const deliver = async id => {
     const sub = await claim(Submission, id);
@@ -87,14 +87,14 @@ export const deliver = async id => {
     }
 };
 
-// request শেষ হওয়ার পরে ব্যাকগ্রাউন্ডে চালানোর জন্য — কখনো throw করে না
+// Runs in the background after the request finishes — never throws
 export const deliverInBackground = id => {
     setImmediate(() => {
         deliver(id).catch(e => console.error("[mail-queue] deliver error:", e.message));
     });
 };
 
-// ================= OTP / notification ইমেইল (MailJob) =================
+// ================= OTP / Notification Emails (MailJob) =================
 
 export const deliverJob = async id => {
     const job = await claim(MailJob, id);
@@ -114,7 +114,7 @@ export const deliverJob = async id => {
             fromName: job.fromName || undefined,
             replyTo: job.replyTo ? { email: job.replyTo } : undefined
         });
-        await MailJob.deleteOne({ _id: job._id }); // পৌঁছে গেছে → DB থেকে মুছে (OTP কোড পড়ে থাকবে না)
+        await MailJob.deleteOne({ _id: job._id }); // Delivered → delete from DB (so OTP codes don't linger)
         return true;
     } catch (error) {
         const wait = backoff(JOB_BACKOFF_MS, job.attempts);
@@ -131,7 +131,7 @@ export const deliverJob = async id => {
                 }
             }
         ).catch(() => {});
-        // জেগে থাকলে ৩০ সেকেন্ডের sweep এর অপেক্ষা না করে নিজেই আবার চেষ্টা
+        // If still awake, retry immediately instead of waiting for the 30-second sweep
         if (!giveUp) {
             setTimeout(
                 () => deliverJob(job._id).catch(() => {}),
@@ -187,7 +187,7 @@ export const queueOtpEmail = ({ to, code, purpose, minutes }) => {
     });
 };
 
-// আগের sendNotificationEmail এর বদলি (একই signature) — এখন request আটকায় না, DB তে সেভ হয়ে ব্যাকগ্রাউন্ডে যায়
+// Drop-in replacement for the old sendNotificationEmail (same signature) — non-blocking, saved to DB and sent in the background
 export const sendNotificationEmail = ({ to, subject, heading, lines, danger = false }) => {
     const mail = buildNotificationMail({ subject, heading, lines, danger });
     return queueMail({
@@ -203,9 +203,9 @@ export const sendNotificationEmail = ({ to, subject, heading, lines, danger = fa
 
 let sweeping = false;
 
-// force = true: backoff এর অপেক্ষা না করে সব অপেক্ষমাণ মেসেজ এখনই পাঠায়, আর গত ৭ দিনে "failed" হওয়াগুলোকেও
-// আরও একবার সুযোগ দেয় — তাই কিছুই চিরতরে হারায় না। (server জাগার সময় এবং /cron এ এটাই চলে)
-// boot = true: process এইমাত্র চালু হয়েছে, তাই আটকে থাকা "sending" গুলো আরও তাড়াতাড়ি ছাড়া হয়।
+// force = true: sends all pending messages immediately without waiting for backoff, and gives items that "failed" in the last 7 days
+// another chance — so nothing is ever lost permanently. (Runs on server wake-up and via /cron)
+// boot = true: process just started, so stuck "sending" items are released faster.
 export const sweep = async ({ force = false, boot = false } = {}) => {
     if (sweeping) return 0;
     sweeping = true;
@@ -214,7 +214,7 @@ export const sweep = async ({ force = false, boot = false } = {}) => {
         const now = new Date();
         const lockCutoff = new Date(Date.now() - (boot ? BOOT_LOCK_TIMEOUT_MS : LOCK_TIMEOUT_MS));
 
-        // মাঝপথে আটকে থাকা "sending" গুলো আবার লাইনে
+        // Re-queue items stuck mid-flight in "sending"
         await Promise.all([
             Submission.updateMany(
                 { status: "sending", lockedAt: { $lt: lockCutoff } },
@@ -245,7 +245,7 @@ export const sweep = async ({ force = false, boot = false } = {}) => {
             );
         }
 
-        // OTP / notification আগে (তাড়াতাড়ি দরকার), তারপর ফর্মের মেসেজ
+        // OTP / notifications first (time-sensitive), then form messages
         done += await drain(MailJob, deliverJob, "expiresAt", force);
         done += await drain(Submission, deliver, "createdAt", force);
     } catch (error) {
@@ -272,7 +272,7 @@ const drain = async (Model, deliverOne, sortField, force) => {
             const results = await Promise.all(batch.map(d => deliverOne(d._id)));
             const ok = results.filter(Boolean).length;
             done += ok;
-            // পুরো batch ই ব্যর্থ = relay সম্ভবত বন্ধ। বাকিদের পিছনে না লেগে থামো (সবাই নিজের backoff এ আছে)
+            // Entire batch failed = relay is likely down. Stop instead of hammering the rest (each is already on its own backoff)
             if (!ok && batch.length > 1) return done;
         }
         if (due.length < limit) break;
@@ -280,7 +280,7 @@ const drain = async (Model, deliverOne, sortField, force) => {
     return done;
 };
 
-// মোট অবস্থা — মোবাইল থেকে দেখার জন্য (system.routes.js এর /mail-queue)
+// Overall status — for viewing on mobile (/mail-queue in system.routes.js)
 export const queueStats = async () => {
     const count = async Model =>
         Object.fromEntries(
@@ -305,7 +305,7 @@ export const queueStats = async () => {
 };
 
 export const startMailQueue = () => {
-    // server এইমাত্র জাগল (Render ঘুম থেকে / deploy) → জমে থাকা সব এখনই পাঠাও
+    // Server just woke up (from Render sleep / deploy) → flush all queued items now
     setTimeout(() => sweep({ force: true, boot: true }), 2_000).unref?.();
     setInterval(() => sweep(), SWEEP_EVERY_MS).unref?.();
 };

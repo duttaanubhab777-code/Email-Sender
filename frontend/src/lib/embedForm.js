@@ -290,7 +290,7 @@ export const ES_JS = `(function () {
   });
 })();`;
 
-// Preview তে আসল request যায় না — শুধু সফল হওয়ার অ্যানিমেশন দেখায়
+// No real request is sent in Preview — only plays the success animation
 const PREVIEW_JS = `(function(){var f=document.getElementById("es-form");var a=f.querySelector("textarea"),c=f.querySelector(".es-count"),b=f.querySelector(".es-btn"),t=f.querySelector(".es-btn-t"),d=f.querySelector(".es-done");function u(){if(a&&c)c.textContent=a.value.length+" / "+(a.maxLength>0?a.maxLength:1000)}if(a){a.addEventListener("input",u);u()}function x(){f.classList.remove("is-sent")}f.addEventListener("submit",function(e){e.preventDefault();f.classList.add("is-busy");b.disabled=true;t.textContent="Sending...";setTimeout(function(){f.classList.remove("is-busy");b.disabled=false;t.textContent="Send message";f.classList.add("is-sent");d.focus()},1500)});f.querySelectorAll("input,textarea").forEach(function(el){el.addEventListener("blur",function(){var p=el.closest(".es-field");if(p)p.classList.add("touched")})});f.querySelector(".es-close").addEventListener("click",x);d.addEventListener("click",function(e){if(e.target===d)x()});document.addEventListener("keydown",function(e){if(e.key==="Escape")x()})})();`;
 
 /* ------------------------------------------------------------------ */

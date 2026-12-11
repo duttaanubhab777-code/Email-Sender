@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-// ৬ ঘরের OTP: টাইপ করলে পরের ঘরে যায়, paste করলে সব ভরে, backspace এ পিছনে
+// 6-digit OTP input: auto-advances on type, fills all on paste, steps back on backspace
 export default function OtpInput({
     value,
     onChange,

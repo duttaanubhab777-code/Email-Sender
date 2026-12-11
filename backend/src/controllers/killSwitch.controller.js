@@ -54,7 +54,7 @@ const abort = async (req, res, session) => {
 
 const labels = targets => targets.map(t => KILL_TARGETS[t]).join("; ");
 
-// কোন কোন জিনিস ডিলিট করা যাবে তার লিস্ট
+// List of items eligible for deletion
 const getKillOptions = asyncHandler(async (req, res) => {
     return res.status(200).json(
         new ApiResponse(
@@ -72,7 +72,7 @@ const getKillOptions = asyncHandler(async (req, res) => {
     );
 });
 
-// ধাপ ১: নিজের password + কী কী ডিলিট হবে (Admin হলে সাথে approvalId)
+// Step 1: own password + what to delete (with approvalId if Admin)
 const startKillSwitch = asyncHandler(async (req, res) => {
     const { password, targets } = req.body;
 
@@ -87,7 +87,7 @@ const startKillSwitch = asyncHandler(async (req, res) => {
         throw new ApiError(401, "Incorrect password");
     }
 
-    // Super Admin হলে সরাসরি, Admin হলে approval খরচ হবে (password ঠিক হওয়ার পরেই)
+    // Directly if Super Admin; consumes approval if Admin (only after password is verified)
     const auth = await authorizeExtra(req, "kill_switch", list.join(","));
 
     await KillSession.deleteMany({ user: req.user._id });
@@ -112,7 +112,7 @@ const startKillSwitch = asyncHandler(async (req, res) => {
     );
 });
 
-// ধাপ ২: "are you sure?" -> yes হলে OTP যায়
+// Step 2: "are you sure?" -> if yes, send OTP
 const confirmStep1 = asyncHandler(async (req, res) => {
     const session = await loadSession(req);
     requireStep(session, "confirm1");
@@ -158,7 +158,7 @@ const resendKillOtp = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, { resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS }, "OTP sent again"));
 });
 
-// ধাপ ৩: OTP দেওয়া -> আবার "are you sure?"
+// Step 3: enter OTP -> "are you sure?" again
 const verifyKillOtp = asyncHandler(async (req, res) => {
     const session = await loadSession(req);
     requireStep(session, "otp");

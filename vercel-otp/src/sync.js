@@ -7,7 +7,7 @@ import {
     logSyncConfigStatus
 } from "./syncConfig.js";
 
-// Cold-start-এ একবার SYNC_API_KEY স্ট্যাটাস লগ (সিক্রেট ছাড়া)
+// Log SYNC_API_KEY status once on cold-start (without secret)
 logSyncConfigStatus("es-vercel-otp");
 
 export const isSyncConfigured = () => getSyncConfig().configured;

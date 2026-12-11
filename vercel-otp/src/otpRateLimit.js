@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 
-// Render backend-এর সাথে হুবহু একই কালেকশন (otpratecounters ও otplimitsettings)
+// Exact same collections as Render backend (otpratecounters and otplimitsettings)
 const otpRateCounterSchema = new mongoose.Schema({
     key: { type: String, required: true, unique: true },
     count: { type: Number, default: 0 },

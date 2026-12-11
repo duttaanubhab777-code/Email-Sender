@@ -16,8 +16,8 @@ const buildLocalFallback = () =>
 
 const trimUrl = raw => String(raw || "").trim().replace(/\/+$/, "");
 
-// Pure factory — unit-testable with mocked fetch (কোনো cronjob নেই, রিকোয়েস্ট এলে lazy refresh + ETag)
-// অগ্রাধিকার: ১) ডেডিকেটেড THEME_SERVICE_URL (/api/themes) -> ২) Sync API (/api/v1/themes) -> ৩) লোকাল fallback
+// Pure factory — unit-testable with mocked fetch (no cronjob; lazy refresh + ETag on incoming requests)
+// Priority: 1) dedicated THEME_SERVICE_URL (/api/themes) -> 2) Sync API (/api/v1/themes) -> 3) local fallback
 export const createSyncThemesCache = ({
     fetchImpl = (...args) => fetch(...args),
     getThemeServiceUrl = () => trimUrl(process.env.THEME_SERVICE_URL),

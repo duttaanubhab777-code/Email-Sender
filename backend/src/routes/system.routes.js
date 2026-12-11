@@ -7,7 +7,7 @@ import { sweep, queueStats } from "../services/mailQueue.service.js";
 
 const router = Router();
 
-// Public: frontend এই route দেখে countdown দেখাবে (kill switch চালু থাকলেও এটা খোলা)
+// Public: frontend polls this route to show the countdown (stays open even when the kill switch is active)
 router
     .route("/status")
     .get((req, res) =>
@@ -33,8 +33,8 @@ const requireCronKey = req => {
     if (!same(given, secret)) throw new ApiError(401, "Invalid cron key");
 };
 
-// মোবাইলের ব্রাউজারে দেখার জন্য: কতগুলো মেইল pending/failed, শেষ error কী, কোন provider চলছে।
-// খুলতে: /api/v1/system/mail-queue?key=CRON_SECRET
+// For viewing in a mobile browser: how many emails are pending/failed, last error, and active provider.
+// Open: /api/v1/system/mail-queue?key=CRON_SECRET
 router.route("/mail-queue").get(async (req, res, next) => {
     try {
         requireCronKey(req);

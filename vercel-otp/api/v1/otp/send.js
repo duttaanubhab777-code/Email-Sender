@@ -115,7 +115,7 @@ export default async function handler(req, res) {
             }
         }
 
-        // সেন্ট্রাল রেট-লিমিটার (email + Sync দুটোতেই আগে চলে — Sync fail হলেও লিমিট বাইপাস হয় না)
+        // Central rate-limiter (runs first for both email + Sync — limit is never bypassed even if Sync fails)
         const limitCheck = await enforceOtpRateLimit({
             appId: String(app._id),
             email: cleanEmail

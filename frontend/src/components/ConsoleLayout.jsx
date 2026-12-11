@@ -28,7 +28,7 @@ const isMac =
     typeof navigator !== "undefined" &&
     /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
 
-// নিচের ট্যাব বার (মোবাইল): বেশি ব্যবহৃত ৪টা + "More" (বাকি সব ওখানে)
+// Bottom tab bar (mobile): 4 most-used items + "More" (everything else lives there)
 const TABS = [
     { to: "/users/dashboard", label: "Home", icon: "home", tone: "brand" },
     { to: "/apiKeys/all", label: "Keys", icon: "key", tone: "orange" },
@@ -44,7 +44,7 @@ const TABS = [
 ];
 const tabIndex = p => {
     const i = TABS.findIndex(t => t.to === p);
-    return i === -1 ? TABS.length : i; // বাকি সব পেজে "More" জ্বলে
+    return i === -1 ? TABS.length : i; // Highlight "More" on all remaining pages
 };
 
 function SideLink({ item, pending, unread }) {
@@ -71,7 +71,7 @@ function SideLink({ item, pending, unread }) {
     );
 }
 
-// Notification provider পুরো console কে ঘিরে রাখে (ঘণ্টা + sidebar ব্যাজ + পেজ একই সংখ্যা দেখে)
+// Notification provider wraps the entire console (bell + sidebar badge + page share the same count)
 export default function ConsoleLayout() {
     return (
         <NotificationProvider>
@@ -98,7 +98,7 @@ function ConsoleShell() {
     const menuRef = useRef(null);
     const gTimer = useRef(0);
 
-    // Super Admin এর জন্য pending approval সংখ্যা (sidebar এ লাল ব্যাজ)
+    // Pending approval count for Super Admin (red badge in sidebar)
     useEffect(() => {
         if (!user?.isSuperAdmin) return;
         let alive = true;
@@ -114,7 +114,7 @@ function ConsoleShell() {
         };
     }, [user?.isSuperAdmin, pathname]);
 
-    // পেজ বদলালে মেনু/শিট বন্ধ, সাম্প্রতিক তালিকায় যোগ, অ্যাডমিন ট্যাবে সক্রিয়টা মাঝে আনা
+    // On route change: close menu/sheet, record in recent list, center active admin tab
     useEffect(() => {
         setMenuOpen(false);
         setSheetOpen(false);

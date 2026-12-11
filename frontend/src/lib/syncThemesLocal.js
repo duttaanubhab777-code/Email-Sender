@@ -1,4 +1,4 @@
-// Sync DM কার্ডের থিম-প্যালেট — vercel-themes/lib/themes.js-এর লোকাল কপি (নেটওয়ার্ক লোডের আগেই সঠিক রঙ দেখাতে)
+// Sync DM card theme palette — local copy of vercel-themes/lib/themes.js (to render accurate colors before network load)
 export const SYNC_DEFAULT_THEME_ID = "classic";
 export const LOCAL_SYNC_THEMES = [
   {

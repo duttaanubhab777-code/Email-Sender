@@ -5,7 +5,7 @@ import { rateLimit } from "../middlewares/rateLimit.middleware.js";
 
 const router = Router();
 
-// ফর্ম খোলা/ফোকাস হওয়ার সাথে সাথে frontend এটা ডাকে — Render এর ঘুমন্ত server টা ফর্ম পূরণের সময়েই জেগে ওঠে
+// Frontend calls this on form open/focus — wakes up the sleeping Render server while the user fills out the form
 router.get("/ping", (req, res) => {
     res.set("Cache-Control", "no-store");
     res.status(204).end();

@@ -5,13 +5,13 @@ import Icon from "../../../components/Icons";
 const EXPORT_SIZE = 512;
 const STAGE_SIZE = 280;
 
-// অদৃশ্য/ফাঁকা transparent বর্ডার (যেমন নিচে বা পাশে ফাঁকা PNG স্পেস) অটোমেটিক ট্রিম করে দেয়
+// Automatically trims invisible/empty transparent borders (e.g., blank PNG padding on bottom or sides)
 function trimTransparentPadding(img) {
     const w = img.naturalWidth;
     const h = img.naturalHeight;
     if (!w || !h) return null;
     try {
-        // বড় ইমেজ হলে দ্রুত স্ক্যান করার জন্য max 1024px-এ স্কেল করে স্ক্যান
+        // Scale down to max 1024px for faster scanning on large images
         const maxScan = 1024;
         const scale = Math.min(1, maxScan / Math.max(w, h));
         const sw = Math.max(1, Math.round(w * scale));
@@ -43,7 +43,7 @@ function trimTransparentPadding(img) {
 
         if (maxX < minX || maxY < minY) return null;
 
-        // মূল রেজোলিউশনে বাউন্ডস ম্যাপ করি
+        // Map bounds back to original resolution
         const sx = Math.max(0, Math.floor(minX / scale));
         const sy = Math.max(0, Math.floor(minY / scale));
         const ex = Math.min(w, Math.ceil((maxX + 1) / scale));
@@ -51,7 +51,7 @@ function trimTransparentPadding(img) {
         const tw = ex - sx;
         const th = ey - sy;
 
-        // অন্তত ২% ফাঁকা বর্ডার থাকলেই কেবল ট্রিম করবো
+        // Only trim if at least 2% empty border exists
         if (tw >= w * 0.98 && th >= h * 0.98) return null;
         if (tw < 8 || th < 8) return null;
 

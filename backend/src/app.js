@@ -83,7 +83,7 @@ app.use("/api/v1/otp", otpPublicRouter);
 // Serve the book generated from the README before the React router; otherwise, the catch-all route would intercept it.
 app.use("/docs", docsPageRouter);
 
-// ---- frontend (React) একই server থেকে ----
+// ---- frontend (React) served from the same server ----
 if (HAS_FRONTEND) {
     app.use(
         express.static(FRONTEND_DIST, {

@@ -5,7 +5,7 @@ import { isSyncConfigured, sendSyncNotification, buildSyncCard } from "./sync.se
 
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 
-// SYNC_API_KEY না থাকলে Sync DM চুপচাপ বাদ পড়ত — এখন log এ স্পষ্ট দেখা যাবে (প্রতি process এ একবার)
+// Sync DM used to be silently skipped when SYNC_API_KEY was missing — now logs a clear warning (once per process)
 let warnedNoSync = false;
 const warnNoSync = () => {
     if (warnedNoSync) return;
@@ -14,15 +14,15 @@ const warnNoSync = () => {
 };
 
 /**
- * recipient দের notification বানায় (database + bell) এবং তাদের ফোনের notification bar এও পাঠায়।
+ * Creates notifications for recipients (database + bell) and sends them to their phone notification bar.
  *
- * notification পাঠানো কখনো মূল কাজ আটকাবে না — error হলে শুধু log হবে।
- * ফেরত দেয়: { created: কতজনের জন্য বানাল, push: Promise<কতগুলো ডিভাইসে পৌঁছাল> }
- * (পুরনো কোড ফেরত মান ব্যবহার করে না, তাই কিছু ভাঙবে না)
+ * Sending notifications never blocks the main task — errors are only logged.
+ * Returns: { created: number of recipients created for, push: Promise<number of devices reached> }
+ * (Legacy code ignores the return value, so nothing breaks.)
  *
- * alert: true মানে Admin এর গুরুত্বপূর্ণ নোটিশ — শুধু এতেই ইউজারের screen এ পপআপ আসে
- * sync: false হলে Sync DM যাবে না (অ্যাপের ভেতরের bell + phone push তখনও যাবে)।
- *       Sync এ মেসেজ যায় শুধু ঘটনাটা যে ইউজারের নিজের — অন্য কারো কার্যকলাপের কপি নয়।
+ * alert: true means an important Admin notice — only these trigger an on-screen popup for the user.
+ * sync: false skips Sync DM (in-app bell + phone push are still sent).
+ *       Sync messages are sent only for events belonging to the user themselves — never copies of others' activity.
  */
 const DEFAULT_NOTIFICATION_THEMES = {
     email_received: "classic",
@@ -79,7 +79,7 @@ export const notify = async (
             docs.push(...made);
         }
 
-        // সব Notification / Alert Sync DM-এও পাঠানো (push-এর সাথে একসাথে await হয় যাতে Vercel waitUntil না কেটে দেয়)
+        // Also send all Notifications / Alerts via Sync DM (awaited alongside push so Vercel waitUntil doesn't cut it short)
         if (sync && docs.length && !isSyncConfigured()) warnNoSync();
         const syncDm =
             sync && isSyncConfigured() && docs.length
@@ -123,7 +123,7 @@ export const notify = async (
                   )
                 : Promise.resolve();
 
-        // push ও Sync DM দুটোই একসাথে background-এ চলে; Vercel waitUntil দুটো শেষ হওয়া পর্যন্ত অপেক্ষা করবে
+        // Both push and Sync DM run concurrently in the background; Vercel waitUntil waits for both to finish
         const push = Promise.allSettled([
             pushNotifications(docs).catch(() => 0),
             syncDm

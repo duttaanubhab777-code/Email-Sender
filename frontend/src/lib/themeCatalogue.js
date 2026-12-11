@@ -32,7 +32,7 @@ export const subscribeThemeCatalogue = fn => {
     return () => listeners.delete(fn);
 };
 
-// ক্যাটালগ আনে (একসাথে একটাই রিকোয়েস্ট) — ব্যর্থ হলে আগের ক্যাশ থাকলে সেটাই থাকে
+// Fetches catalog (single in-flight request) — falls back to existing cache on failure
 export const loadThemeCatalogue = () => {
     if (inflight) return inflight;
     inflight = getSyncCardThemes()

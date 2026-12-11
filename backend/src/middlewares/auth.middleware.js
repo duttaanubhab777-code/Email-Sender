@@ -27,7 +27,7 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
         throw new ApiError(401, "Invalid Access Token");
     }
 
-    // block করা ইউজারের পুরনো token দিয়েও আর ঢোকা যাবে না
+    // Blocked users cannot access even with previously issued tokens
     if (user.isBlocked) {
         throw new ApiError(403, "Your account has been blocked");
     }

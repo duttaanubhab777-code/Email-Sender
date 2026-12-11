@@ -51,7 +51,7 @@ export function ToastProvider({ children }) {
             error: (m, o) => push(m, "error", 6000, o),
             info: (m, o) => push(m, "info", 4200, o),
             warning: (m, o) => push(m, "warning", 5500, o),
-            // ছোট "বেছে নিলাম" ফিডব্যাক: দ্রুত আসে-যায়, একটার উপর আরেকটা বসে
+            // Brief "selected" feedback: appears and fades quickly, stacking on top of each other
             tap: m => push(m, "success", 1900, { key: "tap" })
         }),
         [push]

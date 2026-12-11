@@ -4,7 +4,7 @@ import { EXTRA_ACTIONS } from "../constants.js";
 const approvalSchema = new mongoose.Schema(
     {
         action: { type: String, enum: EXTRA_ACTIONS, required: true },
-        // কিসের উপর কাজ: email / user id / kill targets
+        // Target of the action: email / user id / kill targets
         target: { type: String, required: true },
         reason: { type: String, trim: true, default: "" },
         requestedBy: {

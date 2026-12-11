@@ -1,4 +1,4 @@
-// OTP ধাপে পেজ রিফ্রেশ করলেও যেন email/টাইমার হারিয়ে না যায় — sessionStorage এ রাখা
+// Persist in sessionStorage so email/timer aren't lost on page refresh during the OTP step
 const KEY = "es-pending";
 
 export const savePending = data => {

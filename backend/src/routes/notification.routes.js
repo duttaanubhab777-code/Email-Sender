@@ -17,7 +17,7 @@ import {
 
 const router = Router();
 
-// প্রতিটা ইউজার শুধু নিজের notification দেখে (সবার জন্য, Admin হতে হবে না)
+// Each user sees only their own notifications (for everyone, Admin not required)
 router.use(verifyJWT);
 
 const byUser = req => String(req.user?._id);
@@ -28,11 +28,11 @@ router.route("/").get(listNotifications);
 router.route("/unread-count").get(getUnreadCount);
 router.route("/read-all").patch(markAllRead);
 
-// Admin এর গুরুত্বপূর্ণ নোটিশ (পপআপ)
+// Important Admin notices (popup)
 router.route("/alerts/pending").get(getPendingAlerts);
 router.route("/:id/ack").patch(ackAlert);
 
-// ফোনের notification bar (Web Push)
+// Mobile notification bar (Web Push)
 router.route("/push/config").get(getPushConfig);
 router.route("/push/subscribe").post(pushLimit, subscribePush);
 router.route("/push/unsubscribe").post(pushLimit, unsubscribePush);

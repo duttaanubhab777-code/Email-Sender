@@ -5,8 +5,8 @@ import { listApprovals } from "../services/api";
 import { findUsable, killTargetString } from "../lib/approvals";
 import RequestApprovalModal from "../components/ui/RequestApprovalModal";
 
-// "Extra" কাজ (admin তৈরি/নামানো, অন্য admin block/delete, kill switch):
-//  Super Admin -> সরাসরি call(). Admin -> approved approval থাকলে তার id দিয়ে call(), না থাকলে permission চাওয়ার ফর্ম।
+// "Extra" actions (promote/demote admin, block/delete other admin, kill switch):
+//  Super Admin -> call() directly. Admin -> call() with approval id if approved, otherwise open permission request form.
 export default function useExtra() {
     const { user } = useAuth();
     const toast = useToast();

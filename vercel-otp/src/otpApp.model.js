@@ -52,7 +52,7 @@ const otpAppSchema = new mongoose.Schema(
             unique: true,
             index: true
         },
-        // ---- Sync Identity & Verification (Phase 4 — মালিক সরাসরি approved করতে পারবে না) ----
+        // ---- Sync Identity & Verification (Phase 4 — owner cannot self-approve) ----
         syncIdentity: {
             syncDeliveryEnabled: { type: Boolean, default: false },
             verification: {

@@ -16,7 +16,7 @@ import {
 
 const STRENGTH = ["", "Weak", "Fair", "Good", "Strong"];
 
-// POST /admin/create-admin (নতুন account) · PUT /admin/make-admin (আগের user কে promote)
+// POST /admin/create-admin (new account) · PUT /admin/make-admin (promote existing user)
 export default function CreateAdmin() {
     const { user } = useAuth();
     const toast = useToast();

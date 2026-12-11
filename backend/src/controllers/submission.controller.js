@@ -23,7 +23,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const str = v => (typeof v === "string" ? v.trim() : "");
 
 const sendEmail = asyncHandler(async (req, res) => {
-    // bot ধরার hidden field — ভরা থাকলে চুপচাপ OK বলে ফেলে দাও
+    // Hidden honeypot field for bots — if filled, silently return OK and drop it
     if (req.body.botcheck) {
         return res.status(200).json(new ApiResponse(200, {}, "OK"));
     }
@@ -49,8 +49,8 @@ const sendEmail = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Invalid name, email, subject or message");
     }
 
-    // ফর্ম থেকে আসা unique id: সার্ভার ঘুম থেকে উঠতে দেরি হলে ফর্ম নিজেই আবার পাঠায়,
-    // তখন যেন একই মেসেজ দুবার সেভ/ইমেইল না হয়
+    // Unique ID from the form: if the server wakes up slowly, the form retries automatically,
+    // preventing the same message from being saved or emailed twice
     const rawRef = req.body.submissionId;
     const clientRef =
         typeof rawRef === "string" && /^[\w-]{8,64}$/.test(rawRef) ? rawRef : undefined;
@@ -92,7 +92,7 @@ const sendEmail = asyncHandler(async (req, res) => {
             );
     };
 
-    // ১. আগে ডেটাবেসে সেভ — এরপর ইমেইল সার্ভিস ব্যর্থ হলেও মেসেজ হারাবে না
+    // 1. Save to database first — message won't be lost even if the email service fails
     let log;
     try {
         log = await Submission.create({
@@ -117,7 +117,7 @@ const sendEmail = asyncHandler(async (req, res) => {
         throw error;
     }
 
-    // ২. ব্যাকগ্রাউন্ড কাজ (response আটকাবে না): ইমেইল পাঠানো, usage গোনা, notification
+    // 2. Background work (non-blocking): send email, increment usage, send notification
     deliverInBackground(log._id);
     ApiKey.updateOne({ _id: apiKeyDoc._id }, { $inc: { usageCount: 1 } }).catch(() => {});
 

@@ -24,7 +24,7 @@ export async function registerSW() {
     try {
         return await navigator.serviceWorker.register("/sw.js", {
             scope: "/",
-            updateViaCache: "none" // sw.js নিজে কখনো পুরনো cache থেকে আসবে না — আপডেট সাথে সাথে পৌঁছায়
+            updateViaCache: "none" // Never serve sw.js itself from stale cache — updates arrive immediately
         });
     } catch {
         return null;
@@ -84,7 +84,7 @@ export async function enablePush() {
     window.dispatchEvent(new Event("es:push-changed"));
 }
 
-// অ্যাপ খুললে চুপচাপ: আগেই অনুমতি দেওয়া থাকলে এই ডিভাইসকে বর্তমান ইউজারের সাথে আবার জুড়ে রাখে
+// Silently on app open: if permission was already granted, re-associate this device with the current user
 export async function syncPush() {
     try {
         if (!pushSupported() || Notification.permission !== "granted") return;
@@ -95,7 +95,7 @@ export async function syncPush() {
     }
 }
 
-// ইউজার নিজে বন্ধ করলে: ব্রাউজার + server দুই জায়গা থেকেই
+// When user disables manually: unsubscribe from both browser and server
 export async function disablePush() {
     const sub = await currentSubscription();
     if (sub) {
@@ -105,12 +105,12 @@ export async function disablePush() {
     window.dispatchEvent(new Event("es:push-changed"));
 }
 
-// Logout এ: শুধু server থেকে এই ডিভাইসকে আলাদা করা, যাতে একই ফোনে অন্য কেউ ঢুকলে আগের ইউজারের notification না আসে
+// On logout: detach this device from server only, so another user signing in on the same phone won't get the previous user's notifications
 export async function detachDevice() {
     try {
         const sub = await currentSubscription();
         if (sub) await unsubscribePush(sub.endpoint);
     } catch {
-        /* লগআউট আটকাবে না */
+        /* do not block logout */
     }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-// ৩০ সেকেন্ডের resend অপেক্ষার জন্য: endAt (ms) ধরে প্রতি সেকেন্ডে কমে
+// For 30-second resend cooldown: counts down every second based on endAt (ms)
 export default function useCooldown(initialSeconds = 0) {
     const [endAt, setEndAt] = useState(
         () => Date.now() + initialSeconds * 1000

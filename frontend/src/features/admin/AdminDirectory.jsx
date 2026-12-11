@@ -29,7 +29,7 @@ const TABS = [
 ];
 const PAGE_SIZE = 15;
 
-// তারিখ + সময় সেকেন্ড সহ (login এর timestamp)
+// Date + time with seconds (login timestamp)
 const stampFmt = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
@@ -41,7 +41,7 @@ const stampFmt = new Intl.DateTimeFormat("en-GB", {
 });
 const fmtStamp = d => (d ? stampFmt.format(new Date(d)) : "—");
 
-// টাইপ করা থামলে তবেই search চলবে (প্রতি অক্ষরে request যাবে না)
+// Debounce search until typing stops (avoids firing a request on every keystroke)
 function useDebounced(value, ms = 350) {
     const [v, setV] = useState(value);
     useEffect(() => {
@@ -51,7 +51,7 @@ function useDebounced(value, ms = 350) {
     return v;
 }
 
-// GET /admin/directory · GET /admin/login-history — Admin + Super Admin দুজনেই দেখতে পারে
+// GET /admin/directory · GET /admin/login-history — accessible to both Admin + Super Admin
 export default function AdminDirectory() {
     const [sp] = useSearchParams();
     const urlTab = sp.get("tab");
@@ -64,12 +64,12 @@ export default function AdminDirectory() {
     const [open, setOpen] = useState(null);
     const search = useDebounced(q.trim());
 
-    // নোটিফিকেশন থেকে ?tab=emails দিয়ে এলে সেই ট্যাব খোলা
+    // Open the matching tab when arriving from a notification with ?tab=emails
     useEffect(() => {
         if (TABS.some(t => t.id === urlTab)) setTab(urlTab);
     }, [urlTab]);
 
-    // tab বা search বদলালে প্রথম পাতায় ফেরা
+    // Reset to page 1 when tab or search changes
     useEffect(() => setPage(1), [tab, search, status]);
 
     const { data, loading, error, reload } = useAsync(
@@ -304,7 +304,7 @@ export default function AdminDirectory() {
     );
 }
 
-// একজন ইউজার: নাম, email, role, status + কার কাছে কটা key আছে ও কী নামে আছে (Standard + OTP Studio, কোনো raw key নেই)
+// Single user: name, email, role, status + key count and names (Standard + OTP Studio, no raw keys)
 function UserBlock({ u }) {
     const standardKeys = u.apiKeys || [];
     const otpKeys = u.otpKeys || [];
@@ -403,7 +403,7 @@ function UserBlock({ u }) {
     );
 }
 
-// সব login: ইউজার, IP address, সময় (সেকেন্ড সহ)
+// All logins: user, IP address, timestamp (with seconds)
 function LoginTable({ items }) {
     return (
         <div className="table-wrap">
@@ -457,7 +457,7 @@ function LoginTable({ items }) {
     );
 }
 
-// সব ইউজারের email: sender, কার API key এ এসেছে, status, সময়
+// All users' emails: sender, which API key received it, status, timestamp
 function EmailTable({ items, onOpen }) {
     return (
         <div className="table-wrap admin-email-table-wrap">

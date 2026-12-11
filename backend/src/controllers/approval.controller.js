@@ -14,7 +14,7 @@ import {
     APPROVAL_VALID_MINUTES
 } from "../constants.js";
 
-// action অনুযায়ী target ঠিক করা (approval আর আসল কাজের target হুবহু মিলতে হবে)
+// Determine target based on action (approval target must match the actual action target exactly)
 const resolveTarget = (action, body) => {
     if (action === "kill_switch") return normalizeTargets(body.targets).join(",");
 
@@ -98,7 +98,7 @@ const requestApproval = asyncHandler(async (req, res) => {
         .json(new ApiResponse(201, approval, "Request sent to the Super Admin"));
 });
 
-// Super Admin সব দেখবে, Admin শুধু নিজের
+// Super Admin sees all; Admin sees only their own
 const listApprovals = asyncHandler(async (req, res) => {
     const filter = req.user.isSuperAdmin ? {} : { requestedBy: req.user._id };
     if (req.query.status) filter.status = String(req.query.status);
@@ -128,7 +128,7 @@ const loadPending = async id => {
     return approval;
 };
 
-// Super Admin: password দিয়ে approve
+// Super Admin: approve with password
 const approveApproval = asyncHandler(async (req, res) => {
     const { password } = req.body;
     if (!password) throw new ApiError(400, "Your password is required to approve");

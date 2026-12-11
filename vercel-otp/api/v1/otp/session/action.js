@@ -67,7 +67,7 @@ export default async function handler(req, res) {
                 });
             }
 
-            // সেন্ট্রাল রেট-লিমিটার (email + Sync দুটোতেই আগে চলে — Sync fail হলেও লিমিট বাইপাস হয় না)
+            // Central rate-limiter (runs first for both email + Sync — limit is never bypassed even if Sync fails)
             const limitCheck = await enforceOtpRateLimit({
                 appId: String(app._id),
                 email: session.email
@@ -269,10 +269,10 @@ export default async function handler(req, res) {
         session.status = "verified";
         session.verifyToken = verifyToken;
         session.verifiedAt = now;
-        // নিরাপত্তা: OTP রি-প্লে আটকাতে session.save() ও doc.deleteOne() রেসপন্সের আগেই parallel-এ শেষ হবে
+        // Security: finish session.save() and doc.deleteOne() in parallel before responding to prevent OTP replay
         await Promise.all([session.save(), doc.deleteOne()]);
 
-        // স্ট্যাটস ও লগ আপডেট ব্যাকগ্রাউন্ডে (রেসপন্স ও রিডাইরেক্ট দ্রুত করার জন্য)
+        // Update stats and logs in the background (for faster response and redirect)
         const verifyBg = Promise.allSettled([
             OtpApp.updateOne({ _id: app._id }, { $inc: { "stats.totalVerified": 1 } }),
             OtpLog.findOneAndUpdate(

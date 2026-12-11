@@ -1,7 +1,7 @@
 // =====================================================================
 // Email Sender — Lightweight OTP Theme Client (Single Source of Truth: vercel-themes)
-// মূল ২৪টি HTML টেমপ্লেট এখন ডেডিকেটেড vercel-themes সার্ভারে থাকে (/api/render-otp)।
-// এখানে শুধু হালকা মেটাডেটা + নেটওয়ার্ক অফ থাকলে নিরাপদ মিনিমাল HTML fallback রয়েছে।
+// The 24 main HTML templates now live on the dedicated vercel-themes server (/api/render-otp).
+// Only lightweight metadata + a safe minimal HTML fallback for offline use are kept here.
 // =====================================================================
 
 const esc = v =>
@@ -53,7 +53,7 @@ const getEnvThemeServiceUrl = () => {
     return "";
 };
 
-// মিনিমাল নিরাপদ HTML fallback (THEME_SERVICE_URL না থাকলে বা সার্ভার সাময়িক ডাউন থাকলে)
+// Minimal safe HTML fallback (when THEME_SERVICE_URL is missing or server is temporarily down)
 export function renderThemeHtml(_themeId, ctx = {}) {
     const accent = /^#[0-9a-fA-F]{6}$/.test(String(ctx.accent || "").trim())
         ? String(ctx.accent).trim()
@@ -73,7 +73,7 @@ export function renderThemeHtml(_themeId, ctx = {}) {
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${esc(ctx.subject || headline)}</title></head><body style="margin:0;padding:24px 12px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><tr><td style="background:${accent};padding:20px 24px;color:#ffffff;font-weight:800;font-size:18px;">${company}</td></tr><tr><td style="padding:24px;color:#0f172a;"><h2 style="margin:0 0 10px;font-size:20px;">${headline}</h2><p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#475569;">${body}</p><div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:16px;text-align:center;"><div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#64748b;margin-bottom:6px;">${codeLabel}</div><div style="font-size:30px;font-weight:800;letter-spacing:0.2em;color:#0f172a;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">${otp}</div><div style="font-size:12px;color:#64748b;margin-top:8px;">Expires in ${mins} minutes</div></div>${cta}<p style="margin:18px 0 0;font-size:12px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;padding:10px 12px;border-radius:8px;"><b>Security notice:</b> Never share this code with anyone.</p>${note}</td></tr></table></body></html>`;
 }
 
-// মূল রিমোট রেন্ডারার — ডেডিকেটেড vercel-themes সার্ভার থেকে পূর্ণ ডিজাইনের HTML আনে
+// Primary remote renderer — fetches full-design HTML from the dedicated vercel-themes server
 export async function renderThemeHtmlRemote(
     themeId,
     ctx = {},

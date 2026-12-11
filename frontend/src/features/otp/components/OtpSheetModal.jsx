@@ -34,7 +34,7 @@ export default function OtpSheetModal({
         }, 170);
     }, [busy, onClose]);
 
-    // পেজ স্ক্রল লক, ফোকাস ট্র্যাপ এবং Esc হ্যান্ডলিং
+    // Page scroll lock, focus trap, and Esc handling
     useEffect(() => {
         if (!open) return;
         prevFocusRef.current = document.activeElement;
@@ -83,7 +83,7 @@ export default function OtpSheetModal({
         };
     }, [open, requestClose]);
 
-    // মোবাইলে হ্যান্ডেল টেনে বন্ধ করা
+    // Drag handle down to dismiss on mobile
     function onPointerDown(e) {
         if (busy) return;
         drag.current = { y: e.clientY, dy: 0, t: performance.now(), on: true };

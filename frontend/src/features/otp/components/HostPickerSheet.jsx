@@ -9,8 +9,8 @@ import {
 import { HostTierIcon } from "./OtpBrandIcons";
 import OtpSheetModal from "./OtpSheetModal";
 
-// প্রথম ভিজিটে বা হোস্ট চিপে ক্লিক করলে এই শীট খোলে — ২ ধাপ:
-// (১) ৩টা বড় চয়েস (Free / Cloud / VPS)  (২) ফ্রি হোস্টের সার্চেবল তালিকা
+// Opens on first visit or when clicking the host chip — 2 steps:
+// (1) 3 big choices (Free / Cloud / VPS)  (2) Searchable list of free hosts
 export default function HostPickerSheet({
     open,
     onClose,

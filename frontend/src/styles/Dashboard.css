@@ -1,4 +1,4 @@
-/* ড্যাশবোর্ড */
+/* Dashboard */
 .hero { display: flex; align-items: center; gap: 18px; padding: 22px 24px; overflow: hidden; }
 .hero::after { content: ""; position: absolute; right: -60px; top: -80px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--accent-rgb), 0.28), transparent 70%); pointer-events: none; }
 .hero-avatar { animation: bob 5s ease-in-out infinite; }

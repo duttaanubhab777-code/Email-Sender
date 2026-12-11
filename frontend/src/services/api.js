@@ -1,5 +1,5 @@
-// production এ frontend আর backend একই server — তাই "/api/v1" (একই origin)। local এ backend আলাদা পোর্টে চলে।
-// অন্য জায়গায় backend থাকলে VITE_API_URL দিন।
+// In production, frontend and backend share the same server — so "/api/v1" (same origin). Locally, backend runs on a separate port.
+// Set VITE_API_URL if backend is hosted elsewhere.
 export const BASE_URL =
     import.meta.env.VITE_API_URL ??
     (import.meta.env.PROD ? "/api/v1" : "http://localhost:3000/api/v1");
@@ -9,9 +9,9 @@ export class ApiError extends Error {
         super(message);
         this.name = "ApiError";
         this.status = status; // 401, 404, 429 ...
-        this.data = data; // ব্যাকএন্ডের পুরো JSON
+        this.data = data; // Full backend JSON
         this.errors = data?.errors ?? [];
-        this.retryAfter = data?.errors?.[0]?.retryAfter ?? null; // 429 হলে কত সেকেন্ড অপেক্ষা
+        this.retryAfter = data?.errors?.[0]?.retryAfter ?? null; // Seconds to wait on 429
     }
 }
 
@@ -37,10 +37,10 @@ const canRefresh = path => !NO_REFRESH.some(p => path.startsWith(p));
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// Render free plan এ server ঘুমালে প্রথম request এ network error / 502 / 503 / 504 আসতে পারে।
-// এগুলো "logout" নয় — server জাগছে, তাই একটু অপেক্ষা করে আবার চেষ্টা করা হয়।
+// On Render free plan, a sleeping server may return network error / 502 / 503 / 504 on the first request.
+// These are not "logout" errors — the server is waking up, so wait briefly and retry.
 const WAKING_STATUS = [502, 503, 504];
-const WAKE_RETRIES = 6; // মোট ~১ মিনিট পর্যন্ত চেষ্টা
+const WAKE_RETRIES = 6; // Retry for up to ~1 minute total
 const WAKE_DELAY = 4000;
 
 async function fetchWithWake(url, options, { retryable, signal }) {
@@ -81,12 +81,12 @@ function refreshSession() {
                 );
             } catch {
                 const e = new Error("server unreachable");
-                e.definitive = false; // server এ পৌঁছানো যায়নি — session নষ্ট হয়নি
+                e.definitive = false; // Server unreachable — session is not invalidated
                 throw e;
             }
             if (!res.ok) {
                 const e = new Error("refresh failed");
-                // শুধু 401/403 মানে সত্যিই session শেষ; 5xx মানে server সমস্যা
+                // Only 401/403 means session truly expired; 5xx means server error
                 e.definitive = res.status === 401 || res.status === 403;
                 throw e;
             }
@@ -109,7 +109,7 @@ export async function request(
     };
     if (body !== undefined) {
         if (body instanceof FormData) {
-            options.body = body; // Content-Type browser নিজে বসাবে
+            options.body = body; // Browser will set Content-Type automatically
         } else {
             options.headers["Content-Type"] = "application/json";
             options.body = JSON.stringify(body);
@@ -118,7 +118,7 @@ export async function request(
 
     let res;
     try {
-        // শুধু GET আবার পাঠানো নিরাপদ (POST দুইবার গেলে দুটো কাজ হয়ে যেতে পারে)
+        // Only GET is safe to retry (retrying POST could duplicate side effects)
         res = await fetchWithWake(`${BASE_URL}${path}`, options, {
             retryable: method === "GET",
             signal
@@ -142,21 +142,21 @@ export async function request(
                 retry: false
             });
         } catch (err) {
-            // BUG FIX: server ঘুমিয়ে/অচল থাকলে refresh ব্যর্থ হওয়াকে "logout" ধরা যাবে না।
-            // আগে সব ব্যর্থতায় আসল 401 দেখানো হত, আর AuthContext সঙ্গে সঙ্গে user কে logout করে দিত।
+            // BUG FIX: do not treat a failed refresh as "logout" when the server is sleeping/unreachable.
+            // Previously any failure surfaced the original 401, causing AuthContext to immediately log the user out.
             if (err && err.definitive === false) {
                 throw new ApiError(
                     "The server is waking up. Please try again in a moment.",
                     503
                 );
             }
-            /* refresh সত্যিই বাতিল (401) — নিচে আসল 401 ই দেখানো হবে */
+            /* refresh genuinely rejected (401) — original 401 will be thrown below */
         }
     }
 
     const json = await parseJson(res);
 
-    // Kill switch চালু থাকলে সব route 503 দেয় — পুরো app কে status পেজে পাঠানো
+    // When kill switch is active, all routes return 503 — redirect entire app to status page
     if (res.status === 503 && json?.data?.killSwitch) {
         window.dispatchEvent(
             new CustomEvent("es:kill", { detail: json.data.killSwitch })
@@ -226,7 +226,7 @@ export const deleteApiKey = keyId =>
 export const updateApiKeyTheme = (keyId, emailTheme) =>
     request(`/apiKeys/${keyId}/theme`, { method: "PATCH", body: { emailTheme } });
 
-// ---------- Mail: Postman-এর মতো — সময়, সাইজ, status সহ ফেরত দেয় ----------
+// ---------- Mail: Postman-style — returns timing, size, and status ----------
 export async function sendMailRaw(apiKey, payload) {
     const started = performance.now();
     let res;
@@ -256,7 +256,7 @@ export async function sendMailRaw(apiKey, payload) {
     try {
         body = JSON.parse(raw);
     } catch {
-        /* HTML বা খালি */
+        /* HTML or empty */
     }
     return {
         ok: res.ok,
@@ -276,30 +276,30 @@ export const getAdminAnalytics = (days = 30, signal) =>
 export const getAdminEmailAnalytics = (days = 30, signal) =>
     request(`/admin/email-analytics?days=${encodeURIComponent(days)}`, { signal });
 export const getAdminUsers = signal => request("/admin/users", { signal });
-// সব ইউজারের email + API key (Admin + Super Admin)
+// All users' emails + API keys (Admin + Super Admin)
 export const getAdminDirectory = (params, signal) =>
     request(`/admin/directory?${new URLSearchParams(params)}`, { signal });
-// সব ইউজারের login history — IP + সময় (Admin + Super Admin)
+// All users' login history — IP + timestamp (Admin + Super Admin)
 export const getAdminLoginHistory = (params, signal) =>
     request(`/admin/login-history?${new URLSearchParams(params)}`, { signal });
-// সব ইউজারের email — sender, IP, message সহ (Admin + Super Admin)
+// All users' emails — with sender, IP, and message (Admin + Super Admin)
 export const getAdminEmails = (params, signal) =>
     request(`/admin/emails?${new URLSearchParams(params)}`, { signal });
 
-// /docs বইয়ের PDF কতবার নামানো হলো — শুধু Admin + Super Admin দেখতে পায়
+// /docs handbook PDF download count — visible only to Admin + Super Admin
 export const getDocsStats = signal => request("/docs/stats", { signal });
 export const getDocsContent = (book = "main", signal) =>
     request(`/docs/content?book=${encodeURIComponent(book)}`, { signal });
 export const recordDocsDownload = () =>
     request("/docs/download", { method: "POST" }).catch(() => null);
-// বইয়ের পেজের ঠিকানা: production এ "/docs", local এ backend এর পোর্টে
+// Docs page URL: "/docs" in production, backend port locally
 export const DOCS_URL = (
     import.meta.env.VITE_DOCS_URL ||
     "https://email-sender-shared-docs.duttaanubhab777.workers.dev"
 ).replace(/\/+$/, "");
 export const OTP_DOCS_URL = `${DOCS_URL}/#otp-studio`;
 
-// Notifications (প্রতিটা ইউজারের নিজের)
+// Notifications (per user)
 export const getNotifications = (params, signal) =>
     request(`/notifications?${new URLSearchParams(params)}`, { signal });
 export const getUnreadCount = signal =>
@@ -310,12 +310,12 @@ export const markAllNotificationsRead = () =>
     request("/notifications/read-all", { method: "PATCH" });
 export const deleteNotification = id =>
     request(`/notifications/${id}`, { method: "DELETE" });
-// Admin এর গুরুত্বপূর্ণ নোটিশ (পপআপ): বাকি গুলো আনা + "OK" চাপা
+// Admin urgent notices (popup): fetch pending + acknowledge "OK"
 export const getPendingAlerts = signal =>
     request("/notifications/alerts/pending", { signal });
 export const ackNotification = id =>
     request(`/notifications/${id}/ack`, { method: "PATCH" });
-// ফোনের notification bar (Web Push)
+// Phone notification bar (Web Push)
 export const getPushConfig = () => request("/notifications/push/config");
 export const subscribePush = subscription =>
     request("/notifications/push/subscribe", {
@@ -329,7 +329,7 @@ export const unsubscribePush = endpoint =>
     });
 export const sendTestPush = () =>
     request("/notifications/push/test", { method: "POST" });
-// Admin: নোটিশ পাঠানো + আগের নোটিশের তালিকা
+// Admin: send notice + list previous notices
 export const sendBroadcast = body =>
     request("/admin/broadcast", { method: "POST", body });
 export const getBroadcasts = signal =>
@@ -398,7 +398,7 @@ export const killVerifyOtp = (sessionId, otp) =>
         body: { sessionId, otp }
     });
 
-// answer "yes" ছাড়া কিছু দিলে ব্যাকএন্ড session বাতিল করে দেয় (Cancel বাটনের জন্য)
+// Passing any answer other than "yes" cancels the backend session (for the Cancel button)
 export const killExecute = (sessionId, killPassword, answer = "yes") =>
     request("/kill-switch/execute", {
         method: "POST",

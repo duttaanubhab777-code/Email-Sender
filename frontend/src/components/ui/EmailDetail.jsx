@@ -128,7 +128,7 @@ export default function EmailDetailDrawer({ m, onClose }) {
         >
             {m && (
                 <div className="ed">
-                    {/* ---- শিরোনাম + অবস্থা ---- */}
+                    {/* ---- Title + status ---- */}
                     <section className={`ed-hero ${ok ? "ok" : queued ? "queued" : "failed"}`}>
                         <span className={`ed-status ${ok ? "ok" : queued ? "queued" : "failed"}`}>
                             <Icon name={ok ? "checkDouble" : queued ? "clock" : "xCircle"} size={14} />
@@ -154,7 +154,7 @@ export default function EmailDetailDrawer({ m, onClose }) {
                         </div>
                     </section>
 
-                    {/* ---- কে পাঠিয়েছে ---- */}
+                    {/* ---- Sender ---- */}
                     <section className="ed-person">
                         <span
                             className="ed-avatar"
@@ -173,7 +173,7 @@ export default function EmailDetailDrawer({ m, onClose }) {
                         <CopyIcon text={m.senderEmail} label="Sender email copied" />
                     </section>
 
-                    {/* ---- মেসেজ ---- */}
+                    {/* ---- Message ---- */}
                     <section className="ed-card">
                         <header className="ed-card-head">
                             <span className="ed-card-title">
@@ -189,7 +189,7 @@ export default function EmailDetailDrawer({ m, onClose }) {
                         </footer>
                     </section>
 
-                    {/* ---- পথ: sender → API key → inbox ---- */}
+                    {/* ---- Path: sender → API key → inbox ---- */}
                     <section>
                         <h4 className="ed-h">How it arrived</h4>
                         <ol className="ed-flow">
@@ -252,7 +252,7 @@ export default function EmailDetailDrawer({ m, onClose }) {
                         </section>
                     )}
 
-                    {/* ---- টেকনিক্যাল তথ্য ---- */}
+                    {/* ---- Technical details ---- */}
                     <section>
                         <h4 className="ed-h">Technical details</h4>
                         <div className="ed-grid">

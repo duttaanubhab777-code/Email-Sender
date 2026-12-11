@@ -1,11 +1,11 @@
 /* Email Sender — service worker
-   ১) PWA: অ্যাপ হিসেবে install + offline হলে সুন্দর fallback পেজ + দ্রুত লোডের জন্য static ফাইল cache
-   ২) Push: ফোনের notification bar এ লোগো + কী হয়েছে + কেন এসেছে
+   1) PWA: installable as an app + clean offline fallback page + static asset caching for fast loads
+   2) Push: logo + what happened + why it arrived in the phone notification bar
 
-   নিরাপদ cache নিয়ম:
-   - API (অন্য origin / non-GET) কখনো cache হয় না
-   - পেজ (index.html) সবসময় আগে network থেকে, তাই পুরনো ভার্সন আটকে থাকে না
-   - শুধু hashed /assets/* আর আইকন/ফন্ট cache হয় */
+   Safe cache rules:
+   - API (cross-origin / non-GET) is never cached
+   - Pages (index.html) are always network-first, so stale versions never get stuck
+   - Only hashed /assets/* and icons/fonts are cached */
 
 const VERSION = "v3";
 const STATIC_CACHE = `es-static-${VERSION}`;
@@ -65,7 +65,7 @@ self.addEventListener("fetch", event => {
     if (req.headers.has("range")) return;
     if (url.pathname.startsWith("/api/")) return; // API requests always go directly to the network.
 
-    // পেজ খোলা: network আগে; offline হলে offline.html
+    // Page navigation: network-first; fall back to offline.html when offline
     if (req.mode === "navigate") {
         event.respondWith(
             (async () => {
@@ -87,7 +87,7 @@ self.addEventListener("fetch", event => {
         return;
     }
 
-    // static ফাইল: cache থেকে সাথে সাথে, পেছনে নতুনটা এনে রাখা (stale-while-revalidate)
+    // Static assets: serve from cache immediately, refresh in background (stale-while-revalidate)
     if (isStaticAsset(url)) {
         event.respondWith(
             (async () => {
@@ -117,7 +117,7 @@ const setBadge = async count => {
         if (n > 0) await self.navigator.setAppBadge(n);
         else await self.navigator.clearAppBadge();
     } catch {
-        /* badge সাপোর্ট না থাকলে ইগনোর */
+        /* Ignore if badge API is unsupported */
     }
 };
 
@@ -127,18 +127,18 @@ async function handlePush(d) {
         includeUncontrolled: true
     });
 
-    // খোলা app কে জানানো — সাথে সাথে bell/ব্যাজ/পপআপ আপডেট হবে
+    // Notify open app — updates bell/badge/popup immediately
     wins.forEach(w => w.postMessage({ type: "es:push", payload: d }));
 
-    // আগে অ্যাপ সামনে খোলা থাকলে notification লুকানো হতো — তাই "Send test" চাপলে কিছুই আসত না
-    // (test সবসময় অ্যাপ খোলা অবস্থাতেই চাপা হয়)। এখন সবসময় notification bar এ দেখানো হয়।
+    // Previously suppressed notifications when the app was in the foreground — so clicking "Send test" showed nothing
+    // (test is always triggered while the app is open). Now always shown in the notification bar.
     await self.registration.showNotification(d.title || "Email Sender", {
         body: d.body || "",
-        icon: "/notif-icon.png", // বড় লোগো (notification এর বাঁ পাশে)
-        badge: "/notif-badge.png", // status bar এর ছোট সাদা আইকন
+        icon: "/notif-icon.png", // Large logo (left side of notification)
+        badge: "/notif-badge.png", // Small white status bar icon
         tag: d.tag || (d.id ? `es-${d.id}` : undefined),
         timestamp: d.ts || Date.now(),
-        // admin notice হলে ইউজার সরিয়ে না দেওয়া পর্যন্ত থাকবে + জোরালো vibrate
+        // Admin notices persist until dismissed by the user + stronger vibration
         requireInteraction: !!d.alert,
         vibrate: d.alert ? [250, 100, 250, 100, 450] : [120],
         data: { url: d.url || "/notifications", id: d.id || null, alert: !!d.alert }
@@ -172,7 +172,7 @@ self.addEventListener("notificationclick", event => {
             const win = wins.find(w => w.url.startsWith(self.location.origin));
             if (win) {
                 await win.focus();
-                // পেজ reload ছাড়াই React Router দিয়ে সঠিক পেজে নিয়ে যাওয়া
+                // Navigate to the target page via React Router without reloading
                 win.postMessage({
                     type: "es:navigate",
                     url: url.pathname + url.search

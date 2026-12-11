@@ -31,7 +31,7 @@ export default function MenuPopup({
         }, 160);
     };
 
-    // ডেস্কটপে টপবারের ঠিক নিচে হরাইজন্টালি মাঝখানে বসানো
+    // Horizontally centered directly below the top bar on desktop
     useLayoutEffect(() => {
         if (!open) return;
         const r = anchorRef?.current?.getBoundingClientRect();

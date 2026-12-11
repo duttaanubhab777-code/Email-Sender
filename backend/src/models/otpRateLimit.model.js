@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// সেন্ট্রাল OTP রেট-লিমিট কাউন্টার (TTL ইনডেক্সে নিজেই মুছে যায় — কোনো cronjob লাগে না)
+// Central OTP rate-limit counters (auto-expire via TTL index — no cronjob needed)
 const otpRateCounterSchema = new mongoose.Schema({
     key: { type: String, required: true, unique: true },
     count: { type: Number, default: 0 },
@@ -9,7 +9,7 @@ const otpRateCounterSchema = new mongoose.Schema({
 
 otpRateCounterSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-// অ্যাডমিন-এডিটেবল OTP রেট-লিমিট সেটিংস (redeploy ছাড়াই MongoDB থেকে বদলানো যায়)
+// Admin-editable OTP rate-limit settings (updatable in MongoDB without redeploying)
 const otpLimitSettingsSchema = new mongoose.Schema(
     {
         key: { type: String, default: "otp_limits", unique: true },

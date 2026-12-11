@@ -11,7 +11,7 @@ const verifyApiKey = asyncHandler(async (req, res, next) => {
         throw new ApiError(401, "API Key is missing in the request header");
     }
 
-    // ২. ডেটাবেসে এই Key-টা খোঁজা এবং সাথে সাথে ইউজারের ডেটাও (populate করে) নিয়ে আসা
+    // 2. Look up this Key in the database and populate the owner's user data
     const apiKeyDoc = await ApiKey.findOne({ key: providedKey }).populate(
         "user",
         "fullName email monthlyEmailLimit isBlocked"
@@ -21,7 +21,7 @@ const verifyApiKey = asyncHandler(async (req, res, next) => {
         throw new ApiError(401, "Invalid API Key");
     }
 
-    // ৩. Key-টা কি পজ বা বন্ধ করা আছে?
+    // 3. Is the Key paused or disabled?
     if (!apiKeyDoc.isActive) {
         throw new ApiError(
             403,
@@ -29,7 +29,7 @@ const verifyApiKey = asyncHandler(async (req, res, next) => {
         );
     }
 
-    // ৪. মালিক block হলে বা এই মাসের limit শেষ হলে বন্ধ (limit আছে user.monthlyEmailLimit এ)
+    // 4. Reject if the owner is blocked or has reached this month's limit (stored in user.monthlyEmailLimit)
     if (!apiKeyDoc.user || apiKeyDoc.user.isBlocked) {
         throw new ApiError(
             403,
@@ -57,7 +57,7 @@ const verifyApiKey = asyncHandler(async (req, res, next) => {
     req.apiKey = apiKeyDoc;
     req.user = apiKeyDoc.user; // Identifies the user whose API key is sending the email.
 
-    // পাহারাদারের কাজ শেষ, এবার আসল কন্ট্রোলারকে (ইমেইল পাঠানোর লজিক) কাজ করতে দাও
+    // Guard checks passed; hand off to the actual controller (email sending logic)
     next();
 });
 

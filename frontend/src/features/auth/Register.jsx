@@ -27,7 +27,7 @@ export default function Register() {
     const [channel, setChannel] = useState("email");
     const [channelStatus, setChannelStatus] = useState("idle");
     const [username, setUsername] = useState("");
-    const [edited, setEdited] = useState(false); // user নিজে username বদলালে auto-fill বন্ধ
+    const [edited, setEdited] = useState(false); // Stop auto-filling once the user manually edits the username
     const [password, setPassword] = useState("");
     const [avatar, setAvatar] = useState(null);
     const [preview, setPreview] = useState("");
@@ -64,7 +64,7 @@ export default function Register() {
         };
     }, [email, edited]);
 
-    // username নিজে লিখলে availability check
+    // Check availability when the user types a custom username
     useEffect(() => {
         if (!edited) return;
         if (!username) {

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// প্রতিটা notification একজন recipient এর। readAt না থাকলে সেটা "unread"।
+// Each notification belongs to one recipient. Without readAt it is "unread".
 const notificationSchema = new mongoose.Schema(
     {
         recipient: {
@@ -11,12 +11,12 @@ const notificationSchema = new mongoose.Schema(
         type: { type: String, required: true, trim: true },
         title: { type: String, required: true, trim: true, maxlength: 140 },
         body: { type: String, default: "", trim: true, maxlength: 600 },
-        // frontend এর কোন পেজে নিয়ে যাবে (যেমন /approvals)
+        // Frontend page to navigate to (e.g., /approvals)
         link: { type: String, default: "", trim: true, maxlength: 200 },
         readAt: { type: Date, default: null },
 
-        // ---- Admin এর পাঠানো গুরুত্বপূর্ণ নোটিশ (শুধু এগুলোতেই পপআপ আসে) ----
-        // alert = true হলে ইউজার পপআপে "OK" না চাপা পর্যন্ত (ackAt) এটা আবার আবার দেখানো হবে
+        // ---- Important notices sent by Admin (only these trigger a popup) ----
+        // When alert = true, keep showing the popup until the user clicks "OK" (ackAt)
         alert: { type: Boolean, default: false },
         ackAt: { type: Date, default: null },
         announcement: {
@@ -29,12 +29,12 @@ const notificationSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-// unread সংখ্যা + লিস্ট দ্রুত পড়ার জন্য
+// For fast unread count + list queries
 notificationSchema.index({ recipient: 1, readAt: 1, createdAt: -1 });
-// পপআপ দেখানোর বাকি (OK না চাপা) নোটিশ খুঁজতে + announcement এর "কতজন দেখল" গুনতে
+// For finding unacknowledged popup notices + counting how many saw an announcement
 notificationSchema.index({ recipient: 1, alert: 1, ackAt: 1 });
 notificationSchema.index({ announcement: 1, ackAt: 1 }, { sparse: true });
-// ৬০ দিন পর নিজে নিজেই মুছে যাবে (ডাটাবেজ ভরে যাবে না)
+// Auto-delete after 60 days (prevents database bloat)
 notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 60 });
 
 export const Notification = mongoose.model("Notification", notificationSchema);

@@ -52,7 +52,7 @@ const getUnreadCount = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, { unreadCount, pendingAlerts }, "OK"));
 });
 
-// GET /notifications/alerts/pending — পপআপে দেখানোর বাকি Admin নোটিশ (পুরনোটা আগে)
+// GET /notifications/alerts/pending — pending Admin notices to show in popup (oldest first)
 const getPendingAlerts = asyncHandler(async (req, res) => {
     const items = await Notification.find({
         recipient: req.user._id,
@@ -65,7 +65,7 @@ const getPendingAlerts = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, { items }, "Pending alerts fetched"));
 });
 
-// PATCH /notifications/:id/ack — ইউজার পপআপে OK চাপলে: পড়া + স্বীকৃত দুটোই
+// PATCH /notifications/:id/ack — when user clicks OK on popup: mark both read and acknowledged
 const ackAlert = asyncHandler(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) throw new ApiError(400, "Invalid notification id");
     const now = new Date();
@@ -107,9 +107,9 @@ const deleteNotification = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, { _id: req.params.id }, "Notification deleted"));
 });
 
-// ---------------- Phone push (ফোনের notification bar) ----------------
+// ---------------- Phone push (mobile notification bar) ----------------
 
-// GET /notifications/push/config — frontend এর subscribe করার জন্য public key
+// GET /notifications/push/config — public key for frontend push subscription
 const getPushConfig = asyncHandler(async (req, res) => {
     return res.status(200).json(
         new ApiResponse(
@@ -120,8 +120,8 @@ const getPushConfig = asyncHandler(async (req, res) => {
     );
 });
 
-// POST /notifications/push/subscribe — এই ডিভাইসকে এই ইউজারের সাথে জুড়ে দেওয়া
-// (একই ডিভাইসে অন্য ইউজার লগইন করলে endpoint এর মালিক বদলে যায়, তাই আগের ইউজারের notification আর আসবে না)
+// POST /notifications/push/subscribe — associate this device with the current user
+// (If another user logs in on the same device, endpoint ownership transfers so the previous user stops receiving notifications)
 const subscribePush = asyncHandler(async (req, res) => {
     const { endpoint, keys } = req.body || {};
     if (
@@ -150,7 +150,7 @@ const subscribePush = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, { subscribed: true }, "Push enabled"));
 });
 
-// POST /notifications/push/unsubscribe — body: { endpoint } (logout / বন্ধ করার সময়)
+// POST /notifications/push/unsubscribe — body: { endpoint } (on logout / disable)
 const unsubscribePush = asyncHandler(async (req, res) => {
     const endpoint = req.body?.endpoint;
     if (typeof endpoint !== "string" || !endpoint) throw new ApiError(400, "Endpoint is required");
@@ -158,7 +158,7 @@ const unsubscribePush = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, { subscribed: false }, "Push disabled"));
 });
 
-// POST /notifications/push/test — নিজের সব ডিভাইসে একটা টেস্ট notification
+// POST /notifications/push/test — send a test notification to all of the user's own devices
 const sendTestPush = asyncHandler(async (req, res) => {
     const r = await pushTest(req.user._id);
     if (!r.configured) {
@@ -167,7 +167,7 @@ const sendTestPush = asyncHandler(async (req, res) => {
     if (!r.devices) {
         throw new ApiError(404, "No device is subscribed yet. Turn on phone notifications first.");
     }
-    // আগে এখানে devices থাকলেই "সফল" বলা হতো — পাঠানো আসলে ব্যর্থ হলেও। এখন সত্যিটা জানানো হয়
+    // Previously returned "success" whenever devices existed even if delivery failed; now reports the actual result
     if (!r.sent) {
         const f = r.failures[0];
         if (f?.gone) {

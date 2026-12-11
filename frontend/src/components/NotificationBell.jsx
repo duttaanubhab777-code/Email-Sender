@@ -11,7 +11,7 @@ import {
     markNotificationRead
 } from "../services/api";
 
-// টপবারের ঘণ্টা: unread সংখ্যার ব্যাজ + সর্বশেষ নোটিফিকেশনের dropdown
+// Top bar bell: unread count badge + latest notifications dropdown
 export default function NotificationBell() {
     const { unread, setUnread } = useNotifications();
     const [open, setOpen] = useState(false);

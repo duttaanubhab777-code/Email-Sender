@@ -215,7 +215,7 @@
     font-size: 16px;
     color: var(--ink);
 }
-/* সময় শেষ হলে রিং পুরো সবুজ — "এবার OK চাপা যাবে" */
+/* Ring turns full green when timer finishes — "OK can now be clicked" */
 .ap-ring.done .p {
     stroke-dashoffset: 0;
     transition-duration: 0.4s;

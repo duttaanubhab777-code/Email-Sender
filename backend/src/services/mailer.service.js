@@ -10,13 +10,13 @@ const getTransporter = () =>
         port: Number(process.env.SMTP_PORT),
         secure: Number(process.env.SMTP_PORT) === 465,
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-        // SMTP আটকে গেলে request অনন্তকাল "loading" এ থাকবে না
+        // Prevents requests from hanging indefinitely on "loading" if SMTP stalls
         connectionTimeout: 15_000,
         greetingTimeout: 15_000,
         socketTimeout: 30_000
     }));
 
-// Kill switch এর পরে নতুন করে connection নেওয়ার জন্য
+// Re-establishes a fresh connection after a kill switch
 export const resetMailer = () => {
     transporter?.close?.();
     transporter = undefined;
@@ -64,8 +64,8 @@ const sendViaBrevo = async ({ to, subject, html, fromName, replyTo }) => {
     }
 };
 
-// "Relay": PythonAnywhere এ চলা ছোট Flask app (backend/mail-relay-pythonanywhere.py), তোমার নিজের Gmail দিয়ে পাঠায়।
-// PythonAnywhere এর ঠিকানা দিলে শেষে /send না থাকলেও নিজে যোগ করে নেয়।
+// "Relay": small Flask app running on PythonAnywhere (backend/mail-relay-pythonanywhere.py) that sends via your own Gmail.
+// Automatically appends /send if omitted from the PythonAnywhere URL.
 const relayUrl = () => {
     const raw = (process.env.MAIL_RELAY_URL || "").trim();
     try {
@@ -91,7 +91,7 @@ const sendViaRelay = async ({ to, subject, html, fromName, replyTo }) => {
             fromName,
             replyTo: replyTo?.email || ""
         }),
-        // relay নিজে দুটো SMTP পোর্টে (প্রতিটায় ~12 সেকেন্ড) চেষ্টা করতে পারে, তাই এর চেয়ে বেশি অপেক্ষা
+        // The relay itself may try two SMTP ports (~12s each), so wait longer than that
         signal: AbortSignal.timeout(45_000)
     });
     const text = await res.text();
@@ -125,7 +125,7 @@ export const mailProvider = () => {
     return "smtp";
 };
 
-// ঠিকঠাক সেটআপ আছে কিনা — না থাকলে শুরুতেই স্পষ্ট warning
+// Check whether setup is valid — log a clear warning at startup if not
 export const mailConfigProblem = () => {
     const p = mailProvider();
     if (p === "relay" && (!process.env.MAIL_RELAY_URL?.trim() || !process.env.MAIL_RELAY_SECRET?.trim()))
@@ -152,7 +152,7 @@ export const sendMail = async ({ to, subject, html, fromName, replyTo }) => {
     } catch (error) {
         console.error("Mailer error:", error.message);
         const e = new ApiError(500, "Failed to send email. Please try again later.");
-        e.cause = error.message; // queue এই কারণটা DB তে রাখে
+        e.cause = error.message; // The queue stores this reason in the DB
         throw e;
     }
 };
@@ -178,7 +178,7 @@ export const buildNotificationMail = ({ subject, heading, lines, danger = false 
     html: buildNoticeHtml({ heading, lines, danger })
 });
 
-// সরাসরি (কিউ ছাড়া) পাঠানো — এখন সাধারণত ব্যবহার হয় না; OTP/notification যায় mailQueue.service.js দিয়ে
+// Direct (non-queued) send — rarely used now; OTP/notifications go through mailQueue.service.js
 export const sendOtpEmail = ({ to, code, purpose, minutes }) =>
     sendMail({ to, ...buildOtpMail({ code, purpose, minutes }) });
 

@@ -1,4 +1,4 @@
-// PopSelect এর জন্য ভাগ করা অপশন তালিকা (রঙ: brand নীল · orange · green · danger লাল)
+// Shared option list for PopSelect (colors: brand blue · orange · green · danger red)
 import { THEMES } from "./emailThemes";
 import { LEAD_THEMES } from "./leadEmailThemes";
 

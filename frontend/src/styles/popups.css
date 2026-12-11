@@ -45,7 +45,7 @@
 }
 
 /* =====================================================
-   1) PopSelect — trigger বাটন
+   1) PopSelect — trigger button
    ===================================================== */
 .pop-trigger {
     --tone: var(--brand);
@@ -137,12 +137,12 @@
 }
 
 /* =====================================================
-   2) PopSelect — popup (মোবাইলে শীট, ডেস্কটপে dialog)
+   2) PopSelect — popup (sheet on mobile, dialog on desktop)
    ===================================================== */
 .pop-root {
     position: fixed;
     inset: 0;
-    z-index: 260; /* modal (200) এর উপরে, toast (300) এর নিচে */
+    z-index: 260; /* Above modal (200), below toast (300) */
     display: grid;
     place-items: center;
     padding: 20px;
@@ -450,7 +450,7 @@
 }
 
 /* =====================================================
-   3) Toast — আরও স্পষ্ট popup feedback
+   3) Toast — clearer popup feedback
    ===================================================== */
 .toast {
     position: relative;
@@ -505,7 +505,7 @@
 }
 
 /* =====================================================
-   4) রঙিন মেনু বার (সাইডবার · নিচের ট্যাব · Admin ট্যাব · More শীট)
+   4) Colored menu bars (sidebar · bottom tabs · Admin tabs · More sheet)
    ===================================================== */
 .side-link[data-tone],
 .sheet-tile[data-tone],
@@ -540,7 +540,7 @@
     --tone-line: var(--tone-danger-line);
 }
 
-/* ডেস্কটপ সাইডবার: আইকন রঙিন চৌকো টাইলে, সক্রিয়টা পুরো রঙে */
+/* Desktop sidebar: icons in colored square tiles, active item fully colored */
 .side-link[data-tone] .icon {
     box-sizing: content-box;
     padding: 5px;
@@ -575,7 +575,7 @@
     color: #fff;
 }
 
-/* নিচের ট্যাব বার */
+/* Bottom tab bar */
 .tabbar[data-tone] .tab-ind {
     background: var(--tone-soft, var(--brand-soft));
 }
@@ -612,7 +612,7 @@
     color: var(--tone-green);
 }
 
-/* Admin উপ-ট্যাব */
+/* Admin sub-tabs */
 .adm-subtab[data-tone] .adm-subtab-ic {
     color: var(--tone);
 }
@@ -633,7 +633,7 @@
     background: var(--kill-grad);
 }
 
-/* More / Admin শীট */
+/* More / Admin sheet */
 .sheet-tile[data-tone] .sheet-tile-ic {
     background: var(--tone-soft);
     color: var(--tone);
@@ -656,7 +656,7 @@
 }
 
 /* =====================================================
-   5) OTP Studio — পরিষ্কার লেআউট + নিচে আটকে থাকা অ্যাকশন বার
+   5) OTP Studio — clean layout + sticky bottom action bar
    ===================================================== */
 .otp-block {
     display: flex;
@@ -696,7 +696,7 @@
     margin: 0;
 }
 
-/* Sender name — বাটন + live "From:" প্রিভিউ */
+/* Sender name — button + live "From:" preview */
 .otp-from-now {
     display: flex;
     align-items: center;
@@ -715,7 +715,7 @@
     flex: none;
 }
 
-/* ছোট theme রঙের গোল */
+/* Small theme color dot */
 .pop-dot {
     width: 14px;
     height: 14px;
@@ -724,7 +724,7 @@
     box-shadow: 0 0 0 2px var(--panel);
 }
 
-/* মোবাইলে নিচে আটকানো [Preview] [Save] বার */
+/* Sticky bottom [Preview] [Save] bar on mobile */
 .otp-actionbar {
     display: none;
 }
@@ -732,7 +732,7 @@
     padding: 0;
 }
 @media (max-width: 900px) {
-    /* Live preview মোবাইলেও পেজেই থাকে, ফর্মের উপরে */
+    /* Live preview stays inline on mobile too, above the form */
     .otp-prev-inline {
         order: -1;
     }
@@ -770,7 +770,7 @@
     }
 }
 
-/* OTP Studio: ডেস্কটপে সেভ সারি, মোবাইলে নিচের বার */
+/* OTP Studio: save row on desktop, bottom bar on mobile */
 @media (max-width: 900px) {
     .otp-save-row {
         display: none !important;
@@ -789,7 +789,7 @@
 
 
 /* =====================================================
-   6) Topbar "Menu" বাটন + popup (সার্চের পাশে)
+   6) Topbar "Menu" button + popup (next to search)
    ===================================================== */
 .menu-pill {
     position: relative;

@@ -1,4 +1,4 @@
-// প্রফেশনাল ভেক্টর SVG আইকন — কোনো ইমোজি/কীবোর্ড সিম্বল নেই
+// Professional vector SVG icons — no emojis/keyboard symbols
 
 export function LangBrandIcon({ id, size = 20 }) {
     switch (id) {

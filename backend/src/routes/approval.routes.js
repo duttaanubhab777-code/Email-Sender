@@ -14,7 +14,7 @@ router.use(verifyJWT, verifyAdmin);
 
 router.route("/").post(requestApproval).get(listApprovals);
 
-// শুধু Super Admin
+// Super Admin only
 router
     .route("/:id/approve")
     .patch(

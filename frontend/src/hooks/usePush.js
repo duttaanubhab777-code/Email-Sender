@@ -27,7 +27,7 @@ export default function usePush() {
         try {
             subscribed = supported && !!(await currentSubscription());
         } catch {
-            /* ইগনোর */
+            /* ignore */
         }
         setState({
             ready: true,

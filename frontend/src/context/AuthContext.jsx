@@ -62,7 +62,7 @@ export function AuthProvider({ children }) {
 
     const logout = useCallback(async () => {
         try {
-            // এই ফোন থেকে এই ইউজারের notification বন্ধ (লগআউটের পর আর আসবে না)
+            // Disable notifications for this user on this device (stops after logout)
             await detachDevice();
             await logoutUser();
         } finally {

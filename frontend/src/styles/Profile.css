@@ -1,4 +1,4 @@
-/* প্রোফাইল */
+/* Profile */
 .profile-hero {
     display: flex;
     align-items: center;
@@ -111,7 +111,7 @@
     gap: 8px;
 }
 
-/* টাইমলাইন */
+/* Timeline */
 .timeline {
     list-style: none;
     position: relative;

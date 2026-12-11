@@ -26,7 +26,7 @@ const cooldownLeft = doc =>
         )
     );
 
-// ৩০ সেকেন্ড পার না হলে নতুন OTP পাঠানো যাবে না
+// Cannot send a new OTP until 30 seconds have elapsed
 export const assertCanSend = async (email, purpose) => {
     const existing = await Otp.findOne({ email, purpose });
     const wait = existing ? cooldownLeft(existing) : 0;
@@ -49,7 +49,7 @@ export const createAndSendOtp = async ({
     const cleanChannel = channel === "sync" && isSyncConfigured() ? "sync" : "email";
     const existing = await assertCanSend(email, purpose);
 
-    // সেন্ট্রাল রেট-লিমিটার সবার আগে চলে (email + Sync দুটোতেই) — তাই Sync fail হলে কখনো লিমিট বাইপাস হবে না
+    // Central rate-limiter runs first (for both email + Sync) — so a Sync failure can never bypass the limit
     await enforceOtpRateLimit({ appId: "internal", email });
 
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
@@ -92,7 +92,7 @@ export const createAndSendOtp = async ({
     }
 };
 
-// Resend: আগে থেকে pending OTP না থাকলে null ফেরত দেয়
+// Resend: returns null if there is no existing pending OTP
 export const resendOtp = async ({ email, purpose, expiryMinutes, channel }) => {
     const existing = await Otp.findOne({ email, purpose });
     if (!existing || existing.expiresAt < new Date()) return null;
@@ -105,7 +105,7 @@ export const resendOtp = async ({ email, purpose, expiryMinutes, channel }) => {
     return true;
 };
 
-// সঠিক হলে OTP একবারেই শেষ (single use) এবং document ফেরত দেয়
+// On match, consumes the OTP (single use) and returns the document
 export const verifyOtp = async ({ email, purpose, code }) => {
     const doc = await Otp.findOne({ email, purpose });
 
@@ -129,7 +129,7 @@ export const verifyOtp = async ({ email, purpose, code }) => {
         throw new ApiError(400, `Invalid code. ${left} attempt(s) left`);
     }
 
-    // atomic delete: একই code দিয়ে দুইবার verify হওয়া আটকায়
+    // atomic delete: prevents the same code from being verified twice
     const consumed = await Otp.findOneAndDelete({ _id: doc._id });
     if (!consumed) throw new ApiError(400, "Invalid or already used code");
     return consumed;

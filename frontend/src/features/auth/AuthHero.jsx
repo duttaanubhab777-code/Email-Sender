@@ -2,7 +2,7 @@ import { Brand } from "../../components/AppShell";
 import Icon from "../../components/Icons";
 import logoMark from "../../assets/logo-mark.png";
 
-// অথ পেজের বাঁ দিকের (ডেস্কটপে) অ্যানিমেটেড হিরো
+// Animated hero on the left side of the auth page (desktop)
 export default function AuthHero() {
   const items = [
     { icon: "key", t: "Secured with API keys", d: "A separate key for every project" },

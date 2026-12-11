@@ -1,8 +1,8 @@
 import React from "react";
 
 /**
- * Email Sender-এর অফিশিয়াল ইনলাইন SVG ব্যাজ (Sync-এর VerifiedBadge variant="email_sender"-এর সাথে হুবহু মিল)।
- * কোনো ইমেজ বা ইমোজি নয় — ১৪px থেকে ৩২px যেকোনো সাইজে ঝকঝকে দেখায়।
+ * Official inline SVG badge for Email Sender (exact match to Sync's VerifiedBadge variant="email_sender").
+ * Not an image or emoji — stays crisp at any size from 14px to 32px.
  */
 export default function EmailSenderBadge({
     size = 16,

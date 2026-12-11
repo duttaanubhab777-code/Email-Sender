@@ -1,4 +1,4 @@
-// ছবি না থাকলে নামের আদ্যক্ষর
+// Fallback to name initials when no avatar image is set
 export default function Avatar({ src, name = "", size = 36, className = "" }) {
     const initials =
         name
@@ -27,4 +27,3 @@ export default function Avatar({ src, name = "", size = 36, className = "" }) {
         </span>
     );
 }
-

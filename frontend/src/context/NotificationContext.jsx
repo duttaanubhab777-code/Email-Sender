@@ -25,14 +25,14 @@ const SILENT_TYPES = new Set(["api_key_created", "api_key_deleted", "password_ch
 
 // Show the unread count (as a WhatsApp-style badge), a toast for new notifications, and the count in the tab title (for example, "(3)").
 // Important Admin notices also appear in a popup for five seconds and remain until the user clicks OK.
-// + ফোনের notification bar এর push (service worker) এর সাথে যোগাযোগ
+// + communication with phone notification bar push (service worker)
 export function NotificationProvider({ children }) {
     const toast = useToast();
     const navigate = useNavigate();
     const { pathname } = useLocation();
     const [unread, setUnreadState] = useState(0);
-    const [alerts, setAlerts] = useState([]); // পপআপে দেখানোর বাকি নোটিশ (পুরনোটা আগে)
-    const prev = useRef(null); // আগের সংখ্যা (প্রথমবার null — তখন toast দেখাবে না)
+    const [alerts, setAlerts] = useState([]); // Remaining notices to show in popup (oldest first)
+    const prev = useRef(null); // Previous count (null initially — avoids showing a toast on first load)
     const busy = useRef(false);
     const alertsRef = useRef([]);
 
@@ -53,7 +53,7 @@ export function NotificationProvider({ children }) {
         }
     }, []);
 
-    // local পরিবর্তন (mark read ইত্যাদি) হলে prev ও মেলানো, নাহলে ভুল toast আসবে
+    // Sync prev on local changes (mark read, etc.) to avoid spurious toasts
     const setUnread = useCallback(n => {
         const v = Math.max(0, Number(n) || 0);
         prev.current = v;
@@ -69,7 +69,7 @@ export function NotificationProvider({ children }) {
             prev.current = unreadCount;
             setUnreadState(unreadCount);
 
-            // নতুন Admin নোটিশ এলে পপআপের তালিকায় আনা
+            // Queue incoming Admin notices for the popup
             if (pendingAlerts > alertsRef.current.length) loadAlerts();
 
             if (before !== null && unreadCount > before) {
@@ -78,7 +78,7 @@ export function NotificationProvider({ children }) {
                     limit: 1
                 });
                 const n = items?.[0];
-                // Admin নোটিশের জন্য toast নয়, পপআপ আসে
+                // Admin notices use a popup instead of a toast
                 if (n && !n.alert && !SILENT_TYPES.has(n.type)) toast.info(n.body ? `${n.title} — ${n.body}` : n.title);
             }
         } catch {
@@ -88,7 +88,7 @@ export function NotificationProvider({ children }) {
         }
     }, [toast, loadAlerts]);
 
-    // পপআপে OK চাপলে: server এ জানিয়ে তবেই সরানো (ব্যর্থ হলে পপআপ থেকে যায়, ইউজার আবার চাপতে পারে)
+    // On popup OK: acknowledge on server before dismissing (if it fails, keep popup open so user can retry)
     const ackCurrent = useCallback(async () => {
         const a = alertsRef.current[0];
         if (!a) return;
@@ -97,12 +97,12 @@ export function NotificationProvider({ children }) {
         refresh();
     }, [refresh]);
 
-    // service worker চালু + এই ডিভাইসকে এই ইউজারের সাথে জোড়া (আগে অনুমতি দেওয়া থাকলে)
+    // Start service worker + bind this device to the current user (if permission was already granted)
     useEffect(() => {
         registerSW().then(syncPush);
     }, []);
 
-    // push এলে / notification এ ট্যাপ করলে service worker খোলা অ্যাপকে জানায়
+    // Service worker notifies the open app when a push arrives or a notification is tapped
     useEffect(() => {
         if (!("serviceWorker" in navigator)) return;
         const onMessage = e => {
@@ -130,12 +130,12 @@ export function NotificationProvider({ children }) {
         };
     }, [refresh]);
 
-    // পেজ বদলালে সাথে সাথে সংখ্যা মিলিয়ে নেওয়া
+    // Immediately sync counts on route change
     useEffect(() => {
         refresh();
     }, [pathname, refresh]);
 
-    // browser tab এর title এ "(3) Email Sender"
+    // Browser tab title format: "(3) Email Sender"
     useEffect(() => {
         const base = document.title.replace(/^\(\d+\+?\)\s*/, "");
         document.title = unread > 0 ? `(${unread > 99 ? "99+" : unread}) ${base}` : base;

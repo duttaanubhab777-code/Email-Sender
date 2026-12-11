@@ -16,7 +16,7 @@ export function Brand() {
   );
 }
 
-// লগইন করা ইউজারের লেআউট: উপরে টপবার, মোবাইলে নিচে ট্যাব বার
+// Authenticated user layout: top bar above, bottom tab bar on mobile
 export default function AppShell() {
   const { user, logout } = useAuth();
   const toast = useToast();

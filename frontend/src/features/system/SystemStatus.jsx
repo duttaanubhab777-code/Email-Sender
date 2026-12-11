@@ -9,17 +9,17 @@ import { fmtDateTime, mmss } from "../../lib/format";
 
 const POLL_MS = 4000;
 
-// GET /api/v1/system/status (public). Kill switch চালু থাকলে এটাই একমাত্র খোলা route।
+// GET /api/v1/system/status (public). Only open route when kill switch is active.
 export default function SystemStatus() {
     const { user } = useAuth();
-    const [status, setStatus] = useState(null); // সর্বশেষ উত্তর
+    const [status, setStatus] = useState(null); // Latest response
     const [offline, setOffline] = useState(false);
-    const [syncAt, setSyncAt] = useState(Date.now()); // কখন উত্তর এসেছিল
+    const [syncAt, setSyncAt] = useState(Date.now()); // Timestamp when response arrived
     const [now, setNow] = useState(Date.now());
-    const [total, setTotal] = useState(0); // দেখা সবচেয়ে বড় remainingSeconds (progress bar এর জন্য)
+    const [total, setTotal] = useState(0); // Largest remainingSeconds observed (for progress bar)
     const [wasActive, setWasActive] = useState(false);
 
-    // ৪ সেকেন্ড পর পর server এর সাথে মিলিয়ে নেয়
+    // Syncs with server every 4 seconds
     useEffect(() => {
         let alive = true;
         const ctrl = new AbortController();

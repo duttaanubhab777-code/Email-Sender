@@ -49,8 +49,8 @@ const submissionSchema = new mongoose.Schema(
             trim: true
         },
 
-        // pending = লাইনে আছে / আবার চেষ্টার অপেক্ষায়, sending = এখন পাঠানো হচ্ছে,
-        // sent = পৌঁছেছে, failed = সব চেষ্টার পরেও যায়নি (মেসেজ DB তে থেকেই যায়)
+        // pending = queued / waiting to retry, sending = currently being sent,
+        // sent = delivered, failed = undelivered after all retries (message remains in DB)
         status: {
             type: String,
             enum: ["pending", "sending", "sent", "failed"],
@@ -61,7 +61,7 @@ const submissionSchema = new mongoose.Schema(
         lockedAt: { type: Date, default: null },
         lastError: { type: String, default: null },
         sentAt: { type: Date, default: null },
-        // ফর্ম থেকে আসা unique id — একই মেসেজ দুবার এলে (retry) দ্বিতীয়বার ইমেইল যাবে না
+        // Unique ID from the form — prevents duplicate emails if the same submission is retried
         clientRef: { type: String, default: undefined }
     },
     { timestamps: true }

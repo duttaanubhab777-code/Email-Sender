@@ -11,7 +11,7 @@ const short = iso =>
         timeZone: "UTC"
     });
 
-// GET /docs/stats — শুধু Admin + Super Admin। বইটা (/docs) সবাই দেখতে ও নামাতে পারে, কিন্তু সংখ্যা শুধু এখানে।
+// GET /docs/stats — Admin + Super Admin only. Anyone can view/download the book (/docs), but stats are restricted here.
 export default function DocsStatsCard() {
     const { data, loading, error, reload } = useAsync(
         signal => getDocsStats(signal),

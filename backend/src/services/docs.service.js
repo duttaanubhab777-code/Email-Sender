@@ -9,7 +9,7 @@ import { DocStat } from "../models/docStat.model.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// repo root = backend/src/services/../../..  (README.md, docs/, frontend/ থাকে এখানে)
+// repo root = backend/src/services/../../..  (contains README.md, docs/, frontend/)
 export const REPO_ROOT = path.resolve(__dirname, "../../..");
 export const README_PATH = process.env.DOCS_README_PATH
     ? path.resolve(process.env.DOCS_README_PATH)
@@ -49,7 +49,7 @@ const loadHighlighter = async () => {
         const mod = await import(pathToFileURL(file).href);
         highlighter = typeof mod.highlight === "function" ? mod.highlight : null;
     } catch {
-        highlighter = null; // নাহলে সাধারণ (রঙহীন) কোড দেখাবে — তবুও কাজ করবে
+        highlighter = null; // Otherwise render plain (unhighlighted) code — still works
     }
     return highlighter;
 };
@@ -65,7 +65,7 @@ const readPkg = file => {
 
 const cleanHtml = html =>
     html
-        // README তে mermaid ছবি আর তার "source" দুটোই আছে — বইয়ে শুধু ছবি থাকবে
+        // README has both the mermaid image and its "source" — keep only the image in the book
         .replace(/<details>\s*<summary>\s*Mermaid source[^<]*<\/summary>[\s\S]*?<\/details>/gi, "")
         .replace(/<p>\s*<\/p>\s*/g, "")
         .replace(/<img src="(https:\/\/img\.shields\.io\/)/g, '<img class="badge" src="$1');
@@ -112,7 +112,7 @@ async function buildBook(bookKey = "main") {
         cur.blocks.push(b);
     }
     for (const c of chapters) {
-        while (c.blocks.length && c.blocks[c.blocks.length - 1].kind === "hr") c.blocks.pop(); // শেষের --- লাগবে না
+        while (c.blocks.length && c.blocks[c.blocks.length - 1].kind === "hr") c.blocks.pop(); // Trailing --- not needed
         c.html = cleanHtml(c.blocks.map(renderBlock).join("\n"));
     }
     const frontHtml = cleanHtml(front.map(renderBlock).join("\n")).trim();
@@ -172,14 +172,14 @@ async function buildBook(bookKey = "main") {
     };
 }
 
-/* ---------- cache per book: ফাইল বদলালে (mtime/size) পরের request এই নতুন করে বানায় ---------- */
+/* ---------- cache per book: rebuilds on the next request if the file changes (mtime/size) ---------- */
 const caches = {};
 const buildings = {};
 
 export async function getDocsBook(bookKey = "main") {
     const key = BOOKS[bookKey] ? bookKey : "main";
     const cfg = BOOKS[key];
-    const stat = await fs.promises.stat(cfg.filePath); // না থাকলে error → route 503 দেখায়
+    const stat = await fs.promises.stat(cfg.filePath); // Throws an error if missing → route returns 503
     if (caches[key] && caches[key].mtimeMs === stat.mtimeMs && caches[key].size === stat.size) {
         return caches[key];
     }

@@ -3,12 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const KEY = "es-theme";
 const ThemeContext = createContext(null);
 
-// সংরক্ষিত থিম, না থাকলে ডিভাইসের সিস্টেম থিম
+// Saved theme, falling back to the device's system theme
 function getInitialTheme() {
   try {
     const saved = localStorage.getItem(KEY);
     if (saved === "light" || saved === "dark") return saved;
-  } catch { /* storage বন্ধ থাকলে ইগনোর */ }
+  } catch { /* Ignore if storage is disabled */ }
   return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 

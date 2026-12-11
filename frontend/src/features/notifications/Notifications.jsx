@@ -17,7 +17,7 @@ import { fmtNum } from "../../lib/format";
 
 const PAGE_SIZE = 15;
 
-// সব notification: All / Unread, পড়া হিসেবে চিহ্নিত করা, মুছে ফেলা
+// All notifications: All / Unread, mark as read, delete
 export default function Notifications() {
     const [filter, setFilter] = useState("all");
     const [page, setPage] = useState(1);

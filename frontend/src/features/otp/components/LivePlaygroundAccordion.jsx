@@ -5,7 +5,7 @@ import PopSelect from "../../../components/ui/PopSelect";
 import { Callout } from "../../../components/ui/Bits";
 import { OTP_CHANNEL_OPTIONS } from "../../../lib/popOptions";
 
-// Live Test Playground — ডিফল্টভাবে collapsed অ্যাকর্ডিয়ন, সব send/verify/resend ফিচার অক্ষুণ্ণ
+// Live Test Playground — collapsed accordion by default, all send/verify/resend features intact
 export default function LivePlaygroundAccordion({
     mode,
     flows,

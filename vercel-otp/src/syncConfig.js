@@ -1,4 +1,4 @@
-// Sync ইন্টিগ্রেশন কনফিগ ও পেলোড হেল্পার (vercel-otp কপি — backend/src/services/syncConfig.js-এর সাথে অভিন্ন)
+// Sync integration config & payload helpers (vercel-otp copy — identical to backend/src/services/syncConfig.js)
 export const DEFAULT_SYNC_URL = "https://sync-vercel-api.vercel.app";
 
 export const getSyncConfig = (env = process.env) => {

@@ -385,7 +385,7 @@ const updateOtpApp = asyncHandler(async (req, res) => {
                 { exclude: [req.user._id], syncSuperAdmins: true }
             );
         } else if (syncOptInChanged) {
-            // pending বা approved থাকলে শুধু syncDeliveryEnabled আপডেট হবে — কোনো ডুপ্লিকেট রিকোয়েস্ট যাবে না
+            // If pending or approved, only update syncDeliveryEnabled — do not create a duplicate request
             await syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => null);
         } else {
             syncAppLinkUpsert({ app, ownerEmail: req.user?.email || "" }).catch(() => {});
@@ -655,7 +655,7 @@ async function dispatchOtpCore({
         }
     }
 
-    // সেন্ট্রাল রেট-লিমিটার (email + Sync দুটোতেই আগে চলে — Sync fail হলেও লিমিট বাইপাস হয় না)
+    // Central rate-limiter (runs first for both email and Sync — Sync failures do not bypass the limit)
     await enforceOtpRateLimit({ appId: String(app._id), email: cleanEmail });
 
     // Decide channel: Sync vs Email
@@ -680,7 +680,7 @@ async function dispatchOtpCore({
         if (hasSync) finalChannel = "sync";
     }
 
-    // Deliver (Sync ব্যর্থ হলে নিরাপদে ইমেইলে fallback — কোনো OTP কখনো হারাবে না)
+    // Deliver (safely falls back to email if Sync fails — no OTP is ever lost)
     try {
         if (finalChannel === "sync") {
             try {
@@ -689,7 +689,7 @@ async function dispatchOtpCore({
                     code,
                     ttlSeconds: mins * 60,
                     esAppId: app.syncIdentity?.syncDeliveryEnabled ? String(app._id) : undefined,
-                    // Sync DM-এ Gmail/Email থিমের হুবহু রঙ-ডিজাইন-ফন্ট (আলাদা Sync থিম বাছা থাকলে সেটা)
+                    // Exact Gmail/Email theme colors, design, and font in Sync DM (or a separate Sync theme if selected)
                     themeId: app.template?.syncDm?.theme || app.template?.theme || "modern",
                     ...buildSyncOtpCardContent({ app, purpose: cleanPurpose, expiryMinutes: mins, email: cleanEmail }),
                     brand: {

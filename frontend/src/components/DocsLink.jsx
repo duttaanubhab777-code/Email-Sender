@@ -33,7 +33,7 @@ export function DocsIconLink() {
     );
 }
 
-// Sidebar এর ছোট লিংক
+// Compact sidebar link
 export function DocsSideLink() {
     return (
         <a {...extProps} className="side-link">
@@ -43,7 +43,7 @@ export function DocsSideLink() {
     );
 }
 
-// Account মেনুর ভেতরে
+// Inside the Account menu
 export function DocsMenuItem() {
     return (
         <a {...extProps} className="menu-item" role="menuitem">
@@ -52,7 +52,7 @@ export function DocsMenuItem() {
     );
 }
 
-// Login / Register এর নিচে লাইনে
+// Inline below Login / Register
 export function DocsFootLink() {
     return (
         <p className="auth-foot docs-foot">

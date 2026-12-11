@@ -16,11 +16,11 @@ services:
       - key: TRUST_PROXY
         value: "1"
 
-      # ডাটাবেস
+      # Database
       - key: MONGODB_URI
         sync: false
 
-      # login token (Render নিজে random মান বানিয়ে দেয়)
+      # Login tokens (Render generates random values automatically)
       - key: ACCESS_TOKEN_SECRET
         generateValue: true
       - key: REFRESH_TOKEN_SECRET
@@ -32,7 +32,7 @@ services:
       - key: REFRESH_TOKEN_EXPIRY
         value: 10d
 
-      # ইমেইল — PythonAnywhere relay
+      # Email — PythonAnywhere relay
       - key: MAIL_PROVIDER
         value: relay
       - key: MAIL_RELAY_URL
@@ -40,7 +40,7 @@ services:
       - key: MAIL_RELAY_SECRET
         sync: false
 
-      # cron-job.org (দিনে ২ বার জাগানো + আটকে থাকা মেইল আবার পাঠানো)
+      # cron-job.org (wake up twice a day + retry stuck emails)
       - key: CRON_SECRET
         generateValue: true
 

@@ -18,6 +18,6 @@ const otpSchema = new mongoose.Schema({
 });
 
 otpSchema.index({ email: 1, purpose: 1 }, { unique: true });
-otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 }); // মেয়াদ শেষ হলে auto delete
+otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 }); // Auto-delete on expiration
 
 export const Otp = mongoose.model("Otp", otpSchema);

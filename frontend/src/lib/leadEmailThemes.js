@@ -1,7 +1,7 @@
 // =====================================================================
 // Email Sender — Lightweight Lead/Contact Theme Client (Single Source of Truth: vercel-themes)
-// মূল ২৫টি HTML টেমপ্লেট এখন ডেডিকেটেড vercel-themes সার্ভারে থাকে (/api/render-lead)।
-// এখানে শুধু হালকা মেটাডেটা + নেটওয়ার্ক অফ থাকলে নিরাপদ মিনিমাল HTML fallback রয়েছে।
+// The 25 main HTML templates now live on the dedicated vercel-themes server (/api/render-lead).
+// Only lightweight metadata + a safe minimal HTML fallback for offline use are kept here.
 // =====================================================================
 
 const esc = v =>
@@ -55,7 +55,7 @@ const getEnvThemeServiceUrl = () => {
     return "";
 };
 
-// মিনিমাল নিরাপদ HTML fallback (THEME_SERVICE_URL না থাকলে বা সার্ভার সাময়িক ডাউন থাকলে)
+// Minimal safe HTML fallback (when THEME_SERVICE_URL is missing or server is temporarily down)
 export function renderLeadThemeHtml(_themeId, opts = {}) {
     const senderName = esc(opts.senderName || "Website Visitor");
     const senderEmail = esc(opts.senderEmail || "");
@@ -66,7 +66,7 @@ export function renderLeadThemeHtml(_themeId, opts = {}) {
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${subject}</title></head><body style="margin:0;padding:24px 12px;background:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;"><tr><td style="background:#2563eb;padding:20px 24px;color:#ffffff;font-weight:800;font-size:18px;">New Message — Email Sender</td></tr><tr><td style="padding:24px;color:#0f172a;font-size:14px;line-height:1.6;"><p style="margin:0 0 6px;"><b>From:</b> ${senderName} (${senderEmail})</p><p style="margin:0 0 14px;"><b>Subject:</b> ${subject}</p><div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;">${message}</div><p style="margin:14px 0 0;font-size:12px;color:#64748b;">Source: ${sourceUrl}</p></td></tr></table></body></html>`;
 }
 
-// মূল রিমোট রেন্ডারার — ডেডিকেটেড vercel-themes সার্ভার থেকে পূর্ণ ডিজাইনের HTML আনে
+// Primary remote renderer — fetches full-design HTML from the dedicated vercel-themes server
 export async function renderLeadThemeHtmlRemote(
     themeId,
     opts = {},

@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import Icon from "./Icons";
 import { NAV, getRecent, searchItems } from "../lib/nav";
 
-// Ctrl/⌘ + K বা "/" চাপলে (মোবাইলে সার্চ আইকনে ট্যাপ করলে) খোলে।
-// যেকোনো পেজ বা অ্যাকশন লিখে সার্চ করা যায়; খালি থাকলে "এখন কী দরকার" সাজেশন দেখায়।
+// Opens on Ctrl/⌘ + K or "/" (or tapping the search icon on mobile).
+// Search any page or action; shows "what you need now" suggestions when empty.
 
 function Palette({
     onClose,
@@ -20,7 +20,7 @@ function Palette({
     const inputRef = useRef(null);
     const listRef = useRef(null);
 
-    // খোলা থাকলে ব্যাকগ্রাউন্ড স্ক্রল বন্ধ, বন্ধ হলে আগের জায়গায় ফোকাস ফেরত
+    // Lock background scroll while open; restore focus to the previous element on close
     useEffect(() => {
         const prev = document.activeElement;
         document.documentElement.classList.add("es-lock");
@@ -45,7 +45,7 @@ function Palette({
         [actions]
     );
 
-    // গ্রুপ সাজানো: সার্চ থাকলে মিলে যাওয়া সব, না থাকলে স্মার্ট সাজেশন
+    // Group results: all matches when searching, smart suggestions when empty
     const groups = useMemo(() => {
         const q = query.trim();
         if (q) {
@@ -211,6 +211,6 @@ function Palette({
 }
 
 export default function CommandPalette({ open, ...rest }) {
-    // বন্ধ থাকলে কিছুই রেন্ডার হয় না (খোলার সময় নতুন করে শুরু, তাই আগের সার্চ আটকে থাকে না)
+    // Renders nothing while closed (starts fresh on open so previous search doesn't stick)
     return open ? <Palette {...rest} /> : null;
 }

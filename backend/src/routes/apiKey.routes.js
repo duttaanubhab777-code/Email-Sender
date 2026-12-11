@@ -17,6 +17,6 @@ router.use(verifyJWT);
 router.route("/create").post(createApiKey);
 router.route("/all").get(getUserApiKeys);
 router.route("/:keyId/theme").patch(updateApiKeyTheme);
-router.route("/delete/:keyId").delete(deleteApiKey); // URL থেকে ID নেওয়ার জন্য :keyId দেওয়া হলো
+router.route("/delete/:keyId").delete(deleteApiKey); // Use :keyId to read the ID from the URL
 
 export default router;

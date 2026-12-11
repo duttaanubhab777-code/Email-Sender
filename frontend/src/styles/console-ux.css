@@ -1,8 +1,8 @@
 /* =====================================================
    Console UX — navigation, command palette, mobile sheet,
    smart cards, motion + performance tuning.
-   (main.jsx এ সবার শেষে import — তাই আগের স্টাইল override করে)
-   Rule: শুধু transform + opacity অ্যানিমেট করি → GPU তে চলে, ল্যাগ হয় না।
+   (Imported last in main.jsx — overrides earlier styles)
+   Rule: Only animate transform + opacity → runs on GPU, no lag.
    ===================================================== */
 
 :root {
@@ -75,7 +75,7 @@ a,
     }
 }
 
-/* ---------- Route progress bar (পেজ বদলালে উপরে গ্রেডিয়েন্ট লাইন) ---------- */
+/* ---------- Route progress bar (top gradient line on page change) ---------- */
 .route-bar {
     position: fixed;
     top: 0;
@@ -91,7 +91,7 @@ a,
     animation: es-route 0.7s var(--ease) both;
 }
 
-/* ---------- Page entrance: ধাপে ধাপে উঠে আসা (শুধু transform/opacity) ---------- */
+/* ---------- Page entrance: staggered rise-in (transform/opacity only) ---------- */
 .content > .page-anim {
     animation: none;
 }
@@ -111,7 +111,7 @@ a,
     animation-delay: 0.2s;
 }
 
-/* ---------- Sidebar: সক্রিয় লাইনে গ্রেডিয়েন্ট দাগ + কীবোর্ড হিন্ট ---------- */
+/* ---------- Sidebar: gradient bar on active item + keyboard hint ---------- */
 .side-link {
     position: relative;
     border-radius: 10px;
@@ -170,7 +170,7 @@ a,
     transform: none;
 }
 
-/* ---------- Topbar: সার্চ বাটন ---------- */
+/* ---------- Topbar: search button ---------- */
 .top-title {
     display: none;
 }
@@ -495,7 +495,7 @@ a,
     transform: translate3d(3px, 0, 0);
 }
 
-/* ---------- Modal কে মোবাইলে নিচ থেকে ওঠা শিট বানানো ---------- */
+/* ---------- Turn Modal into a bottom sheet on mobile ---------- */
 @keyframes es-sheet-up {
     from {
         transform: translate3d(0, 100%, 0);
@@ -600,7 +600,7 @@ a,
         min-height: 60px;
     }
 
-    /* ---- নিচের ট্যাব বার ---- */
+    /* ---- Bottom tab bar ---- */
     .tabbar {
         isolation: isolate;
         padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
@@ -669,7 +669,7 @@ a,
         font-size: 10.5px;
         animation: es-badge 2.4s ease-in-out infinite;
     }
-    /* কীবোর্ড খুললে ট্যাব বার নেমে যায় — ইনপুট ঢাকা পড়ে না */
+    /* Hide tab bar down when keyboard opens — prevents covering inputs */
     .shell:has(input:focus, textarea:focus, select:focus) .tabbar {
         transform: translate3d(0, 115%, 0);
     }
@@ -677,7 +677,7 @@ a,
         padding-bottom: calc(104px + env(safe-area-inset-bottom));
     }
 
-    /* ---- অ্যাডমিন ট্যাব: পাশে স্ক্রল করা পিল স্ট্রিপ ---- */
+    /* ---- Admin tabs: horizontally scrollable pill strip ---- */
     .admin-tabs {
         display: flex;
         gap: 8px;
@@ -736,7 +736,7 @@ a,
         box-shadow: 0 8px 22px rgba(225, 6, 19, 0.35);
     }
 
-    /* ---- More শিট ---- */
+    /* ---- More sheet ---- */
     .sheet-root {
         position: fixed;
         inset: 0;
@@ -942,7 +942,7 @@ a,
         font-weight: 700;
     }
 
-    /* ---- সার্চ প্যালেট মোবাইলে: উপরে, কীবোর্ডের নিচে চাপা পড়ে না ---- */
+    /* ---- Search palette on mobile: pinned to top so it stays above the keyboard ---- */
     .cmdk-overlay {
         padding: calc(env(safe-area-inset-top) + 8px) 8px 8px;
     }
@@ -958,7 +958,7 @@ a,
         display: none;
     }
 
-    /* ---- ভারী ইফেক্ট কমানো (ল্যাগ ছাড়া চলার জন্য) ---- */
+    /* ---- Reduce heavy effects (for lag-free performance) ---- */
     body,
     :root[data-theme="dark"] body {
         background-attachment: scroll;
@@ -983,7 +983,7 @@ a,
 }
 
 /* =====================================================
-   LITE MODE — perf.js যখন বুঝে ডিভাইস ধীর (data-perf="lite")
+   LITE MODE — when perf.js detects a slow device (data-perf="lite")
    ===================================================== */
 :root[data-perf="lite"] *,
 :root[data-perf="lite"] *::before,
@@ -1029,7 +1029,7 @@ a,
 }
 
 /* =====================================================
-   কম মোশন চাইলে সব অ্যানিমেশন প্রায় বন্ধ
+   Disable almost all animations when reduced motion is preferred
    ===================================================== */
 @media (prefers-reduced-motion: reduce) {
     .page-anim > *,

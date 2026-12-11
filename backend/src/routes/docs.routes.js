@@ -12,9 +12,9 @@ import {
 } from "../services/docs.service.js";
 
 /* =====================================================================
-   /docs            → README থেকে বানানো বই (HTML) — যে কেউ দেখতে ও PDF নামাতে পারে
-   /docs/asset/...  → README এর ভেতরের ছবি (যেমন docs/assets/*.svg)
-   /api/v1/docs/... → meta (public), download গণনা (public), stats (শুধু Admin)
+   /docs            → Book generated from README (HTML) — anyone can view and download as PDF
+   /docs/asset/...  → Images inside README (e.g., docs/assets/*.svg)
+   /api/v1/docs/... → meta (public), download count (public), stats (Admin only)
    ===================================================================== */
 
 export const docsPageRouter = Router();
@@ -28,7 +28,7 @@ const sendBook = bookKey => async (req, res, next) => {
         const book = await getDocsBook(bookKey);
         res.set({
             "Content-Type": "text/html; charset=utf-8",
-            // সবসময় যাচাই করবে (304 হলে ডেটা যায় না) — Markdown বদলালে সাথে সাথে নতুন বই
+            // Always revalidate (no payload sent on 304) — updates book immediately when Markdown changes
             "Cache-Control": "no-cache",
             ETag: book.etag,
             Vary: "Accept-Encoding"
@@ -53,7 +53,7 @@ const sendBook = bookKey => async (req, res, next) => {
 docsPageRouter.get("/", sendBook("main"));
 docsPageRouter.get("/otp", sendBook("otp"));
 
-// logo + favicon (frontend ফোল্ডারের ছবি থেকেই)
+// Logo + favicon (served directly from the frontend folder)
 const sendRepoFile = (rel, maxAge = 86400) => (req, res, next) =>
     res.sendFile(rel, { root: REPO_ROOT, maxAge: maxAge * 1000, dotfiles: "deny" }, err => {
         if (err) next(err.statusCode === 404 ? new ApiError(404, "Not found") : err);
@@ -74,7 +74,7 @@ docsPageRouter.get(/^\/asset\/(.+)$/, (req, res, next) => {
 });
 
 // ---- API ----
-// version বদলালে খোলা পেজ "নতুন ভার্সন এসেছে" দেখায়
+// Shows "new version available" on open pages when version changes
 // In-app fast SPA reader endpoint (returns cached chapters + meta JSON)
 docsApiRouter.get("/content", async (req, res, next) => {
     try {
@@ -134,7 +134,7 @@ docsApiRouter.post(
     }
 );
 
-// শুধু Admin + Super Admin দেখতে পায় কতজন নামিয়েছে
+// Only Admin + Super Admin can see the download count
 docsApiRouter.get("/stats", verifyJWT, verifyAdmin, async (req, res, next) => {
     try {
         res.set("Cache-Control", "no-store");

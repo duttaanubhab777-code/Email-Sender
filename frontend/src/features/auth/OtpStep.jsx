@@ -5,7 +5,7 @@ import OtpInput from "../../components/ui/OtpInput";
 import useCooldown from "../../hooks/useCooldown";
 import { savePending, secondsLeft } from "../../lib/pending";
 
-// Register verify আর Reset password — দুই জায়গার OTP অংশ একই
+// Register verify and Reset password — both share the same OTP step
 export default function OtpStep({
     pending,
     otp,

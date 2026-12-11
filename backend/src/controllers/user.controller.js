@@ -41,12 +41,12 @@ import {
 // BUG FIX: Cookies previously had no maxAge and were therefore session cookies. Closing the browser or PWA
 // (especially on mobile) removed them even when the refresh token was valid for 10 days. Their maxAge now matches the token lifetime.
 const baseCookie = { httpOnly: true, secure: true, sameSite: "lax", path: "/" };
-const cookieOptions = baseCookie; // clearCookie এর জন্য (maxAge ছাড়া)
+const cookieOptions = baseCookie; // For clearCookie (without maxAge)
 const accessCookie = () => ({ ...baseCookie, maxAge: accessTtlMs() });
 const refreshCookie = () => ({ ...baseCookie, maxAge: refreshTtlMs() });
 
-const MAX_SESSIONS = 10; // একজন ইউজারের সর্বোচ্চ কয়টা device এ একসাথে login থাকবে (পুরনোটা বাদ পড়ে)
-const REFRESH_GRACE_MS = 60 * 60 * 1000; // rotate এর পর পুরনো token আরও ১ ঘণ্টা চলবে (response হারালে/cold start এ)
+const MAX_SESSIONS = 10; // Max concurrent logged-in devices per user (oldest session gets evicted)
+const REFRESH_GRACE_MS = 60 * 60 * 1000; // Old token stays valid for 1 more hour after rotation (handles lost responses / cold starts)
 const sha = t => crypto.createHash("sha256").update(t).digest("hex");
 
 const otpInfo = email => ({
@@ -66,7 +66,7 @@ const assertPassword = password => {
     }
 };
 
-// email অথবা username (যেটাই আসুক) দিয়ে user খোঁজা
+// Find user by either email or username
 const findByIdentifier = identifier => {
     const id = String(identifier ?? "")
         .trim()
@@ -75,7 +75,7 @@ const findByIdentifier = identifier => {
     return User.findOne(id.includes("@") ? { email: id } : { username: id });
 };
 
-// নতুন login → নতুন session (অন্য device এর session ছোঁয়া হয় না)
+// New login → new session (other devices' sessions remain untouched)
 const genarateAccessAndRefreshTokens = async userId => {
     try {
         const user = await User.findById(userId);
@@ -84,7 +84,7 @@ const genarateAccessAndRefreshTokens = async userId => {
         const refreshToken = user.genarateRefreshToken(sid);
         const now = Date.now();
 
-        // মেয়াদ শেষ হওয়া session মুছে ফেলা (একই update এ $pull আর $push চলে না, তাই দুটো আলাদা)
+        // Remove expired sessions ($pull and $push cannot run in the same update, so split into two)
         await User.updateOne(
             { _id: userId },
             { $pull: { refreshSessions: { expiresAt: { $lt: new Date(now) } } } }
@@ -118,7 +118,7 @@ const genarateAccessAndRefreshTokens = async userId => {
     }
 };
 
-// OTP ঠিক হওয়ার পর token দেওয়া + login history লেখা
+// Issue tokens and record login history after OTP verification
 const finishLogin = async (req, res, userId, message, status = 200) => {
     const { accessToken, refreshToken } =
         await genarateAccessAndRefreshTokens(userId);
@@ -151,7 +151,7 @@ const finishLogin = async (req, res, userId, message, status = 200) => {
 
 // ================= REGISTER (OTP) =================
 
-// ধাপ ১: তথ্য নিয়ে OTP পাঠানো (user তখনো তৈরি হয় না)
+// Step 1: validate input and send OTP (user is not created yet)
 const registerUser = asyncHandler(async (req, res) => {
     const avatarLocalPath = req.files?.avatar?.[0]?.path;
 
@@ -186,11 +186,11 @@ const registerUser = asyncHandler(async (req, res) => {
                 throw new ApiError(409, "Username already taken");
             }
         } else {
-            // না দিলে email এর @ এর আগের অংশই username
+            // Defaults to the email prefix before @ if omitted
             username = await findFreeUsername(usernameFromEmail(email));
         }
 
-        await assertCanSend(email, OTP_PURPOSES.REGISTER); // ৩০ সেকেন্ডের আগে আবার নয়
+        await assertCanSend(email, OTP_PURPOSES.REGISTER); // Enforce 30-second cooldown before resending
     } catch (error) {
         removeLocalFile(avatarLocalPath);
         throw error;
@@ -226,7 +226,7 @@ const registerUser = asyncHandler(async (req, res) => {
         );
 });
 
-// ধাপ ২: OTP ঠিক হলে account তৈরি + login
+// Step 2: create account + log in once OTP is verified
 const verifyRegisterOtp = asyncHandler(async (req, res) => {
     const email = normEmail(req.body.email);
     if (!email || !req.body.otp)
@@ -242,7 +242,7 @@ const verifyRegisterOtp = asyncHandler(async (req, res) => {
     if (await User.exists({ email }))
         throw new ApiError(409, "User with this email already exists");
 
-    // এর মধ্যে কেউ username নিয়ে নিলে নতুন একটা দেওয়া হবে
+    // If someone claimed the username in the meantime, generate a new one
     const finalUsername = (await User.exists({ username }))
         ? await findFreeUsername(username)
         : username;
@@ -291,7 +291,7 @@ const verifyRegisterOtp = asyncHandler(async (req, res) => {
     );
 });
 
-// ================= LOGIN (শুধু password) =================
+// ================= LOGIN (password only) =================
 
 const loginUser = asyncHandler(async (req, res) => {
     const identifier =
@@ -333,12 +333,12 @@ const forgotPassword = asyncHandler(async (req, res) => {
             });
             usedChannel = sent?.channel || "email";
         } catch (error) {
-            // ৩০ সেকেন্ডের cooldown এর error চেপে যাওয়া হচ্ছে, যাতে email আছে কিনা বোঝা না যায়
+            // Suppress 30-second cooldown error to avoid revealing whether the email exists
             if (error.statusCode !== 429) throw error;
         }
     }
 
-    // email থাকুক বা না থাকুক, একই উত্তর
+    // Return the same response whether or not the email exists
     return res.status(200).json(
         new ApiResponse(
             200,
@@ -370,7 +370,7 @@ const resetPassword = asyncHandler(async (req, res) => {
     if (!user) throw new ApiError(400, "Invalid or expired code");
 
     user.password = newPassword;
-    user.refreshToken = undefined; // সব জায়গা থেকে logout
+    user.refreshToken = undefined; // Log out from all devices
     await user.save({ validateBeforeSave: false });
     await User.updateOne({ _id: user._id }, { $set: { refreshSessions: [] } });
 
@@ -385,7 +385,7 @@ const resetPassword = asyncHandler(async (req, res) => {
         );
 });
 
-// ================= RESEND OTP (৩০ সেকেন্ড পর) =================
+// ================= RESEND OTP (after 30 seconds) =================
 
 const resendOtpCode = asyncHandler(async (req, res) => {
     const { purpose } = req.body;
@@ -432,7 +432,7 @@ const checkSyncAccount = asyncHandler(async (req, res) => {
 
 // ================= USERNAME =================
 
-// ?username=abc  -> পাওয়া যাবে কিনা | ?email=abc@x.com -> suggested username
+// ?username=abc  -> availability check | ?email=abc@x.com -> suggested username
 const checkUsername = asyncHandler(async (req, res) => {
     const data = {};
 
@@ -457,10 +457,10 @@ const checkUsername = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, data, "Username check done"));
 });
 
-// ================= বাকি আগের মতোই =================
+// ================= Rest remains the same =================
 
 const logoutUser = asyncHandler(async (req, res) => {
-    // শুধু এই device এর session মুছবে — অন্য ফোন/ব্রাউজারে login থাকবে
+    // Remove only this device's session — other phones/browsers stay logged in
     let sid = null;
     try {
         sid = jwt.verify(
@@ -469,7 +469,7 @@ const logoutUser = asyncHandler(async (req, res) => {
             { ignoreExpiration: true }
         )?.sid;
     } catch {
-        /* cookie নেই/নষ্ট */
+        /* missing/invalid cookie */
     }
     await User.updateOne(
         { _id: req.user._id },
@@ -527,7 +527,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
         if (!isCurrent && !usedPrev)
             throw new ApiError(401, "Refresh token is expired or used");
     } else if (!decoded.sid && user.refreshToken === incommingRefreshToken) {
-        // আগের সংস্করণে (single-session) লগইন করা ইউজার — জোর করে logout না করে নতুন ব্যবস্থায় তুলে নেওয়া
+        // Users logged in on the legacy (single-session) version — migrate to the new system without forcing logout
         session = { sid: crypto.randomBytes(12).toString("hex"), legacy: true };
     } else {
         throw new ApiError(401, "Refresh token is expired or used");
@@ -562,8 +562,8 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
                 }
             );
         } else {
-            // দুটো tab একসাথে rotate করতে এলে শুধু প্রথমটা জেতে (token এখনো আগের অবস্থায় থাকলেই বদলায়)।
-            // অন্যটা শুধু নতুন access token পায়; তার নিজের token grace সময়ে এখনো চলে।
+            // If two tabs rotate simultaneously, only the first wins (updates only if the token is still unchanged).
+            // The other simply gets a new access token; its own token remains valid during the grace period.
             const r = await User.updateOne(
                 {
                     _id: user._id,
@@ -635,7 +635,7 @@ const getCurrentUser = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, user, "current user fetched Successfully"));
 });
 
-// fullName এবং/অথবা username বদলানো
+// Update fullName and/or username
 const updateAccountDetails = asyncHandler(async (req, res) => {
     const { fullName, username } = req.body;
     const update = {};

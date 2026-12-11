@@ -1,4 +1,4 @@
-// হোস্ট রেজিস্ট্রি — নতুন ফ্রি বা ক্লাউড হোস্ট যোগ করতে শুধু এই ফাইলটা এডিট করলেই হবে
+// Host registry — only edit this file to add a new free or cloud host
 
 export const HOST_PROFILES = [
     {
@@ -138,7 +138,7 @@ export function writeStored(key, value) {
             window.localStorage.setItem(key, String(value));
         }
     } catch {
-        // private mode / storage full — চুপচাপ ইগনোর
+        // private mode / storage full — silently ignore
     }
 }
 

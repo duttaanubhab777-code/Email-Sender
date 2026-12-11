@@ -1,4 +1,4 @@
-// Sync integration configuration and payload helpers. (Render, vercel-otp, vercel-receiver — তিন জায়গাতেই একই নিয়ম)
+// Sync integration configuration and payload helpers. (Same rules across Render, vercel-otp, and vercel-receiver)
 export const DEFAULT_SYNC_URL = "https://sync-vercel-api.vercel.app";
 
 export const getSyncConfig = (env = process.env) => {
@@ -13,7 +13,7 @@ export const getSyncConfig = (env = process.env) => {
     };
 };
 
-// সিক্রেট কী কখনোই লগ বা রেসপন্সে দেওয়া হয় না — শুধু সেট আছে কিনা ও হোস্ট দেখায়
+// Secret key is never logged or returned in responses — only shows whether it is set and the host
 export const getSyncConfigStatus = (env = process.env) => {
     const { apiUrl, configured } = getSyncConfig(env);
     return {

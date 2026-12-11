@@ -1,7 +1,7 @@
 import Icon from "../../../components/Icons";
 import { CopyButton } from "../../../components/ui/Bits";
 
-// OTP Server Endpoint — এখন ফিক্সড (এডিট করা যাবে না), শুধু Copy করা যাবে
+// OTP Server Endpoint — now fixed (read-only), copy only
 export default function EndpointField({ endpoint }) {
     return (
         <div className="otp-endpoint-box">

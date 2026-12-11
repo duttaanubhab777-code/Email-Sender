@@ -30,7 +30,7 @@ function monthWindow() {
     return { start, resetOn: next };
 }
 
-// শেষ N দিনের প্রতিদিনের email সংখ্যা
+// Daily email count for the last N days
 function buildDays(subs, n) {
     const days = [];
     const today = new Date();
@@ -139,7 +139,7 @@ export default function Dashboard() {
     const safePage = Math.min(page, pages - 1);
     const rows = filtered.slice(safePage * PAGE, safePage * PAGE + PAGE);
 
-    // স্মার্ট কার্ডের জন্য: গত ৭ দিনে ব্যর্থ, এখনো পাঠানো হচ্ছে এমন ইমেইল
+    // For smart card: failed emails in the last 7 days, emails still sending
     const weekAgo = Date.now() - 7 * 86400000;
     const failedWeek = subs.filter(
         s => s.status === "failed" && new Date(s.createdAt).getTime() >= weekAgo

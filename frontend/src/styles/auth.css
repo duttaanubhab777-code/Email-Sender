@@ -1,4 +1,4 @@
-/* লগইন / রেজিস্টার */
+/* Login / Register */
 .auth-page { position: relative; z-index: 2; min-height: 100dvh; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; max-width: 1180px; margin: 0 auto; padding: 24px; gap: 40px; }
 .auth-hero { display: flex; flex-direction: column; gap: 22px; padding: 10px 10px 10px 20px; }
 .auth-hero h1 { font-size: clamp(2rem, 3.4vw, 2.9rem); line-height: 1.25; }
@@ -25,7 +25,7 @@
 .switch-text a::after { content: ""; position: absolute; left: 0; bottom: -2px; height: 2px; width: 100%; background: var(--grad); transform: scaleX(0); transform-origin: left; transition: transform 0.4s var(--ease); }
 .switch-text a:hover::after { transform: scaleX(1); }
 
-/* অ্যাভাটার পিকার */
+/* Avatar picker */
 .avatar-pick { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; cursor: pointer; border: 1px dashed rgba(var(--ink-rgb), 0.18); background: rgba(var(--ink-rgb), 0.03); transition: 0.3s var(--ease); }
 .avatar-pick:hover { border-color: var(--violet); background: rgba(var(--accent-rgb), 0.07); transform: translateY(-1px); }
 .avatar-pick-circle { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex: none; color: var(--muted); background: var(--surface-2); border: 2px solid var(--border); }
@@ -33,7 +33,7 @@
 .avatar-pick-circle img { width: 100%; height: 100%; object-fit: cover; }
 .avatar-pick-text { display: flex; flex-direction: column; min-width: 0; } .avatar-pick-text small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* পাসওয়ার্ড মিটার */
+/* Password meter */
 .meter { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center; margin-top: 2px; }
 .meter i { height: 5px; border-radius: 9px; background: rgba(var(--ink-rgb), 0.1); transition: background 0.4s, transform 0.4s var(--ease); }
 .meter em { font-style: normal; font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-left: 6px; }

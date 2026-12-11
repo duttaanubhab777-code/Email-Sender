@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// একজন ইউজারের প্রতিটা ডিভাইস/ব্রাউজারের push subscription (একজনের একাধিক ডিভাইস থাকতে পারে)
+// Push subscription for each of a user's devices/browsers (one user can have multiple devices)
 const pushSubscriptionSchema = new mongoose.Schema(
     {
         user: {
@@ -9,7 +9,7 @@ const pushSubscriptionSchema = new mongoose.Schema(
             required: true,
             index: true
         },
-        // push service এর ঠিকানা — প্রতিটা ডিভাইসে আলাদা, তাই unique
+        // Push service endpoint URL — unique per device
         endpoint: { type: String, required: true, unique: true, maxlength: 1000 },
         keys: {
             p256dh: { type: String, required: true, maxlength: 200 },

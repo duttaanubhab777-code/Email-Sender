@@ -40,7 +40,7 @@ const STATUS_META = {
     revoked: { label: "Revoked by Admin", bg: "rgba(239,68,68,0.14)", color: "#b91c1c" }
 };
 
-// OTP Studio-তে Sync ভেরিফিকেশন রিকোয়েস্ট, অপ্ট-ইন Dedicated Chat টগল ও .well-known ডোমেইন ভেরিফিকেশন কার্ড
+// Sync verification request, opt-in Dedicated Chat toggle, and .well-known domain verification card in OTP Studio
 export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
     const [info, setInfo] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -114,7 +114,7 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
         info?.wellKnownUrl ||
         (app.domain ? `https://${app.domain}/.well-known/sync-verify.txt` : "");
 
-    // টগল বাটন নিজেই ডোমেইন ভেরিফাইয়ের পর Sync রিকোয়েস্ট, পজ ও রিজিউম সামলাবে
+    // Toggle button itself handles Sync request, pause, and resume after domain verification
     const isRevoked = status === "revoked";
     const toggleDisabled = Boolean(busy) || !domainVerified || isRevoked;
 
@@ -306,7 +306,7 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
                     </div>
 
                     <ol className="svc-flow">
-                        {/* STEP 1 — স্ট্যাক সিলেক্ট */}
+                        {/* STEP 1 — Select stack */}
                         <li className="svc-st">
                             <span className="svc-st-num">1</span>
                             <div className="svc-st-body">
@@ -413,7 +413,7 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
                             </div>
                         </li>
 
-                        {/* STEP 2 — কোড কপি */}
+                        {/* STEP 2 — Copy code */}
                         <li className="svc-st">
                             <span className="svc-st-num">2</span>
                             <div className="svc-st-body">
@@ -470,7 +470,7 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
                             </div>
                         </li>
 
-                        {/* STEP 3 — ডিপ্লয় ও চেক */}
+                        {/* STEP 3 — Deploy & verify */}
                         <li className="svc-st">
                             <span className="svc-st-num">3</span>
                             <div className="svc-st-body">
@@ -524,7 +524,6 @@ export default function SyncVerificationCard({ app, defaultLang, onUpdated }) {
                     </ol>
                 </div>
             )}
-
 
 
             {msg && (

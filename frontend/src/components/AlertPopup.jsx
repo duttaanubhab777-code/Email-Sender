@@ -9,8 +9,8 @@ const C = 2 * Math.PI * 19; // Circumference of the ring (r = 19).
 
 // Popup for important notices sent by an Admin.
 // It cannot be dismissed through the backdrop or Escape key; after five seconds, only the "OK" button can close it.
-// tab লুকানো থাকলে সময় গোনা থামে, যাতে সত্যিই পড়ার সময় পায়।
-// preview = true হলে শুধু দেখার জন্য (Broadcast পেজের Preview), server এ কিছু যায় না।
+// Pause the timer when the tab is hidden so the user actually has time to read.
+// preview = true is display-only (Broadcast page Preview); sends nothing to the server.
 export default function AlertPopup({ alert, queueLeft = 0, onAck, preview = false }) {
     const [left, setLeft] = useState(ALERT_SECONDS);
     const [busy, setBusy] = useState(false);
@@ -33,9 +33,9 @@ export default function AlertPopup({ alert, queueLeft = 0, onAck, preview = fals
         try {
             navigator.vibrate?.([140, 70, 140]);
         } catch {
-            /* সব ডিভাইসে নেই */
+            /* Not supported on all devices */
         }
-        // Esc দিয়ে বন্ধ হবে না; Tab চাপলে ফোকাস পপআপের ভিতরেই থাকবে
+        // Cannot be dismissed with Esc; traps Tab focus inside the popup
         const onKey = e => {
             if (e.key === "Escape") e.preventDefault();
             if (e.key === "Tab") {

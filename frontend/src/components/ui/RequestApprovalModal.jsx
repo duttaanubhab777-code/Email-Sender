@@ -5,7 +5,7 @@ import { requestApproval } from "../../services/api";
 import { useToast } from "../Toast";
 import { ACTION_LABEL } from "../../lib/approvals";
 
-// Admin যখন Super Admin এর permission ছাড়া extra কাজ করতে চায় — permission চাওয়ার ফর্ম
+// Permission request form when an Admin wants to perform extra actions requiring Super Admin approval
 // payload: { action, target, targets?, targetLabel }
 export default function RequestApprovalModal({
     open,

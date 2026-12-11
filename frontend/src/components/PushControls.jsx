@@ -41,12 +41,12 @@ export function PushPrompt() {
         try {
             localStorage.setItem(DISMISS_KEY, String(Date.now()));
         } catch {
-            /* ইগনোর */
+            /* Ignore */
         }
         setHidden(true);
     }
 
-    // iPhone: আগে Home Screen এ যোগ করতে হবে
+    // iPhone: must be added to Home Screen first
     if (p.install) {
         return (
             <div className="pc-banner" role="region" aria-label="Phone notifications">
@@ -88,7 +88,7 @@ export function PushPrompt() {
     );
 }
 
-// Notifications পেজের কার্ড: অবস্থা + চালু/বন্ধ + টেস্ট
+// Notifications page card: status + toggle + test
 export function PushCard() {
     const p = usePush();
     if (!p.ready) return null;

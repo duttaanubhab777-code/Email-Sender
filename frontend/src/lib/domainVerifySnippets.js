@@ -29,9 +29,9 @@ export const VERIFY_STACK_GROUPS = [
     { id: "nocode", label: "No backend", items: ["static"] }
 ];
 
-// ডবল-কোট স্ট্রিং লিটারাল (JS / Python / Go / Java / C# / Ruby)
+// Double-quoted string literal (JS / Python / Go / Java / C# / Ruby)
 const dq = s => JSON.stringify(String(s));
-// PHP / Nginx-এর জন্য সিঙ্গেল-কোট escape
+// Single-quote escape for PHP / Nginx
 const sq = s => String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
 export function buildVerifyStacks({ token, domain } = {}) {

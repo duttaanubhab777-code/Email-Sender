@@ -1,7 +1,7 @@
 import { PushSubscription } from "../models/pushSubscription.model.js";
 import { Notification } from "../models/notification.model.js";
 
-// ---------- web-push (lazy: package বা VAPID key না থাকলেও server চলবে, শুধু phone push বন্ধ থাকবে) ----------
+// ---------- web-push (lazy: server still runs without the package or VAPID keys, phone push is just disabled) ----------
 let wp = null;
 let initPromise = null;
 let warned = false;
@@ -39,8 +39,8 @@ export const getPushPublicKey = () => process.env.VAPID_PUBLIC_KEY?.trim() || nu
 export const isPushConfigured = () =>
     Boolean(process.env.VAPID_PUBLIC_KEY?.trim() && process.env.VAPID_PRIVATE_KEY?.trim());
 
-// ---------- নিরাপত্তা: শুধু পরিচিত browser push service এ পাঠানো হবে ----------
-// (নাহলে কেউ নিজের বানানো URL দিয়ে server কে দিয়ে যেকোনো জায়গায় request করাতে পারত)
+// ---------- Security: only send to known browser push services ----------
+// (Otherwise someone could pass a custom URL to make the server send requests anywhere)
 const PUSH_HOSTS = [
     /^fcm\.googleapis\.com$/i, // Chrome, Edge, Opera, Brave, Samsung (Android)
     /(^|\.)push\.services\.mozilla\.com$/i, // Firefox
@@ -57,7 +57,7 @@ export const isAllowedPushEndpoint = endpoint => {
     }
 };
 
-// ---------- notification এর ধরন অনুযায়ী আইকন + "কেন এসেছে" লাইন ----------
+// ---------- Icon + "reason" line by notification type ----------
 const KIND = {
     email_received: ["📩", "Your contact form just received a new message."],
     email_activity: ["📥", "A user received a new email through their form."],
@@ -109,7 +109,7 @@ const buildPayload = (n, badge) => {
     };
 };
 
-// একটা ডিভাইসে পাঠায়। ফেরত দেয়: { ok, status, gone, message } — কেন ব্যর্থ হলো সেটাও জানা যায়
+// Sends to a single device. Returns: { ok, status, gone, message } — includes failure reason
 const sendOne = async (sub, payload, alert) => {
     try {
         await wp.sendNotification(
@@ -120,7 +120,7 @@ const sendOne = async (sub, payload, alert) => {
         return { ok: true, status: 201, gone: false, message: "" };
     } catch (error) {
         const status = error?.statusCode || 0;
-        // ডিভাইস আর নেই (অ্যাপ মুছে ফেলা / permission বন্ধ) — তালিকা থেকে সরিয়ে দেওয়া
+        // Device is gone (app uninstalled / permission revoked) — remove from list
         const gone = status === 404 || status === 410;
         if (gone) {
             await PushSubscription.deleteOne({ _id: sub._id }).catch(() => {});
@@ -136,7 +136,7 @@ const sendOne = async (sub, payload, alert) => {
     }
 };
 
-// সব ফলাফলের তালিকা ফেরত দেয় (সফল + ব্যর্থ)
+// Returns the list of all results (succeeded + failed)
 const inBatches = async (items, size, fn) => {
     const out = [];
     for (let i = 0; i < items.length; i += size) {
@@ -145,7 +145,7 @@ const inBatches = async (items, size, fn) => {
     return out;
 };
 
-// তৈরি হওয়া Notification গুলোর প্রতিটা ডিভাইসে push পাঠায়। ফেরত দেয়: কতগুলো ডিভাইসে পৌঁছাল
+// Sends push notifications to every device for the created Notifications. Returns: number of devices reached
 export const pushNotifications = async docs => {
     try {
         if (!docs?.length || !(await init())) return 0;

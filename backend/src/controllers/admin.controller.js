@@ -30,7 +30,7 @@ const loadTarget = async (req, id) => {
     return target;
 };
 
-// ১. Stats (Admin + Super Admin)
+// 1. Stats (Admin + Super Admin)
 const getAdminStats = asyncHandler(async (req, res) => {
     const [totalUsers, totalAdmins, blockedUsers, totalApiKeys, totalEmails, pendingApprovals] =
         await Promise.all([
@@ -53,7 +53,7 @@ const getAdminStats = asyncHandler(async (req, res) => {
     );
 });
 
-// ২. সব ইউজার (Admin + Super Admin)
+// 2. All users (Admin + Super Admin)
 const getAdminUsers = asyncHandler(async (req, res) => {
     const filter = {};
     if (req.query.role === "admin" || req.query.role === "user") filter.role = req.query.role;
@@ -63,7 +63,7 @@ const getAdminUsers = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, users, "All users fetched successfully"));
 });
 
-// ৩. Block / Unblock (সাধারণ ইউজার: সরাসরি। অন্য Admin: Super Admin এর permission)
+// 3. Block / Unblock (regular user: directly; another Admin: requires Super Admin permission)
 const toggleBlockUser = asyncHandler(async (req, res) => {
     const target = await loadTarget(req, req.params.id);
 
@@ -75,7 +75,7 @@ const toggleBlockUser = asyncHandler(async (req, res) => {
     }
 
     target.isBlocked = wanted;
-    if (wanted) target.refreshToken = undefined; // block হলে সাথে সাথে session শেষ
+    if (wanted) target.refreshToken = undefined; // Terminate session immediately when blocked
     await target.save({ validateBeforeSave: false });
     if (wanted)
         await User.updateOne({ _id: target._id }, { $set: { refreshSessions: [] } });
@@ -99,7 +99,7 @@ const toggleBlockUser = asyncHandler(async (req, res) => {
     );
 });
 
-// ৪. User delete (সাধারণ ইউজার: সরাসরি। অন্য Admin: Super Admin এর permission)
+// 4. Delete user (regular user: directly; another Admin: requires Super Admin permission)
 const deleteUser = asyncHandler(async (req, res) => {
     const target = await loadTarget(req, req.params.id);
 
@@ -128,7 +128,7 @@ const deleteUser = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, { _id: target._id }, "User deleted successfully"));
 });
 
-// ৫. আগের ইউজারকে Admin বানানো (Super Admin সরাসরি / Admin permission নিয়ে)
+// 5. Promote existing user to Admin (Super Admin directly / Admin with permission)
 const makeAdmin = asyncHandler(async (req, res) => {
     const email = normEmail(req.body.targetEmail);
     if (!isEmail(email)) throw new ApiError(400, "Target email is required");
@@ -163,7 +163,7 @@ const makeAdmin = asyncHandler(async (req, res) => {
     );
 });
 
-// ৬. একদম নতুন Admin account বানানো
+// 6. Create a brand-new Admin account
 const createAdmin = asyncHandler(async (req, res) => {
     const fullName = String(req.body.fullName ?? "").trim();
     const email = normEmail(req.body.email);
@@ -217,7 +217,7 @@ const removeAdmin = asyncHandler(async (req, res) => {
     const target = await User.findOne({ email });
     if (!target) throw new ApiError(404, "User with this email not found");
 
-    await loadTarget(req, String(target._id)); // self / super admin চেক
+    await loadTarget(req, String(target._id)); // Self / super admin check
     if (target.role !== "admin") throw new ApiError(409, "User is not an admin");
 
     await authorizeExtra(req, "remove_admin", String(target._id));
@@ -237,7 +237,7 @@ const removeAdmin = asyncHandler(async (req, res) => {
     );
 });
 
-// regex এ ব্যবহারের আগে বিশেষ চিহ্ন escape (search injection আটকাতে)
+// Escape special characters before using in regex (prevents search injection)
 const escapeRegex = v => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const pageParams = query => {
@@ -246,7 +246,7 @@ const pageParams = query => {
     return { limit, page, skip: (page - 1) * limit };
 };
 
-// ৮. সব ইউজারের email + API key ও OTP Studio key তালিকা (শুধু নাম ও সংখ্যা — আসল key কখনো দেখানো হবে না)
+// 8. List of all users' emails + API keys and OTP Studio keys (names and counts only — raw keys are never exposed)
 const getUserDirectory = asyncHandler(async (req, res) => {
     const { limit, page, skip } = pageParams(req.query);
     const q = String(req.query.q ?? "").trim().slice(0, 60);
@@ -362,7 +362,7 @@ const getUserDirectory = asyncHandler(async (req, res) => {
     );
 });
 
-// ৯. সব ইউজারের login history (IP + সময়) — নতুনটা আগে (Admin + Super Admin)
+// 9. All users' login history (IP + timestamp) — newest first (Admin + Super Admin)
 const getLoginHistory = asyncHandler(async (req, res) => {
     const { limit, page, skip } = pageParams(req.query);
     const q = String(req.query.q ?? "").trim().slice(0, 60);
@@ -376,7 +376,7 @@ const getLoginHistory = asyncHandler(async (req, res) => {
         match.$or = [{ fullName: rx }, { username: rx }, { email: rx }, { "loginHistory.ipAddress": rx }];
     }
 
-    // search IP দিয়ে হলে শুধু মিলে যাওয়া IP এর এন্ট্রি দেখানো
+    // When searching by IP, show only matching IP entries
     const ipRx = q ? new RegExp(escapeRegex(q), "i") : null;
 
     const [result] = await User.aggregate([
@@ -437,7 +437,7 @@ const getLoginHistory = asyncHandler(async (req, res) => {
         );
 });
 
-// ১০. সব ইউজারের পাঠানো/পাওয়া email (Admin + Super Admin) — IP, sender, message সহ
+// 10. All users' sent/received emails (Admin + Super Admin) — including IP, sender, and message
 const getAllEmails = asyncHandler(async (req, res) => {
     const { limit, page, skip } = pageParams(req.query);
     const q = String(req.query.q ?? "").trim().slice(0, 60);
@@ -508,7 +508,7 @@ const getAllEmails = asyncHandler(async (req, res) => {
 });
 
 
-// ১১. অ্যাডভান্সড অ্যানালিটিক্স — গ্রাফ, ট্রেন্ড, টপ ইউজার/কি ও স্মার্ট ইনসাইটস (Admin + Super Admin)
+// 11. Advanced analytics — charts, trends, top users/keys, and smart insights (Admin + Super Admin)
 const getAdminAnalytics = asyncHandler(async (req, res) => {
     const rawDays = parseInt(req.query.days, 10);
     const days = [7, 14, 30, 90].includes(rawDays) ? rawDays : 30;
@@ -837,7 +837,7 @@ const getAdminAnalytics = asyncHandler(async (req, res) => {
     );
 });
 
-// ১২. ডেডিকেটেড ইমেইল সেন্ড অ্যানালিটিক্স — প্রথম থেকে বর্তমান সব ইমেইল + OTP Studio দৈনিক গড় ও গ্রাফ (শুধু Admin)
+// 12. Dedicated email send analytics — all-time emails + OTP Studio daily average and charts (Admin only)
 const getEmailSendAnalytics = asyncHandler(async (req, res) => {
     const rawRange = String(req.query.days ?? "30").trim().toLowerCase();
     const isAll = rawRange === "all";
@@ -1214,7 +1214,7 @@ const getEmailSendAnalytics = asyncHandler(async (req, res) => {
     );
 });
 
-// সেন্ট্রাল OTP রেট-লিমিট সেটিংস দেখা ও আপডেট করা (Admin + Super Admin, redeploy ছাড়াই)
+// View and update central OTP rate-limit settings (Admin + Super Admin, without redeploying)
 const getOtpRateLimits = asyncHandler(async (req, res) => {
     const settings = await getOtpLimitSettings({ fresh: true });
     return res.status(200).json(

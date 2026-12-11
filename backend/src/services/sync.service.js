@@ -7,11 +7,11 @@ import {
     logSyncConfigStatus
 } from "./syncConfig.js";
 
-// Sync Business Messaging API ক্লায়েন্ট (OTP, Notification DM ও Sync অ্যাকাউন্ট চেক)
+// Sync Business Messaging API client (OTP, Notification DM, and Sync account check)
 export const isSyncConfigured = () => getSyncConfig().configured;
 export { getSyncConfigStatus, logSyncConfigStatus };
 
-// ১) এই ইমেইলে Sync অ্যাকাউন্ট আছে কিনা চেক (থাকলে ফ্রন্টএন্ডে Sync + Gmail দুটো অপশন দেখাবে)
+// 1) Check if this email has a Sync account (if so, frontend shows both Sync + Gmail options)
 export const checkSyncRecipient = async email => {
     const { apiUrl, apiKey } = getSyncConfig();
     const clean = String(email || "").trim().toLowerCase();
@@ -39,7 +39,7 @@ export const checkSyncRecipient = async email => {
     }
 };
 
-// ২) Sync DM-এ OTP কার্ড পাঠানো
+// 2) Send OTP card via Sync DM
 export const sendSyncOtp = async ({
     email,
     code,
@@ -79,7 +79,7 @@ export const sendSyncOtp = async ({
     }
 };
 
-// ---- Sync কার্ডের টেমপ্লেট ----
+// ---- Sync card template ----
 const SYNC_TAGS = {
     email_received: "New Email",
     welcome: "Welcome",
@@ -120,7 +120,7 @@ export const buildSyncCard = ({ type, title, body, alert = false }) => {
     return { title: cleanTitle.slice(0, 80), text: text.slice(0, 500), tag };
 };
 
-// ৩) যেকোনো Notification / Alert Sync DM-এ পাঠানো (মূল কাজ কখনো আটকাবে না)
+// 3) Send any Notification / Alert via Sync DM (never blocks the main task)
 export const sendSyncNotification = async ({
     email,
     title,

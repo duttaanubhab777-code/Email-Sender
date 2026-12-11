@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getSyncCardThemes } from "../../../services/api";
 
-// মডিউল লেভেলে ক্যাশ (একবার লোড হলে বারবার রিকোয়েস্ট যাবে না)
+// Module-level cache (avoids repeated requests once loaded)
 let cachedCataloguePromise = null;
 
 const fetchSyncThemesOnce = () => {
@@ -13,7 +13,7 @@ const fetchSyncThemesOnce = () => {
     return cachedCataloguePromise;
 };
 
-// OTP Studio-র Theme পিকারের নিচে Sync কার্ড থিম স্ট্যাটাস (accent swatch, version ও deprecation নোটিশ)
+// Sync card theme status below OTP Studio's Theme picker (accent swatch, version, and deprecation notice)
 export default function SyncThemeBadge({ themeId }) {
     const [catalogue, setCatalogue] = useState(null);
 
