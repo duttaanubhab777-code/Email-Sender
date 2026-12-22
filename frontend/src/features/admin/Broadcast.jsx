@@ -1,12 +1,12 @@
 import { useState } from "react";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../components/Toast";
 import Icon from "../../components/Icons";
 import AlertPopup from "../../components/AlertPopup";
 import ConfirmModal from "../../components/ui/ConfirmModal";
 import { Badge, Callout, Empty, ErrorState, Skeleton } from "../../components/ui/Bits";
-import { getBroadcasts, getPushConfig, sendBroadcast } from "../../services/api";
+import { sendBroadcast } from "../../services/api";
 import { EMAIL_RE, fmtDateTime, fmtNum, timeAgo } from "../../lib/format";
 import "../../styles/Notify.css";
 
@@ -34,8 +34,8 @@ export default function Broadcast() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
-    const history = useAsync(signal => getBroadcasts(signal), []);
-    const push = useAsync(() => getPushConfig().catch(() => null), []);
+    const history = useApiData("broadcasts");
+    const push = useApiData("pushConfig");
 
     const emailOk = audience !== "user" || EMAIL_RE.test(targetEmail.trim());
     const ready = title.trim().length >= 3 && message.trim().length >= 3 && emailOk;

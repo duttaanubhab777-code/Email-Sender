@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { getAdminEmailAnalytics } from "../../services/api";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import CountUp from "../../components/CountUp";
 import Icon from "../../components/Icons";
 import { HourlyHeatmapChart, MiniSparkline } from "../../components/admin/AdminCharts";
@@ -27,10 +26,7 @@ const RANGES = [
 export default function AdminEmailAnalytics() {
     const [range, setRange] = useState(30);
 
-    const { data, loading, error, reload } = useAsync(
-        signal => getAdminEmailAnalytics(range, signal),
-        [range]
-    );
+    const { data, loading, error, reload } = useApiData("emailAnalytics", range);
 
     if (loading && !data) {
         return (

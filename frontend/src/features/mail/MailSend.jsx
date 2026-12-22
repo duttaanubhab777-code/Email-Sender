@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getApiKeys, getSyncCardThemes, sendMailRaw, updateApiKeyTheme } from "../../services/api";
-import useAsync from "../../hooks/useAsync";
+import { getSyncCardThemes, sendMailRaw, updateApiKeyTheme } from "../../services/api";
+import useApiData from "../../hooks/useApiData";
 import { useToast } from "../../components/Toast";
 import { useTheme } from "../../context/ThemeContext";
 import Icon from "../../components/Icons";
@@ -145,10 +145,7 @@ export default function MailSend() {
     const toast = useToast();
     const { theme } = useTheme();
     const [params] = useSearchParams();
-    const { data, loading, error, reload } = useAsync(
-        signal => getApiKeys(signal),
-        []
-    );
+    const { data, loading, error, reload } = useApiData("apiKeys");
     const keys = useMemo(() => data || [], [data]);
 
     const [keyId, setKeyId] = useState(params.get("key") || "");

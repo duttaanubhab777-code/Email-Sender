@@ -1,14 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-    deleteUserById,
-    getAdminUsers,
-    makeAdmin,
-    removeAdmin,
-    setUserBlocked
-} from "../../services/api";
+import { deleteUserById, makeAdmin, removeAdmin, setUserBlocked } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import useExtra from "../../hooks/useExtra";
 import { useToast } from "../../components/Toast";
 import Avatar from "../../components/Avatar";
@@ -39,10 +33,7 @@ export default function AdminUsers() {
     const { user: me } = useAuth();
     const toast = useToast();
     const extra = useExtra();
-    const { data, loading, error, reload, setData } = useAsync(
-        signal => getAdminUsers(signal),
-        []
-    );
+    const { data, loading, error, reload, setData } = useApiData("adminUsers");
     const [q, setQ] = useState("");
     const [filter, setFilter] = useState("all");
     const [sel, setSel] = useState(null);

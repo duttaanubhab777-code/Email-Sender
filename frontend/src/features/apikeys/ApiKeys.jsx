@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { createApiKey, deleteApiKey, getApiKeys, getOtpApps } from "../../services/api";
-import useAsync from "../../hooks/useAsync";
+import { createApiKey, deleteApiKey } from "../../services/api";
+import useApiData from "../../hooks/useApiData";
 import { useToast } from "../../components/Toast";
 import Icon from "../../components/Icons";
 import ConfirmModal from "../../components/ui/ConfirmModal";
@@ -17,13 +17,10 @@ import { fmtDate, fmtNum, maskKey } from "../../lib/format";
 
 export default function ApiKeys() {
     const toast = useToast();
-    const { data, loading, error, reload, setData } = useAsync(
-        signal => getApiKeys(signal),
-        []
-    );
+    const { data, loading, error, reload, setData } = useApiData("apiKeys");
     const [name, setName] = useState("");
     const [creating, setCreating] = useState(false);
-    const otpAppsReq = useAsync(signal => getOtpApps(signal).catch(() => []), []);
+    const otpAppsReq = useApiData("otpApps");
     const otpApps = Array.isArray(otpAppsReq.data) ? otpAppsReq.data : [];
     const [shown, setShown] = useState({});
     const [otpShown, setOtpShown] = useState({});

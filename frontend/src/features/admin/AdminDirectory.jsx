@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import {
-    getAdminDirectory,
-    getAdminEmails,
-    getAdminLoginHistory
-} from "../../services/api";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import Avatar from "../../components/Avatar";
 import Icon from "../../components/Icons";
 import EmailDetailDrawer from "../../components/ui/EmailDetail";
@@ -72,20 +67,7 @@ export default function AdminDirectory() {
     // Reset to page 1 when tab or search changes
     useEffect(() => setPage(1), [tab, search, status]);
 
-    const { data, loading, error, reload } = useAsync(
-        signal => {
-            const params = { page, limit: PAGE_SIZE };
-            if (search) params.q = search;
-            if (tab === "emails") {
-                if (status !== "all") params.status = status;
-                return getAdminEmails(params, signal);
-            }
-            return tab === "keys"
-                ? getAdminDirectory(params, signal)
-                : getAdminLoginHistory(params, signal);
-        },
-        [tab, search, page, status]
-    );
+    const { data, loading, error, reload } = useApiData("directory", { tab, search, page, status, limit: PAGE_SIZE });
 
     const items = data?.items ?? [];
     const total = data?.total ?? 0;

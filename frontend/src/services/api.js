@@ -97,6 +97,9 @@ function refreshSession() {
     return refreshing;
 }
 
+// Tells the Redux cache (store/index.js) that server data changed.
+const mutated = path => window.dispatchEvent(new CustomEvent("es:mutated", { detail: path }));
+
 export async function request(
     path,
     { method = "GET", body, headers = {}, signal, retry = true } = {}
@@ -170,6 +173,7 @@ export async function request(
             json
         );
     }
+    if (method !== "GET") mutated(path);
     return json?.data;
 }
 
@@ -251,6 +255,7 @@ export async function sendMailRaw(apiKey, payload) {
         };
     }
     const raw = await res.text();
+    if (res.ok) mutated("/mail/send");
     const ms = Math.round(performance.now() - started);
     let body = null;
     try {

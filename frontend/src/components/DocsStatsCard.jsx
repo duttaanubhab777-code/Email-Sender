@@ -1,5 +1,5 @@
-import { DOCS_URL, getDocsStats } from "../services/api";
-import useAsync from "../hooks/useAsync";
+import { DOCS_URL } from "../services/api";
+import useApiData from "../hooks/useApiData";
 import CountUp from "./CountUp";
 import Icon from "./Icons";
 import "../styles/DocsStats.css";
@@ -13,10 +13,7 @@ const short = iso =>
 
 // GET /docs/stats — Admin + Super Admin only. Anyone can view/download the book (/docs), but stats are restricted here.
 export default function DocsStatsCard() {
-    const { data, loading, error, reload } = useAsync(
-        signal => getDocsStats(signal),
-        []
-    );
+    const { data, loading, error, reload } = useApiData("docsStats");
 
     const days = data?.days ?? [];
     const peak = Math.max(1, ...days.map(d => d.count));

@@ -1,18 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import Icon from "../../components/Icons";
 import NotificationItem from "../../components/NotificationItem";
 import { PushCard } from "../../components/PushControls";
 import { Empty, ErrorState, PageHead, Skeleton } from "../../components/ui/Bits";
 import { useNotifications } from "../../context/NotificationContext";
 import { useToast } from "../../components/Toast";
-import {
-    deleteNotification,
-    getNotifications,
-    markAllNotificationsRead,
-    markNotificationRead
-} from "../../services/api";
+import { deleteNotification, markAllNotificationsRead, markNotificationRead } from "../../services/api";
 import { fmtNum } from "../../lib/format";
 
 const PAGE_SIZE = 15;
@@ -27,10 +22,7 @@ export default function Notifications() {
 
     useEffect(() => setPage(1), [filter]);
 
-    const { data, loading, error, reload, setData } = useAsync(
-        signal => getNotifications({ filter, page, limit: PAGE_SIZE }, signal),
-        [filter, page]
-    );
+    const { data, loading, error, reload, setData } = useApiData("notifications", { filter, page, limit: PAGE_SIZE });
     const items = data?.items ?? [];
     const totalPages = data?.totalPages ?? 1;
 

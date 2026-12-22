@@ -90,7 +90,10 @@ if (HAS_FRONTEND) {
             index: false,
             setHeaders: (res, file) => {
                 if (file.includes(`${path.sep}assets${path.sep}`)) {
-                    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+                    res.setHeader(
+                        "Cache-Control",
+                        "public, max-age=31536000, immutable"
+                    );
                 } else {
                     // Avoid caching sw.js, the manifest, and icons so updates are available after a new deployment.
                     res.setHeader("Cache-Control", "no-cache");

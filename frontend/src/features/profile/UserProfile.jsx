@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
-import {
-    changePassword,
-    checkUsername,
-    getCurrentUser,
-    updateAccount,
-    updateAvatar
-} from "../../services/api";
-import useAsync from "../../hooks/useAsync";
+import { changePassword, checkUsername, updateAccount, updateAvatar } from "../../services/api";
+import useApiData from "../../hooks/useApiData";
 import { useToast } from "../../components/Toast";
 import Avatar from "../../components/Avatar";
 import Icon from "../../components/Icons";
@@ -424,10 +418,7 @@ function PasswordCard({ toast }) {
 // ---------- login history: visible only to Admin / Super Admin ----------
 function LoginHistory() {
     // /users/current-user returns loginHistory only for admins (select: false field)
-    const { data, loading, error, reload } = useAsync(
-        () => getCurrentUser(),
-        []
-    );
+    const { data, loading, error, reload } = useApiData("me");
     const rows = useMemo(
         () => [...(data?.loginHistory || [])].reverse(),
         [data]

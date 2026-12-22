@@ -3,13 +3,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Icon from "./Icons";
 import NotificationItem from "./NotificationItem";
 import { Skeleton } from "./ui/Bits";
-import useAsync from "../hooks/useAsync";
+import useApiData from "../hooks/useApiData";
 import { useNotifications } from "../context/NotificationContext";
-import {
-    getNotifications,
-    markAllNotificationsRead,
-    markNotificationRead
-} from "../services/api";
+import { markAllNotificationsRead, markNotificationRead } from "../services/api";
 
 // Top bar bell: unread count badge + latest notifications dropdown
 export default function NotificationBell() {
@@ -19,13 +15,7 @@ export default function NotificationBell() {
     const navigate = useNavigate();
     const { pathname } = useLocation();
 
-    const { data, loading, error, setData } = useAsync(
-        signal =>
-            open
-                ? getNotifications({ limit: 8 }, signal)
-                : Promise.resolve(null),
-        [open, unread]
-    );
+    const { data, loading, error, setData } = useApiData("notifications", { limit: 8 }, { skip: !open });
     const items = data?.items ?? [];
 
     useEffect(() => setOpen(false), [pathname]);

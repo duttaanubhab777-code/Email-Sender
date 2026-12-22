@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { getAdminAnalytics, getAdminStats } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import Avatar from "../../components/Avatar";
 import CountUp from "../../components/CountUp";
 import DocsStatsCard from "../../components/DocsStatsCard";
@@ -26,62 +25,13 @@ const RANGES = [
     { days: 90, label: "90D" }
 ];
 
-// Graceful fallback if older backend doesn't have /admin/analytics yet
-async function fetchAnalyticsWithFallback(days, signal) {
-    try {
-        return await getAdminAnalytics(days, signal);
-    } catch (err) {
-        if (err?.name === "AbortError") throw err;
-        const s = await getAdminStats(signal);
-        return {
-            rangeDays: days,
-            fallback: true,
-            summary: {
-                totalUsers: s.totalUsers ?? 0,
-                totalAdmins: s.totalAdmins ?? 0,
-                blockedUsers: s.blockedUsers ?? 0,
-                activeUsers: Math.max(0, (s.totalUsers ?? 0) - (s.blockedUsers ?? 0)),
-                totalApiKeys: s.totalApiKeys ?? 0,
-                activeApiKeys: s.totalApiKeys ?? 0,
-                totalEmails: s.totalEmails ?? 0,
-                pendingApprovals: s.pendingApprovals ?? 0,
-                emailsInRange: s.totalEmails ?? 0,
-                emailGrowthPct: 0,
-                newUsersInRange: 0,
-                userGrowthPct: 0,
-                deliveryRate: 100,
-                failureRate: 0,
-                avgEmailsPerUser:
-                    s.totalUsers > 0 ? Math.round((s.totalEmails / s.totalUsers) * 10) / 10 : 0,
-                peakDay: { date: null, count: 0 },
-                peakHour: { hour: 0, count: 0 }
-            },
-            statusBreakdown: { sent: s.totalEmails ?? 0, failed: 0, pending: 0 },
-            emailSeries: [],
-            userSeries: [],
-            hourlyActivity: Array.from({ length: 24 }, (_, h) => ({
-                hour: h,
-                label: `${String(h).padStart(2, "0")}:00`,
-                count: 0
-            })),
-            topSenders: [],
-            topApiKeys: [],
-            recentEmails: [],
-            recentLogins: [],
-            insights: []
-        };
-    }
-}
 
 export default function AdminDashboard() {
     const { user } = useAuth();
     const isSuper = !!user?.isSuperAdmin;
     const [days, setDays] = useState(30);
 
-    const { data, loading, error, reload } = useAsync(
-        signal => fetchAnalyticsWithFallback(days, signal),
-        [days]
-    );
+    const { data, loading, error, reload } = useApiData("analytics", days);
 
     if (loading && !data) {
         return (

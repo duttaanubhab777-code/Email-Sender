@@ -17,6 +17,8 @@ import {
     getUnreadCount
 } from "../services/api";
 import { registerSW, syncPush } from "../lib/push";
+import { store } from "../store";
+import { api } from "../store/api";
 
 const NotificationContext = createContext(null);
 const POLL_MS = 20_000;
@@ -68,6 +70,9 @@ export function NotificationProvider({ children }) {
             const before = prev.current;
             prev.current = unreadCount;
             setUnreadState(unreadCount);
+            // Something changed on the server: refresh open lists right away
+            if (before !== null && unreadCount !== before)
+                store.dispatch(api.util.invalidateTags(["Notifications", "Approvals", "Dashboard"]));
 
             // Queue incoming Admin notices for the popup
             if (pendingAlerts > alertsRef.current.length) loadAlerts();

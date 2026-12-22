@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-    approveApproval,
-    denyApproval,
-    getAdminUsers,
-    listApprovals
-} from "../../services/api";
+import { approveApproval, denyApproval } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import { useToast } from "../../components/Toast";
 import Icon from "../../components/Icons";
 import Modal from "../../components/ui/Modal";
@@ -48,17 +43,7 @@ export default function Approvals() {
     const toast = useToast();
     const isSuper = !!user?.isSuperAdmin;
     const [status, setStatus] = useState(isSuper ? "pending" : "");
-    const { data, loading, error, reload } = useAsync(
-        async signal => {
-            const [list, users] = await Promise.all([
-                listApprovals(status, signal),
-                // Resolve user id to name (non-fatal if not found)
-                getAdminUsers(signal).catch(() => [])
-            ]);
-            return { list, users: Array.isArray(users) ? users : [] };
-        },
-        [status]
-    );
+    const { data, loading, error, reload } = useApiData("approvals", status);
     const [approving, setApproving] = useState(null);
     const [denying, setDenying] = useState(null);
 

@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { getDashboard } from "../../services/api";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import Icon from "../../components/Icons";
 import EmailDetailDrawer from "../../components/ui/EmailDetail";
 import ActivityChart from "../../components/ActivityChart";
@@ -64,10 +63,7 @@ function DashSkeleton() {
 
 export default function Dashboard() {
     const { user } = useAuth();
-    const { data, loading, error, reload } = useAsync(
-        signal => getDashboard(signal),
-        []
-    );
+    const { data, loading, error, reload } = useApiData("dashboard");
     const [range, setRange] = useState(14);
     const [chartFilter, setChartFilter] = useState("all"); // all | contact | otp | sync | otp_email
     const [q, setQ] = useState("");

@@ -1,15 +1,8 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import {
-    getKillOptions,
-    killConfirm,
-    killExecute,
-    killResendOtp,
-    killStart,
-    killVerifyOtp
-} from "../../services/api";
+import { killConfirm, killExecute, killResendOtp, killStart, killVerifyOtp } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import useCooldown from "../../hooks/useCooldown";
 import useExtra from "../../hooks/useExtra";
 import { useToast } from "../../components/Toast";
@@ -90,7 +83,7 @@ export default function KillSwitch() {
         loading,
         error,
         reload
-    } = useAsync(() => getKillOptions(), []);
+    } = useApiData("killOptions");
     const saved = readStore();
     const [stage, setStage] = useState(saved?.stage || "setup");
     const [session, setSession] = useState(saved?.session || null);

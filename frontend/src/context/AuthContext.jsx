@@ -8,6 +8,7 @@ import {
 } from "react";
 import { getCurrentUser, loginUser, logoutUser } from "../services/api";
 import { detachDevice } from "../lib/push";
+import { clearCache } from "../store";
 
 const AuthContext = createContext(null);
 
@@ -47,6 +48,7 @@ export function AuthProvider({ children }) {
     }, []);
 
     const signIn = useCallback(u => {
+        clearCache();
         setJustLoggedOut(false);
         setUser(u);
     }, []);
@@ -66,6 +68,7 @@ export function AuthProvider({ children }) {
             await detachDevice();
             await logoutUser();
         } finally {
+            clearCache();
             setJustLoggedOut(true);
             setUser(null);
         }

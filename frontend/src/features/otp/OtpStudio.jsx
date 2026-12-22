@@ -2,23 +2,9 @@ import SyncThemeBadge from "./components/SyncThemeBadge.jsx";
 import SyncDmLivePreview from "./components/SyncDmLivePreview.jsx";
 import { Link } from "react-router-dom";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import {
-    OTP_API_BASE,
-    OTP_DOCS_URL,
-    autoGenerateOtpTemplate,
-    createOtpApp,
-    createTestOtpSession,
-    deleteOtpApp,
-    getOtpAppLogs,
-    getOtpApps,
-    rotateOtpAppKey,
-    testSendOtpApp,
-    testVerifyOtpApp,
-    updateOtpApp,
-    updateOtpTemplate
-} from "../../services/api";
+import { OTP_API_BASE, autoGenerateOtpTemplate, createOtpApp, createTestOtpSession, deleteOtpApp, rotateOtpAppKey, testSendOtpApp, testVerifyOtpApp, updateOtpApp, updateOtpTemplate } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import useAsync from "../../hooks/useAsync";
+import useApiData from "../../hooks/useApiData";
 import { useToast } from "../../components/Toast";
 import Icon from "../../components/Icons";
 import CountUp from "../../components/CountUp";
@@ -111,10 +97,7 @@ export default function OtpStudio() {
     }, []);
     const { user } = useAuth();
     const toast = useToast();
-    const { data, loading, error, reload, setData } = useAsync(
-        signal => getOtpApps(signal),
-        []
-    );
+    const { data, loading, error, reload, setData } = useApiData("otpApps");
 
     const apps = useMemo(() => (Array.isArray(data) ? data : []), [data]);
     const [selectedId, setSelectedId] = useState(null);
@@ -2272,10 +2255,7 @@ function BrandKeyTab({ app, onUpdated, onDeleted, toast }) {
 // 5. Logs & Analytics Tab
 // =========================================================================
 function LogsStatsTab({ app }) {
-    const { data, loading, error, reload } = useAsync(
-        signal => getOtpAppLogs(app._id, signal),
-        [app._id]
-    );
+    const { data, loading, error, reload } = useApiData("otpLogs", app._id);
 
     const stats = data?.stats || app.stats || {};
     const items = data?.items || [];
