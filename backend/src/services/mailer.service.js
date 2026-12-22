@@ -102,7 +102,7 @@ const sendViaRelay = async ({ to, subject, html, fromName, replyTo }) => {
         /* The relay returned a non-JSON (HTML) error page instead. */
     }
     if (!res.ok || data?.ok !== true) {
-        const reason = data?.error || (res.status === 404 ? "relay URL ভুল (শেষে /send আছে?)" : text);
+        const reason = data?.error || (res.status === 404 ? "Incorrect relay URL (does it end with /send?)" : text);
         throw new Error(`Relay ${res.status}: ${String(reason).slice(0, 200)}`);
     }
 };
@@ -129,10 +129,10 @@ export const mailProvider = () => {
 export const mailConfigProblem = () => {
     const p = mailProvider();
     if (p === "relay" && (!process.env.MAIL_RELAY_URL?.trim() || !process.env.MAIL_RELAY_SECRET?.trim()))
-        return "MAIL_PROVIDER=relay কিন্তু MAIL_RELAY_URL / MAIL_RELAY_SECRET দেওয়া নেই";
-    if (p === "brevo" && !process.env.BREVO_API_KEY?.trim()) return "MAIL_PROVIDER=brevo কিন্তু BREVO_API_KEY নেই";
+        return "MAIL_PROVIDER=relay but MAIL_RELAY_URL / MAIL_RELAY_SECRET is not set";
+    if (p === "brevo" && !process.env.BREVO_API_KEY?.trim()) return "MAIL_PROVIDER=brevo but BREVO_API_KEY is not set";
     if (p === "smtp" && (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS))
-        return "কোনো mail provider সেট করা নেই (MAIL_RELAY_URL বা BREVO_API_KEY বা SMTP_*)";
+        return "No mail provider is configured (set MAIL_RELAY_URL, BREVO_API_KEY or SMTP_*)";
     return null;
 };
 

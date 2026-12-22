@@ -1,25 +1,25 @@
-# Vercel receiver — শুধু "ফর্ম থেকে মেসেজ গ্রহণ"
+# Vercel receiver: handles only "receiving messages from forms"
 
 ```
-ইউজারের সাইটের ফর্ম ──► Vercel (এই ফোল্ডার) ──► MongoDB (pending) ──► 202
-                              └─ response এর পরে ──► PythonAnywhere ──► Gmail
-OTP / notification / বাকি ইমেইল: Render ──► PythonAnywhere ──► Gmail (আগের মতোই)
+Form on the user's site ──► Vercel (this folder) ──► MongoDB (pending) ──► 202
+                              └─ after the response ──► PythonAnywhere ──► Gmail
+OTP / notification / other email: Render ──► PythonAnywhere ──► Gmail (unchanged)
 ```
 
-## Vercel সেটিং
+## Vercel settings
 - **Root Directory = `vercel-receiver`**
-- Application Preset = **Other** (build `echo skip` vercel.json এ দেওয়া আছে)
-- Environment Variables (Render এর মানগুলোই হুবহু):
+- Application Preset = **Other** (the `echo skip` build command is set in vercel.json)
+- Environment Variables (use exactly the same values as on Render):
   `MONGODB_URI`, `MAIL_PROVIDER=relay`, `MAIL_RELAY_URL`, `MAIL_RELAY_SECRET`,
-  **`SYNC_API_KEY`** (+ ঐচ্ছিক `SYNC_API_URL`) — এটা না দিলে ফর্মের মেইল এলে Sync DM যায় না।
-  Vercel আর Render এর environment আলাদা, তাই এটা এখানেও আলাদা করে বসাতে হবে।
-  (ফোনের notification চাইলে `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`)
+  **`SYNC_API_KEY`** (+ optional `SYNC_API_URL`): without it, no Sync DM is sent when a form email arrives.
+  Vercel and Render have separate environments, so it must be set here as well.
+  (For phone notifications, also add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`)
 
-## পরীক্ষা
-`https://YOUR.vercel.app/api/v1/mail/ping` → খালি পেজ (204)
+## Testing
+`https://YOUR.vercel.app/api/v1/mail/ping` → blank page (204)
 
-## মনে রাখো
-- `src/` এর ফাইলগুলো `backend/src/` থেকে কপি করা (models, mail service)। backend এ এগুলো বদলালে এখানেও একই বদল করো।
-- Rate limit DB ভিত্তিক (প্রতি IP+key প্রতি মিনিটে ২০); Kill switch চালু থাকলে 503।
-- Vercel Hobby plan শুধু non-commercial কাজের জন্য।
-- ইউজারের ফর্মের ঠিকানা: `https://YOUR.vercel.app/api/v1/mail/send`
+## Keep in mind
+- The files in `src/` are copied from `backend/src/` (models, mail service). If you change them in the backend, make the same change here.
+- Rate limiting is database-backed (20 per minute per IP+key); returns 503 while the kill switch is active.
+- The Vercel Hobby plan is for non-commercial use only.
+- Endpoint for the user's form: `https://YOUR.vercel.app/api/v1/mail/send`

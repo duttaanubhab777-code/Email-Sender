@@ -1,93 +1,93 @@
-# Backend API — নতুন/পরিবর্তিত অংশ
+# Backend API: New and Changed Sections
 
-সব response: `{ statusCode, success, message, data }`। Error: `{ statusCode, success:false, message, errors }`।
-OTP: ৬ সংখ্যা, ১০ মিনিট মেয়াদ, ৫ বার ভুল করলে বাতিল, resend ৩০ সেকেন্ড পর (429 + `Retry-After`)।
+All responses: `{ statusCode, success, message, data }`. Errors: `{ statusCode, success:false, message, errors }`.
+OTP: 6 digits, valid for 10 minutes, invalidated after 5 wrong attempts, resend after 30 seconds (429 + `Retry-After`).
 
-## Auth (`/api/v1/users`) — OTP শুধু register, forgot password আর kill switch এ
-| Method | Path | Body | কাজ |
+## Auth (`/api/v1/users`): OTP is used only for registration, forgot password and the kill switch
+| Method | Path | Body | Purpose |
 |---|---|---|---|
-| POST | /register (multipart) | fullName, email, password, username?, avatar? | OTP পাঠায়। username না দিলে @ এর আগের অংশ |
-| POST | /register/verify | email, otp | account তৈরি + login |
-| POST | /login | identifier (email/username), password | সরাসরি token দেয় (OTP নেই) |
-| POST | /forgot-password | email | OTP পাঠায় (email থাকুক বা না থাকুক একই উত্তর) |
-| POST | /forgot-password/reset | email, otp, newPassword | password বদলায়, সব session শেষ |
-| POST | /otp/resend | purpose (register/forgot_password), email | নতুন OTP (৩০ সেকেন্ড পর) |
-| GET | /check-username?username=x / ?email=x@y.com | | available কিনা / suggested username |
-| PATCH | /update-account | fullName?, username? | username বদলানো যাবে |
+| POST | /register (multipart) | fullName, email, password, username?, avatar? | Sends an OTP. If username is omitted, the part before @ is used |
+| POST | /register/verify | email, otp | Creates the account and logs in |
+| POST | /login | identifier (email/username), password | Returns tokens directly (no OTP) |
+| POST | /forgot-password | email | Sends an OTP (same response whether or not the email exists) |
+| POST | /forgot-password/reset | email, otp, newPassword | Changes the password and ends all sessions |
+| POST | /otp/resend | purpose (register/forgot_password), email | New OTP (after 30 seconds) |
+| GET | /check-username?username=x / ?email=x@y.com | | Availability / suggested username |
+| PATCH | /update-account | fullName?, username? | The username can be changed |
 
 ## Roles
-- **বেসিক (Admin + Super Admin সরাসরি):** stats, users list, user block/unblock, user delete
-- **এক্সট্রা (Super Admin সরাসরি, Admin হলে approval লাগবে):** create-admin, make-admin, remove-admin, অন্য admin কে block/delete, kill switch
+- **Basic (Admin and Super Admin directly):** stats, users list, block/unblock user, delete user
+- **Extra (Super Admin directly; Admin needs approval):** create-admin, make-admin, remove-admin, block/delete another admin, kill switch
 
 ## Admin (`/api/v1/admin`)
 GET /stats · GET /users · PATCH /users/:id/block `{isBlocked?}` · DELETE /users/:id
 POST /create-admin `{fullName,email,password,username?}` · PUT /make-admin `{targetEmail}` · PUT /remove-admin `{targetEmail}`
-Admin হলে এক্সট্রা কাজে body তে `approvalId` (বা header `x-approval-id`) দিতে হবে।
+For extra actions, an Admin must send `approvalId` in the body (or the `x-approval-id` header).
 
 ## Approvals (`/api/v1/approvals`)
-- POST / `{action, target, reason?}` (Admin) — action: create_admin, make_admin (target = email); remove_admin, block_admin, delete_admin (target = user id); kill_switch (`targets: [...]`)
-- GET /?status= — Super Admin সব দেখে, Admin নিজেরগুলো
-- PATCH /:id/approve `{password}` (Super Admin) — ৩০ মিনিট, একবার ব্যবহারযোগ্য
+- POST / `{action, target, reason?}` (Admin). Actions: create_admin, make_admin (target = email); remove_admin, block_admin, delete_admin (target = user id); kill_switch (`targets: [...]`)
+- GET /?status=: a Super Admin sees all requests, an Admin sees only their own
+- PATCH /:id/approve `{password}` (Super Admin): valid for 30 minutes, single use
 - PATCH /:id/deny `{note?}` (Super Admin)
 
 ## Kill switch (`/api/v1/kill-switch`)
 1. POST /start `{password, targets:[...], approvalId? (Admin)}` → `sessionId`
-2. POST /confirm `{sessionId, answer:"yes"}` → OTP যায় (yes ছাড়া কিছু দিলে বাতিল)
-3. POST /verify-otp `{sessionId, otp}` (POST /resend-otp আছে)
-4. POST /execute `{sessionId, answer:"yes", killPassword}` → countdown শুরু
+2. POST /confirm `{sessionId, answer:"yes"}` → an OTP is sent (any answer other than yes cancels)
+3. POST /verify-otp `{sessionId, otp}` (POST /resend-otp is available)
+4. POST /execute `{sessionId, answer:"yes", killPassword}` → the countdown starts
 
-GET /options — targets: submissions, apiKeys, users, admins, media, database, code, everything।
-Countdown শুরু হলে cancel করার কোনো route নেই। পুরো সাইট 503 দেয়; শুধু `GET /api/v1/system/status` (public) খোলা থাকে:
-`{active, status, endsAt, remainingSeconds}` — frontend এটা দিয়ে timer দেখাবে।
-শেষ হলে ডিলিট চলে, তারপর system ফাঁকা অবস্থায় নতুন করে চালু (`code` ডিলিট করলে process বন্ধ হয়ে যায়)।
+GET /options. Targets: submissions, apiKeys, users, admins, media, database, code, everything.
+Once the countdown starts, there is no route to cancel it. The whole site returns 503; only `GET /api/v1/system/status` (public) stays open:
+`{active, status, endsAt, remainingSeconds}`. The frontend uses this to show the timer.
+When the countdown ends, deletion runs, then the system restarts empty (deleting `code` stops the process).
 
-## Admin: keys & login history (`/api/v1/admin`) — Admin + Super Admin দুজনেই
-- GET /directory?q=&role=&page=&limit= — সব ইউজারের email + তাদের API key (key সহ)। `q` দিয়ে নাম/email/username/API key খোঁজা যায়
+## Admin: keys and login history (`/api/v1/admin`), for both Admin and Super Admin
+- GET /directory?q=&role=&page=&limit=: every user's email and API keys (including the key values). `q` searches by name/email/username/API key
   → `{items:[{_id, fullName, username, email, role, isBlocked, apiKeys:[{name,key,isActive,usageCount}]}], total, page, limit, totalPages}`
-- GET /login-history?q=&userId=&page=&limit= — সব ইউজারের login, নতুনটা আগে (প্রতি ইউজারের সর্বশেষ ২০টা)
-  → `{items:[{userId, fullName, username, email, ipAddress, loginTime}], total, page, limit, totalPages}`। `q` দিয়ে নাম/email/IP খোঁজা যায়
+- GET /login-history?q=&userId=&page=&limit=: logins of all users, newest first (last 20 per user)
+  → `{items:[{userId, fullName, username, email, ipAddress, loginTime}], total, page, limit, totalPages}`. `q` searches by name/email/IP
 
-## Admin: সব ইউজারের email (`/api/v1/admin`) — Admin + Super Admin
-- GET /emails?q=&status=sent|failed&userId=&page=&limit= — সব ইউজারের API key দিয়ে আসা email (sender, subject, message, IP, কোন ইউজার/API key)
+## Admin: all users' emails (`/api/v1/admin`), for Admin and Super Admin
+- GET /emails?q=&status=sent|failed&userId=&page=&limit=: emails received through any user's API key (sender, subject, message, IP, user/API key)
   → `{items:[{_id, senderName, senderEmail, receiverEmail, subject, message, ipAddress, sourceUrl, status, createdAt, owner:{...}, apiKeyName}], total, sent, failed, page, limit, totalPages}`
 
-## Notifications (`/api/v1/notifications`) — লগইন করা যেকোনো ইউজার (শুধু নিজের)
+## Notifications (`/api/v1/notifications`), for any logged-in user (own notifications only)
 - GET / ?filter=all|unread&page=&limit= → `{items, total, unreadCount, page, limit, totalPages}`
-- GET /unread-count → `{unreadCount, pendingAlerts}` (ঘণ্টার ব্যাজ + পপআপে দেখানোর বাকি Admin নোটিশ)
-- PATCH /read-all — সব পড়া হয়েছে চিহ্নিত
-- PATCH /:id/read — একটা পড়া হয়েছে চিহ্নিত
-- DELETE /:id — একটা মুছে ফেলা
-কখন তৈরি হয়: email এলে (key এর মালিক + সব Admin), approval চাওয়া হলে (Super Admin), approve/deny হলে (যে চেয়েছে), নতুন ইউজার এলে (Admin), ইউজার block/unblock/delete হলে (অন্য Admin), Admin বানানো/সরানো হলে, API key তৈরি/মোছা, password বদলালে। ৬০ দিন পর নিজে থেকেই মুছে যায়।
+- GET /unread-count → `{unreadCount, pendingAlerts}` (bell badge and Admin notices still waiting to be shown as popups)
+- PATCH /read-all: marks all as read
+- PATCH /:id/read: marks one as read
+- DELETE /:id: deletes one
+Created when: an email arrives (key owner and all Admins), approval is requested (Super Admin), a request is approved/denied (the requester), a new user joins (Admins), a user is blocked/unblocked/deleted (other Admins), an Admin is added/removed, an API key is created/deleted, or a password is changed. They are removed automatically after 60 days.
 
-### Admin নোটিশ পপআপ (`alert: true` notification)
-- GET /alerts/pending → `{items}` — যেসব নোটিশে ইউজার এখনো পপআপে OK চাপেনি (পুরনোটা আগে, সর্বোচ্চ ১০)
-- PATCH /:id/ack — OK চাপা হয়েছে (পড়া + স্বীকৃত দুটোই চিহ্নিত হয়, পপআপ আর আসে না)
+### Admin notice popup (`alert: true` notification)
+- GET /alerts/pending → `{items}`: notices whose popup the user has not yet acknowledged (oldest first, up to 10)
+- PATCH /:id/ack: OK was clicked (marks the notice read and acknowledged; the popup does not reappear)
 
-### ফোনের notification bar (Web Push, VAPID)
+### Phone notification bar (Web Push, VAPID)
 - GET /push/config → `{enabled, publicKey}`
-- POST /push/subscribe — body: browser এর `PushSubscription.toJSON()` (`{endpoint, keys:{p256dh, auth}}`)। endpoint শুধু পরিচিত push service এর (FCM, Mozilla, Apple, Windows) হতে হবে
-- POST /push/unsubscribe — body: `{endpoint}` (logout / বন্ধ করার সময়, যাতে একই ফোনে অন্য ইউজার ঢুকলে আগের জনের notification না আসে)
-- POST /push/test — নিজের সব ডিভাইসে টেস্ট notification (১০ মিনিটে ৫ বার)
-প্রতিটা notification তৈরি হলেই (email, approval, ইত্যাদি) সেই ইউজারের সব ডিভাইসে নিজে থেকে push যায়, লোগো + কী হয়েছে + কেন এসেছে সহ। `.env` তে VAPID key না থাকলে শুধু push বন্ধ থাকে, বাকি সব চলে।
+- POST /push/subscribe. Body: the browser's `PushSubscription.toJSON()` (`{endpoint, keys:{p256dh, auth}}`). The endpoint must belong to a known push service (FCM, Mozilla, Apple, Windows)
+- POST /push/unsubscribe. Body: `{endpoint}` (on logout or opt-out, so the next user on the same phone does not receive the previous user's notifications)
+- POST /push/test: sends a test notification to all of your devices (5 per 10 minutes)
+Every new notification (email, approval, etc.) is automatically pushed to all of that user's devices, with the logo, what happened and why. Without VAPID keys in `.env`, only push is disabled; everything else works.
 
-## Admin: গুরুত্বপূর্ণ নোটিশ পাঠানো (`/api/v1/admin/broadcast`) — Admin + Super Admin দুজনেই সরাসরি (approval লাগে না)
-- POST /broadcast — body: `{audience: "users"|"everyone"|"admins"|"user", targetEmail?, title (৩–৮০), message (৩–৫০০)}`
-  → প্রাপক পায়: bell notification + ফোনের notification bar + screen এ ৫ সেকেন্ডের পপআপ (OK চাপা পর্যন্ত থাকে)। block করা ইউজার ও প্রেরক নিজে বাদ। ঘণ্টায় ২০টা পর্যন্ত
+## Admin: sending important notices (`/api/v1/admin/broadcast`), Admin and Super Admin directly (no approval needed)
+- POST /broadcast. Body: `{audience: "users"|"everyone"|"admins"|"user", targetEmail?, title (3–80), message (3–500)}`
+  → Recipients get a bell notification, a phone notification and a 5-second on-screen popup (which stays until OK is clicked). Blocked users and the sender are excluded. Limit: 20 per hour
   → `201 {_id, title, message, audience, recipientCount, pushSent, ...}`
-- GET /broadcast?limit= → `{items:[{..., recipientCount, pushSent, acknowledged}]}` — আগের নোটিশ, কতজন পেল, কতজন OK চাপল
-এই পপআপ **শুধু** Admin এর পাঠানো নোটিশেই আসে; সাধারণ notification এ আসে না।
+- GET /broadcast?limit= → `{items:[{..., recipientCount, pushSent, acknowledged}]}`: past notices, with how many received and acknowledged each
+This popup appears **only** for notices sent by an Admin, not for ordinary notifications.
 
-## Kill switch এর পরে স্বয়ংক্রিয় recovery
-`dropDatabase` এর পর server নিজেই সব collection + index আবার বানায় (`prepareDatabase`), rate-limit ও mail connection রিসেট করে, তারপরেই সাইট খোলে। হাতে restart লাগে না। server চালু হওয়ার সময়ও একই কাজ হয়, তাই fresh database এ deploy করলেও আলাদা কিছু করতে হয় না।
+## Automatic recovery after the kill switch
+After `dropDatabase`, the server recreates all collections and indexes (`prepareDatabase`), resets rate limits and mail connections, and only then reopens the site. No manual restart is needed. The same happens at server startup, so deploying with a fresh database needs no extra steps.
 
-## নতুন .env — `.env.example` দেখুন
+## New .env variables (see `.env.example`)
 KILL_SWITCH_PASSWORD_HASH, KILL_ALLOW_CODE_DELETE, KILL_DRY_RUN, KILL_COUNTDOWN_SECONDS, OTP_SECRET, TRUST_PROXY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
 
-## অন্যান্য ফিক্স
-- cloudinary.js: `deleteFromCloudinary` ভুলভাবে ভিতরে ঢুকে ছিল (export এ error হতো) — ঠিক করা হয়েছে
-- block করা user এখন login/refresh/পুরনো token কিছুতেই ঢুকতে পারবে না
-- সব error JSON আকারে আসে; update-account এ আর refreshToken ফেরত যায় না
-- `apiKey.middleware.js`: মাসিক limit এখন কাজ করে (এই মাসে পাঠানো email গুনে `user.monthlyEmailLimit` এর সাথে মেলায়), block করা মালিকের key ও বন্ধ
+## Other fixes
+- cloudinary.js: `deleteFromCloudinary` was wrongly nested (causing an export error); fixed
+- Blocked users can no longer get in through login, refresh or an old token
+- All errors are returned as JSON; update-account no longer returns refreshToken
+- `apiKey.middleware.js`: the monthly limit now works (emails sent this month are compared with `user.monthlyEmailLimit`), and keys of blocked owners are disabled
 
 ---
 
@@ -110,7 +110,7 @@ KILL_SWITCH_PASSWORD_HASH, KILL_ALLOW_CODE_DELETE, KILL_DRY_RUN, KILL_COUNTDOWN_
 - `GET /api/v1/mail/ping` returns `204` — call it when a form opens to wake a sleeping host.
 
 ## Login session (token) behaviour
-- accessToken (default 1d) ও refreshToken (default 10d) দুটোই httpOnly + secure + SameSite=Lax cookie; cookie তে token এর সমান `maxAge` দেওয়া আছে (আগে ছিল না, তাই ফোনে browser বন্ধ করলে login চলে যেত)
-- প্রতিটা device/browser এর আলাদা session (সর্বোচ্চ ১০টা, DB তে শুধু SHA-256 hash) — এক জায়গায় login করলে অন্য জায়গা logout হয় না
-- `POST /users/refresh-token` প্রতিবার শুধু নতুন accessToken দেয়; refreshToken বদলায় শুধু আয়ুর অর্ধেক পেরোলে, আর পুরনোটা তখন আরও ১ ঘণ্টা চলে (Render cold start এ response হারালেও logout হয় না)
-- `POST /users/logout` শুধু এই device এর session মোছে; password reset ও block সব session মোছে
+- Both accessToken (default 1d) and refreshToken (default 10d) are httpOnly + secure + SameSite=Lax cookies, with `maxAge` matching the token (previously missing, so closing the browser on a phone ended the login)
+- Each device/browser has its own session (up to 10; only SHA-256 hashes are stored in the database), so logging in on one does not log out another
+- `POST /users/refresh-token` issues only a new accessToken; the refreshToken is rotated only after half its lifetime, and the old one then remains valid for 1 more hour (so a response lost during a Render cold start does not cause a logout)
+- `POST /users/logout` removes only this device's session; password reset and blocking remove all sessions

@@ -146,24 +146,24 @@ def _explain(exc):
     if isinstance(exc, smtplib.SMTPAuthenticationError):
         return (
             "gmail_auth_failed",
-            "Gmail login ব্যর্থ — GMAIL_USER ঠিক আছে? 2-Step Verification চালু করে নতুন "
-            "App password বানিয়েছ? (সাধারণ Gmail password চলে না)",
+            "Gmail login failed. Is GMAIL_USER correct? Have you enabled 2-Step Verification "
+            "and created a new App password? (A regular Gmail password will not work.)",
         )
     if isinstance(exc, smtplib.SMTPRecipientsRefused):
-        return "recipient_refused", "প্রাপকের ঠিকানা Gmail গ্রহণ করেনি"
+        return "recipient_refused", "Gmail rejected the recipient address"
     if isinstance(exc, smtplib.SMTPSenderRefused):
-        return "sender_refused", "Gmail প্রেরকের ঠিকানা গ্রহণ করেনি"
+        return "sender_refused", "Gmail rejected the sender address"
     if isinstance(exc, (socket.timeout, TimeoutError)):
-        return "timeout", "Gmail এর সাথে connect হতে সময় শেষ — পরে আবার চেষ্টা হবে"
+        return "timeout", "Connection to Gmail timed out. It will be retried later"
     if isinstance(exc, smtplib.SMTPException):
         return "smtp_error", "Gmail SMTP error"
     if isinstance(exc, (socket.gaierror, ConnectionError, OSError)):
         return (
             "network_blocked",
-            "smtp.gmail.com এ connect করা যায়নি — PythonAnywhere free account এ "
-            "শুধু whitelist করা সাইট খোলে; /diag দিয়ে দেখো কোন পোর্ট চলছে",
+            "Could not connect to smtp.gmail.com. PythonAnywhere free accounts "
+            "can only reach allow-listed sites; use /diag to see which port works",
         )
-    return "error", "অজানা error"
+    return "error", "Unknown error"
 
 
 def send_via_gmail(msg, recipient):
@@ -220,7 +220,7 @@ def send():
         return jsonify(ok=False, error="forbidden"), 403
 
     if not (GMAIL_USER and GMAIL_APP_PASSWORD):
-        return jsonify(ok=False, error="relay is not configured (config.py এ GMAIL_USER / GMAIL_APP_PASSWORD দাও)"), 500
+        return jsonify(ok=False, error="relay is not configured (set GMAIL_USER / GMAIL_APP_PASSWORD in config.py)"), 500
 
     to = str(data.get("to") or "").strip()
     subject = _one_line(data.get("subject"), 250)
@@ -259,7 +259,7 @@ def diag():
         try:
             server = _open(port, mode)
             server.quit()
-            row["result"] = "OK — connect + login দুটোই ঠিক"
+            row["result"] = "OK: both connection and login succeeded"
         except Exception as exc:
             code, hint = _explain(exc)
             row["result"] = f"FAIL — {code}"
@@ -270,17 +270,17 @@ def diag():
     to = (request.args.get("to") or body.get("to") or "").strip()
     if to:
         if not EMAIL_RE.match(to):
-            report["test_mail"] = "to ঠিকানাটা ঠিক নয়"
+            report["test_mail"] = "The to-address is invalid"
         else:
             try:
                 msg = _build_message(
                     to,
                     "Email Sender relay test",
-                    "<p>✅ Relay ঠিকমতো কাজ করছে। এই মেইলটা PythonAnywhere থেকে গেছে।</p>",
+                    "<p>✅ The relay is working correctly. This email was sent from PythonAnywhere.</p>",
                     DEFAULT_FROM_NAME,
                     "",
                 )
-                report["test_mail"] = f"পাঠানো হয়েছে (port {send_via_gmail(msg, to)})"
+                report["test_mail"] = f"Sent (port {send_via_gmail(msg, to)})"
             except Exception as exc:
                 code, hint = _explain(exc)
                 report["test_mail"] = f"FAIL — {code}: {hint}"

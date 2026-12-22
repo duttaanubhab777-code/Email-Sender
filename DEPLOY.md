@@ -1,126 +1,126 @@
-# 🚀 Deploy গাইড — Render (একটাই Web Service) + PythonAnywhere (মেইল relay)
+# 🚀 Deployment Guide: Render (single Web Service) + PythonAnywhere (mail relay)
 
-## পুরো ছবিটা
+## Overview
 
 ```
-ভিজিটর ফর্ম পাঠায়
+Visitor submits a form
       │
       ▼
-Render (Node + React, একটাই service) ──► MongoDB Atlas   (মেসেজ আগে DB তে সেভ → কখনো হারায় না)
+Render (Node + React, single service) ──► MongoDB Atlas   (message is saved first → never lost)
       │
-      │  HTTPS POST /send  (গোপন secret সহ)
+      │  HTTPS POST /send  (with a shared secret)
       ▼
-PythonAnywhere (Flask relay) ──► Gmail SMTP (465/587) ──► ইনবক্স
+PythonAnywhere (Flask relay) ──► Gmail SMTP (465/587) ──► Inbox
 ```
 
-- **কেন relay?** Render free plan এ SMTP পোর্ট বন্ধ। তাই Render → (HTTPS) → PythonAnywhere → Gmail।
-- **কেন প্রতি ১৪ মিনিটে cron নয়?** Render free এর মাসিক ঘণ্টা সীমিত; সারাক্ষণ জাগিয়ে রাখলে একটা প্রজেক্টেই শেষ হয়ে যাবে।
-  এখানে server ঘুমাতে পারে। ফর্ম খোলা হলেই server জেগে ওঠে, আর মেসেজ DB তে আগে সেভ হয় বলে কিছুই হারায় না।
-  cron-job.org শুধু **দিনে ২ বার** জাগিয়ে আটকে থাকা মেইল আবার পাঠায়।
+- **Why a relay?** SMTP ports are blocked on the Render free plan, so mail goes Render → (HTTPS) → PythonAnywhere → Gmail.
+- **Why not a cron job every 14 minutes?** Render free hours are limited each month; keeping the server awake all the time would use them up on a single project.
+  Here the server is allowed to sleep. Opening a form wakes it, and nothing is lost because messages are saved to the database first.
+  cron-job.org wakes it only **twice a day** to resend any stuck mail.
 
 ---
 
-## ধাপ ১ — PythonAnywhere এ relay (একবারের কাজ)
+## Step 1: Relay on PythonAnywhere (one-time setup)
 
-1. Google Account → Security → **2-Step Verification** চালু → **App passwords** থেকে ১৬ অক্ষরের password বানাও।
-2. [pythonanywhere.com](https://www.pythonanywhere.com) → **Web → Add a new web app → Flask** (Python 3.10+)।
-3. **Files** ট্যাবে app এর ফোল্ডারে (যেমন `/home/USERNAME/mysite/`) দুটো ফাইল রাখো:
-   - `flask_app.py` ← `backend/mail-relay-pythonanywhere.py` এর পুরো কোড (এতে কোনো সিক্রেট নেই, GitHub এ তোলা নিরাপদ)
-   - `config.py` ← `backend/config.example.py` কপি করে নিজের মান বসাও (**এটা GitHub এ তুলো না**)
+1. Google Account → Security → enable **2-Step Verification** → create a 16-character password under **App passwords**.
+2. [pythonanywhere.com](https://www.pythonanywhere.com) → **Web → Add a new web app → Flask** (Python 3.10+).
+3. In the **Files** tab, place two files in the app folder (for example `/home/USERNAME/mysite/`):
+   - `flask_app.py` ← the full code of `backend/mail-relay-pythonanywhere.py` (contains no secrets; safe to push to GitHub)
+   - `config.py` ← copy `backend/config.example.py` and fill in your values (**do not push this to GitHub**)
      ```python
-     GMAIL_USER = "তোমার@gmail.com"
+     GMAIL_USER = "you@gmail.com"
      GMAIL_APP_PASSWORD = "abcd efgh ijkl mnop"
-     RELAY_SECRET = "একটা-লম্বা-random-ইংরেজি-লেখা"   # Render এও হুবহু এটাই বসবে
+     RELAY_SECRET = "a-long-random-string"   # use exactly the same value on Render
      ```
-4. **Web** ট্যাবে **Reload** চাপো।
-5. পরীক্ষা (ফোনের ব্রাউজারেই):
-   - `https://USERNAME.pythonanywhere.com/health` → `"configured": true` দেখাবে
-   - `https://USERNAME.pythonanywhere.com/diag?key=RELAY_SECRET&to=তোমার@gmail.com`
-     → প্রতিটা পোর্টের (465, 587) ফলাফল + টেস্ট মেইল। কোথায় আটকাচ্ছে এখান থেকেই বোঝা যাবে।
-6. ⏰ free account এ প্রতি ৩ মাসে একবার Web ট্যাবের **"Run until 3 months from today"** চাপতে হবে।
+4. Click **Reload** in the **Web** tab.
+5. Test (a phone browser is enough):
+   - `https://USERNAME.pythonanywhere.com/health` → shows `"configured": true`
+   - `https://USERNAME.pythonanywhere.com/diag?key=RELAY_SECRET&to=you@gmail.com`
+     → results for each port (465, 587) plus a test email, showing where any problem is.
+6. ⏰ On a free account, click **"Run until 3 months from today"** in the Web tab once every 3 months.
 
-## ধাপ ২ — GitHub
+## Step 2: GitHub
 
-- পুরো প্রজেক্ট push করো (root এ `package.json` + `render.yaml` থাকবে)।
-- `.env` আর `config.py` **যাবে না** — `.gitignore` এ আগে থেকেই বন্ধ করা আছে।
+- Push the whole project (`package.json` and `render.yaml` stay at the root).
+- `.env` and `config.py` **must not** be pushed; `.gitignore` already excludes them.
 
-## ধাপ ৩ — MongoDB Atlas
+## Step 3: MongoDB Atlas
 
-- Free cluster → Database Access এ user বানাও → Network Access এ `0.0.0.0/0` যোগ করো (Render এর IP বদলায়)।
-- Connect → Drivers থেকে লিংক কপি করো। **যেমন আছে তেমনই বসানো যাবে** (শেষে `?retryWrites=…` থাকলেও চলবে, database নাম কোড নিজে বসায়)।
+- Free cluster → create a user under Database Access → add `0.0.0.0/0` under Network Access (Render's IP changes).
+- Connect → Drivers, then copy the connection string. **Paste it as it is** (a trailing `?retryWrites=…` is fine; the code adds the database name).
 
-## ধাপ ৪ — Render
+## Step 4: Render
 
-New → **Blueprint** (বা Web Service) → repo বেছে নাও।
+New → **Blueprint** (or Web Service) → choose the repository.
 
-| সেটিং | মান |
+| Setting | Value |
 |---|---|
 | Build Command | `npm run build` |
 | Start Command | `npm start` |
 | Health Check Path | `/api/v1/mail/ping` |
 
-**Environment Variables** (নমুনা: `backend/.env.example`):
+**Environment Variables** (sample: `backend/.env.example`):
 
-| নাম | মান |
+| Name | Value |
 |---|---|
-| `MONGODB_URI` | Atlas এর লিংক |
+| `MONGODB_URI` | Atlas connection string |
 | `MAIL_PROVIDER` | `relay` |
 | `MAIL_RELAY_URL` | `https://USERNAME.pythonanywhere.com/send` |
-| `MAIL_RELAY_SECRET` | `config.py` এর `RELAY_SECRET` এর হুবহু একই |
-| `TRUST_PROXY` | `1` (ঐচ্ছিক) — ভিজিটরের আসল IP এখন `CF-Connecting-IP` থেকে নেওয়া হয় (Render এ নিজে নিজেই), তাই এটা না দিলেও IP ঠিক আসে |
-| `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`, `OTP_SECRET`, `CRON_SECRET` | Blueprint দিলে Render নিজে বানায়; নাহলে লম্বা random লেখা |
-| `SUPER_ADMIN_EMAIL` | এই ইমেইলে register করলে Super Admin হবে |
-| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | avatar এর জন্য |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | ফোনের notification এর জন্য (`cd backend && npm run vapid`) |
-| `KILL_SWITCH_PASSWORD_HASH` | Kill switch এর password এর hash (কমান্ড `.env.example` এ আছে) |
+| `MAIL_RELAY_SECRET` | Exactly the same as `RELAY_SECRET` in `config.py` |
+| `TRUST_PROXY` | `1` (optional). The visitor's real IP is now read from `CF-Connecting-IP` (automatic on Render), so the IP is correct even without this |
+| `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`, `OTP_SECRET`, `CRON_SECRET` | Generated by Render with a Blueprint; otherwise use long random strings |
+| `SUPER_ADMIN_EMAIL` | Registering with this email creates the Super Admin |
+| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | For avatars |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | For phone notifications (`cd backend && npm run vapid`) |
+| `KILL_SWITCH_PASSWORD_HASH` | Hash of the kill switch password (the command is in `.env.example`) |
 
-- `CORS_ORIGIN`: ফাঁকা রাখো (frontend আর backend একই origin)।
-- `PORT`: **দিও না**, Render নিজে দেয়।
-- Frontend এর জন্য আলাদা কোনো env লাগে না।
+- `CORS_ORIGIN`: leave empty (frontend and backend share an origin).
+- `PORT`: **do not set it**; Render provides it.
+- The frontend needs no separate environment variables.
 
-Deploy শেষে **Logs** এ এই লাইনগুলো দেখা উচিত:
+After deployment, **Logs** should show these lines:
 ```
 [DB] ready — … models synced
 [mail] provider = relay
 server is running on port 10000
 ```
-`[mail] ⚠ …` লাইন এলে ওটাই বলে দেবে কোন env বাদ পড়েছে।
+If a `[mail] ⚠ …` line appears, it tells you which variable is missing.
 
-## ধাপ ৫ — cron-job.org (২টা job)
+## Step 5: cron-job.org (2 jobs)
 
-URL: `https://YOUR-APP.onrender.com/api/v1/system/cron?key=CRON_SECRET_এর_মান`
+URL: `https://YOUR-APP.onrender.com/api/v1/system/cron?key=YOUR_CRON_SECRET`
 
-- Job 1: প্রতিদিন **08:00**, Job 2: প্রতিদিন **20:00** (Timezone: Asia/Dhaka), Method GET।
-- সার্ভার ঘুমন্ত থাকলে জাগতে ৩০সে+ লাগে, cron-job.org তখন "failed" দেখালেও সমস্যা নেই — server জেগে যায় আর আটকে থাকা মেইল পাঠানো শুরু হয়।
+- Job 1: daily at **08:00**, Job 2: daily at **20:00** (Timezone: Asia/Dhaka), Method GET.
+- A sleeping server takes 30s+ to wake. It is fine if cron-job.org reports "failed"; the server still wakes and starts sending stuck mail.
 
-## Render ঘুমালে মেইল কীভাবে নিরাপদ থাকে
+## How mail stays safe while Render sleeps
 
-- সব ইমেইল (ফর্মের মেসেজ, OTP, notification) আগে MongoDB তে **pending** সেভ হয়, তারপর পাঠানো হয়। পৌঁছালে OTP/notification এর record মুছে যায়, ফর্মের মেসেজ `sent` হয়ে থাকে।
-- server ঘুমিয়ে থাকলে কোনো timer চলে না। তাই server **যেদিক দিয়েই জাগুক** (ফর্ম খোলা, কেউ সাইটে ঢোকা, deploy, cron) — ২ সেকেন্ড পরেই জমে থাকা সব মেইল এখনই পাঠানো শুরু হয় (backoff এর অপেক্ষা বাতিল)।
-- জেগে থাকা অবস্থায় ব্যর্থ মেইল ১০ সেকেন্ড → ৩০ সেকেন্ড → ১.৫ মিনিট → ৫ মিনিট … এভাবে আবার চেষ্টা হয়। OTP আরও তাড়াতাড়ি (৫ সেকেন্ড থেকে শুরু)।
-- OTP: সর্বোচ্চ ৮ সেকেন্ড অপেক্ষা করে; এর মধ্যে না গেলেও "code sent" দেখায় আর ব্যাকগ্রাউন্ডে retry চলে (OTP এর মেয়াদ পর্যন্ত)।
-- অবস্থা দেখতে (ফোনের ব্রাউজারে): `https://YOUR-APP.onrender.com/api/v1/system/mail-queue?key=CRON_SECRET`
-  → কতগুলো pending/failed, শেষ error কী (যেমন `Relay 403`, `gmail_auth_failed`) সব দেখাবে।
-- কেউ সাইটে না ঢুকলে server জাগে না, তাই তখন মেইল DB তেই অপেক্ষা করে। দিনে ১–২ বার cron (বা PythonAnywhere এর বিনা-পয়সার daily scheduled task দিয়ে `/api/v1/system/cron?key=…` ডাকা) থাকলে সেটাও আটকে থাকে না — এটা সারাক্ষণ জাগিয়ে রাখা নয়, তাই Render এর ঘণ্টা খরচ হয় না।
+- All email (form messages, OTP, notifications) is saved to MongoDB as **pending** before sending. After delivery, OTP/notification records are deleted and form messages are kept as `sent`.
+- No timers run while the server sleeps. So **however it wakes** (form opened, site visit, deploy, cron), all queued mail starts sending 2 seconds later (backoff delays are skipped).
+- While awake, failed mail is retried after 10 seconds → 30 seconds → 1.5 minutes → 5 minutes, and so on. OTPs are retried sooner (starting at 5 seconds).
+- OTP: the app waits up to 8 seconds; even if sending has not finished, it shows "code sent" and keeps retrying in the background (until the OTP expires).
+- To check the status (from a phone browser): `https://YOUR-APP.onrender.com/api/v1/system/mail-queue?key=CRON_SECRET`
+  → shows pending/failed counts and the last error (such as `Relay 403`, `gmail_auth_failed`).
+- If nobody visits the site, the server stays asleep and mail waits in the database. A cron job 1–2 times a day (or a free daily scheduled task on PythonAnywhere calling `/api/v1/system/cron?key=…`) prevents this. It does not keep the server awake, so it does not use up Render hours.
 
-## শেষ পরীক্ষা (চেকলিস্ট)
+## Final checklist
 
-- [ ] `…/api/v1/mail/ping` খুললে খালি পেজ (204)
-- [ ] Register করলে OTP মেইল আসছে
-- [ ] Dashboard এ API key বানিয়ে ফর্ম পাঠালে মেইল আসছে
-- [ ] ১৫ মিনিট বসিয়ে রেখে (server ঘুমিয়ে) ফর্ম পাঠালে মেসেজ হারায় না, একটু পরে মেইল আসে
+- [ ] `…/api/v1/mail/ping` opens a blank page (204)
+- [ ] The OTP email arrives on registration
+- [ ] Creating an API key in the Dashboard and submitting a form delivers an email
+- [ ] After 15 idle minutes (server asleep), a submitted form is not lost and the email arrives shortly
 
-## সমস্যা হলে
+## Troubleshooting
 
-| লক্ষণ | কারণ / সমাধান |
+| Symptom | Cause / Fix |
 |---|---|
-| Logs এ `Relay 403: forbidden` | `MAIL_RELAY_SECRET` ≠ `config.py` এর `RELAY_SECRET` |
-| `Relay 404` | `MAIL_RELAY_URL` এর শেষে `/send` নেই বা username ভুল |
-| `gmail_auth_failed` | App password ভুল, বা 2-Step Verification বন্ধ — নতুন App password বানাও |
-| `network_blocked` / `timeout` | `/diag` খুলে দেখো কোন পোর্ট চলছে; দরকার হলে `config.py` তে `SMTP_MODE = "587"` দাও |
-| relay URL খুললে বন্ধ/ভুল পেজ | PythonAnywhere এ ৩ মাসের মেয়াদ শেষ — Web ট্যাবে বাড়াও |
-| ইনবক্সে আসে না | Spam ফোল্ডার দেখো; Gmail দিনে ~৫০০ মেইল পাঠাতে দেয় |
+| `Relay 403: forbidden` in Logs | `MAIL_RELAY_SECRET` ≠ `RELAY_SECRET` in `config.py` |
+| `Relay 404` | `MAIL_RELAY_URL` is missing `/send` or the username is wrong |
+| `gmail_auth_failed` | Wrong App password, or 2-Step Verification is off; create a new App password |
+| `network_blocked` / `timeout` | Open `/diag` to see which port works; if needed, set `SMTP_MODE = "587"` in `config.py` |
+| Relay URL shows a disabled/error page | The PythonAnywhere 3-month period has expired; extend it in the Web tab |
+| Mail not in the inbox | Check the Spam folder; Gmail allows about 500 emails per day |
 
-## Local এ চালাতে
-- backend: `cd backend && npm i && npm run dev` (পোর্ট 3000)
+## Running locally
+- backend: `cd backend && npm i && npm run dev` (port 3000)
 - frontend: `cd frontend && npm i && npm run dev`
